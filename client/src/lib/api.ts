@@ -86,6 +86,24 @@ export interface FactAnalysis {
   con_lai_nhom?: number;
 }
 /** Số liệu backend tính sẵn cho câu trả lời; giao diện dùng để dựng danh sách và thống kê. Mọi trường đều tuỳ chọn. */
+/** Cách vẽ một khối insight. */
+export type InsightView = 'the' | 'tron' | 'cot' | 'dong_thoi_gian' | 'ma_tran' | 'bang';
+export type InsightTone = 'ok' | 'warn' | 'bad' | 'mute' | '';
+export interface InsightBase { tieu_de: string; ly_do: string; mac_dinh: InsightView; views: InsightView[] }
+export interface InsightSlice { nhan: string; so: number; tone: InsightTone; ma?: string[] }
+export type InsightBlock = InsightBase & (
+  | { loai: 'phan_bo' | 'xep_hang'; muc: InsightSlice[]; tong: number }
+  | { loai: 'han'; muc: { ma: string; ten: string; han: string; con_ngay: number }[]; hom_nay?: string; ngay_don?: { ngay: string; ma: string[] }[] }
+  | { loai: 'danh_sach'; cot: { k: string; nhan: string }[]; hang: { ma: string; ten: string; o: Record<string, string | number | null> }[]; tong: number }
+  | { loai: 'van_de'; muc: { ma: string; ten: string; muc_do: string; nguyen_nhan: string; tom_tat: string; tien_do: string }[];
+      nhom?: { ten: string; ma: string[]; so_du_an: number; so_nghiem_trong: number }[]; dem?: { tong_xet?: number; co_van_de?: number; nghiem_trong?: number; nho?: number } }
+  | { loai: 'uu_tien'; muc: { ma: string; priority: string; loai: string; canh_bao: string; hanh_dong: string; do_chac_chan: string; impact: number | null; urgency: number | null }[]; luoi: string[][] }
+  | { loai: 'xu_huong'; tuan: { tuan: number; co_bao_cao: number; co_van_de: number }[]; thay_doi: { moi: string[]; het: string[]; con: string[]; chua_bao_cao: string[] }; tuan_a?: number; tuan_b?: number }
+  | { loai: 'ma_tran'; hang: string[]; cot: string[]; o: number[][]; ma?: string[][] }
+  | { loai: 'dien_bien'; ma: string; tuan: { tuan: number; da_lam: string; ke_hoach: string; van_de: string }[] }
+  | { loai: 'the_so'; the: { nhan: string; gia_tri: number | string; phu?: string }[] }
+);
+
 export interface AgentFacts {
   kieu?: string; nguon?: { tuan?: string; du_an?: string[] }; so_luong?: number; so_doan?: number; tong?: number; con_lai?: number; tim_thay?: boolean; khop?: boolean;
   du_an?: FactProject | FactProject[] | null;
@@ -97,6 +115,8 @@ export interface AgentFacts {
   phan_tich?: FactAnalysis;
   /** Mức chi tiết V-LLM chọn theo ý người dùng: ngan = chỉ thẻ số, vua = thẻ số + nhận xét + biểu đồ chính (mặc định), day_du = tất cả. */
   muc_chi_tiet?: 'ngan' | 'vua' | 'day_du';
+  /** Khối insight cho panel bên phải (chat mode): server dựng từ kết quả công cụ, giao diện chỉ vẽ. */
+  hinh?: InsightBlock[];
   /** Mã dự án người dùng hỏi (câu hỏi theo mã). */
   ma_hoi?: string; ve?: string; lua_chon?: string[]; truong_hoi?: string[]; so_sanh?: boolean; dang_chay?: number;
   /** Gợi ý ưu tiên khi cắt giảm (kieu = 'prioritize'). */
