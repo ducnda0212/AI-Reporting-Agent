@@ -8,6 +8,7 @@ Dùng thư viện chuẩn (urllib) để không phụ thuộc thêm gói.
 """
 from __future__ import annotations
 
+import collections
 import json
 import re
 import ssl
@@ -36,6 +37,7 @@ class VllmClient:
         self._lock = threading.Lock()
         self._json_mode = self.cfg.json_mode
         self.backoff = 1.5  # giây chờ giữa các lần thử lại
+        self.calls: collections.deque = collections.deque(maxlen=300)   # nhật ký các lần gọi mạng gần đây, để chẩn đoán khi chậm (diagnose)
 
     # ---------- mạng ----------
     def _ssl(self):
@@ -49,6 +51,50 @@ class VllmClient:
         return None
 
     def _http(self, method: str, url: str, body: dict | None = None, headers: dict | None = None, timeout: float | None = None):
+        """Gọi mạng và ghi lại thời gian / kết quả mỗi lần gọi (không ghi nội dung) để chẩn đoán khi câu trả lời chậm."""
+        t0 = time.time()
+        kind = 'token' if (self.cfg.auth_url and url == self.cfg.auth_url) else (url.rstrip('/').rsplit('/', 1)[-1] or 'khac')
+        try:
+            status, raw = self._http_raw(method, url, body, headers, timeout)
+        except VllmError as e:
+            blob = f'{e} {e.detail}'.lower()
+            err = 'cert' if 'chứng chỉ' in blob else 'timeout' if ('quá lâu' in blob or 'timed out' in blob) else 'connect'
+            self.calls.append({'t0': t0, 'ms': int((time.time() - t0) * 1000), 'kind': kind, 'status': None, 'err': err})
+            raise
+        self.calls.append({'t0': t0, 'ms': int((time.time() - t0) * 1000), 'kind': kind, 'status': status, 'err': None})
+        return status, raw
+
+    def diagnose(self, since: float, until: float | None = None) -> dict:
+        """Vì sao một câu trả lời chậm: nhìn các lần gọi V-LLM trong khoảng [since, until]. Trả {'loai', 'ket_luan', 'so_lan_goi', 'ms_goi', 'cham_nhat_ms'}.
+        loai: ket_noi (không nối được / VPN) | chung_chi | het_gio | qua_tai (429, 5xx, thử lại) | token_cham | model_cham (V-LLM trả lời lâu) | nhieu_luot (nhiều lượt gọi) | may_chu (thời gian nằm ngoài V-LLM)."""
+        until = until or time.time()
+        mine = [c for c in list(self.calls) if since - 0.01 <= c['t0'] <= until]
+        total = max(until - since, 0.001)
+        llm = [c for c in mine if c['kind'] != 'token']
+        busy = sum(c['ms'] for c in llm) / 1000
+        out = {'so_lan_goi': len(llm), 'ms_goi': int(busy * 1000), 'cham_nhat_ms': max((c['ms'] for c in llm), default=0), 'tong_giay': round(total, 1)}
+        errs = [c for c in mine if c['err']]
+        if any(c['err'] == 'cert' for c in errs):
+            return {**out, 'loai': 'chung_chi', 'ket_luan': 'Lỗi chứng chỉ HTTPS khi nối V-LLM (VLLM_CA_BUNDLE hoặc mạng công ty đang chặn).'}
+        if any(c['err'] == 'connect' for c in errs):
+            return {**out, 'loai': 'ket_noi', 'ket_luan': f'Không nối được V-LLM ({len([c for c in errs if c["err"] == "connect"])} lần): kiểm tra mạng công ty/VPN và VLLM_BASE_URL.'}
+        if any(c['err'] == 'timeout' for c in errs):
+            n = len([c for c in errs if c['err'] == 'timeout'])
+            return {**out, 'loai': 'het_gio', 'ket_luan': f'V-LLM không trả lời kịp ({n} lần hết giờ chờ {int(self.cfg.timeout)} giây): V-LLM đang quá tải hoặc mạng nghẽn.'}
+        bad = [c for c in llm if c['status'] and c['status'] != 200 and c['status'] in (429, 500, 502, 503, 504)]
+        if bad:
+            return {**out, 'loai': 'qua_tai', 'ket_luan': f'V-LLM báo lỗi {sorted({c["status"] for c in bad})} {len(bad)} lần nên phải thử lại và chờ ({int(self.backoff)}–{int(self.backoff * 3)} giây mỗi lần): V-LLM đang quá tải hoặc giới hạn số lần gọi.'}
+        tok = sum(c['ms'] for c in mine if c['kind'] == 'token') / 1000
+        if tok >= 5:
+            return {**out, 'loai': 'token_cham', 'ket_luan': f'Lấy token V-LLM mất {tok:.0f} giây: dịch vụ xác thực chậm.'}
+        if llm and busy >= 0.6 * total:
+            slow = out['cham_nhat_ms'] / 1000
+            if len(llm) >= 4 and slow < 0.5 * busy:
+                return {**out, 'loai': 'nhieu_luot', 'ket_luan': f'AI gọi V-LLM {len(llm)} lượt (mỗi lượt khoảng {busy / len(llm):.0f} giây) nên cộng lại lâu; không có lỗi kết nối.'}
+            return {**out, 'loai': 'model_cham', 'ket_luan': f'V-LLM trả lời chậm (lượt chậm nhất {slow:.0f} giây trên {len(llm)} lượt); không có lỗi kết nối, mạng vẫn thông.'}
+        return {**out, 'loai': 'may_chu', 'ket_luan': f'Chỉ {busy:.0f}/{total:.0f} giây nằm ở V-LLM; phần còn lại là xử lý trong máy chủ ứng dụng (tính toán, tìm kiếm, embeddings).'}
+
+    def _http_raw(self, method: str, url: str, body: dict | None = None, headers: dict | None = None, timeout: float | None = None):
         data = json.dumps(body, ensure_ascii=False).encode('utf-8') if body is not None else None
         req = urllib.request.Request(url, data=data, method=method)
         req.add_header('Content-Type', 'application/json')

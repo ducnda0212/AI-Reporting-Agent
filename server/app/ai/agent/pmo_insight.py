@@ -65,6 +65,7 @@ def xu_ly_theo_tieu_chi(rows: list[dict], m, today: date, ma: list[str], assess=
     assess = assess or risk.assess
     by = {r['code']: r for r in rows}
     out, errs = [], []
+    jobs = []   # (code, evidence, ctx) của các dự án cần chấm
     for code in dict.fromkeys(ma or []):
         r = by.get(code)
         if not r:
@@ -76,10 +77,23 @@ def xu_ly_theo_tieu_chi(rows: list[dict], m, today: date, ma: list[str], assess=
             out.append({'ma': code, 'ket_luan': 'báo cáo tuần này không ghi vấn đề hay rủi ro, không có gì để đánh giá'})
             continue
         ctx = {'code': code, 'today': today.strftime('%d/%m/%Y'), 'dueDate': d.strftime('%d/%m/%Y') if d else '', 'daysToDue': (d - today).days if d else None}
+        jobs.append((code, evidence, ctx))
+
+    def one(job):
         try:
-            res = assess(evidence, ctx)
+            return job[0], assess(job[1], job[2]), None
         except Exception as e:   # noqa: BLE001 - một dự án lỗi không làm hỏng cả câu trả lời
-            errs.append(f'{code}: {type(e).__name__}')
+            return job[0], None, f'{job[0]}: {type(e).__name__}'
+
+    if len(jobs) > 1:   # mỗi lần chấm là một lượt gọi V-LLM: chạy song song thay vì lần lượt (tối đa 5 dự án)
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(len(jobs), 5)) as ex:
+            done = list(ex.map(one, jobs))
+    else:
+        done = [one(j) for j in jobs]
+    for code, res, err in done:
+        if err:
+            errs.append(err)
             continue
         c, sc = res['case'], res['score']
         out.append({'ma': code, 'loai_van_de': f"{c['category']} {risk.CATEGORIES.get(c['category'], '')}".strip(), 'loai_rid': c['kind'],

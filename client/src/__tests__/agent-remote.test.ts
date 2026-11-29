@@ -21,6 +21,16 @@ describe('Agent hỏi đáp qua backend', () => {
     expect(h).not.toContain('data-i="undefined"');
   });
 
+  it('dòng nguồn nhỏ dưới câu trả lời: tuần và mã dự án do code ghi; báo chậm chỉ khi có lỗi kết nối thật', () => {
+    const facts = { kieu: 'chat', nguon: { tuan: 'Tuần 04/11 · 23–30/11', du_an: ['I.A.1.1', 'II.B.2.4'] } } as AgentFacts;
+    const h = agentHtml(ans({ answer: 'Có 2 dự án chậm.', facts }), rows);
+    expect(h).toContain('Nguồn: Tuần 04/11 · 23–30/11 · I.A.1.1, II.B.2.4');
+    const slowOk = agentHtml(ans({ answer: 'x', timing: { chanDoan: { loai: 'nhieu_luot', ket_luan: 'AI gọi V-LLM 6 lượt' } } }), rows);
+    expect(slowOk).not.toContain('AI gọi V-LLM 6 lượt');
+    const net = agentHtml(ans({ answer: 'x', timing: { chanDoan: { loai: 'ket_noi', ket_luan: 'Không nối được V-LLM: kiểm tra VPN' } } }), rows);
+    expect(net).toContain('Không nối được V-LLM: kiểm tra VPN');
+  });
+
   it('chặn chèn HTML từ câu trả lời và ghi rõ ai viết lời văn', () => {
     const h = agentHtml(ans({ answer: '<img src=x onerror=alert(1)> Có 1 dự án.' }), rows);
     expect(h).not.toContain('<img');

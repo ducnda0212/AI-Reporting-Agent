@@ -1,7 +1,7 @@
 /* Trợ lý AI: hỏi đáp + Agent sửa bảng qua BẢN XEM TRƯỚC (chỉ áp dụng khi duyệt), khung "AI soạn nháp", Gọi AI soạn ô trống,
    con trỏ ✦ Agent. Port từ prototype v4 (askSend R8f, stgAdd/stgHtml R8, panelTrace/trSet, aiStart, agWalk). */
 import type { Draft } from 'immer';
-import { AI_IDS } from '@/data/constants';
+import { AI_IDS, WEEKS } from '@/data/constants';
 import { aiDrafts, askAnswer, exTT, isLate, trDraft, trInputs, trText, type TrVariant } from '@/lib/ai';
 import { agentAsk, agentEdit, agentWarm, aiStatus, draftRemote, type AgentAnswer, type AgentRow, type AgentTurn, type AiStatus } from '@/lib/api';
 import { editFields, editHtml, editRows, looksLikeEdit, toStageItems } from '@/lib/agentEdit';
@@ -162,7 +162,8 @@ async function remoteAsk(q: string): Promise<AgentAnswer | null> {
   const sel = s.sel ? s.allRows[s.sel.i] : null;
   const hist = memoryOf(s);
   const history = sel && rows.some((r) => r.ma === sel.ma) ? [{ q: '(dòng đang chọn trên bảng)', codes: [sel.ma] }, ...hist] : hist;
-  try { return await agentAsk(q, rows.map((r) => agentRow(r, s)), history, editFields()); } catch { return null; }
+  const wk = activeWkOf(s), week = (s.weeks?.find((w) => w.k === wk) ?? WEEKS.find((w) => w.k === wk))?.name ?? '';
+  try { return await agentAsk(q, rows.map((r) => agentRow(r, s)), history, editFields(), week); } catch { return null; }
 }
 
 /** Nạp sẵn embeddings cho bảng khi mở Trợ lý, để câu hỏi đầu tiên không phải chờ. Chạy ngầm, lỗi thì bỏ qua (câu hỏi tự nạp lúc cần); nội dung bảng không đổi thì không gửi lại. */

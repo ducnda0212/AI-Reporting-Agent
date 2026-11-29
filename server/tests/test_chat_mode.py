@@ -174,3 +174,18 @@ def test_every_way_of_writing_a_tool_call_as_text_is_understood():
         assert got and got['name'] == 'truy_van_bang' and got['arguments'] == args, text
     assert chat._tool_in_text('Có 2 dự án {không phải json}', names) is None
     assert chat._tool_in_text('{"name": "xoa_het", "arguments": {}}', names) is None
+
+
+def test_week_window_reads_the_week_label():
+    assert chat.week_window('Tuần 04/11 · 23–30/11') == ((11, 23), (11, 30))
+    assert chat.week_window('Tuần 01/11 · 31/10–06/11') == ((10, 31), (11, 6))
+    assert chat.week_window('') is None and chat.week_window('tuần hiện tại') is None
+
+
+def test_old_week_comments_are_not_counted_for_this_week():
+    raw = ('12/Nov/26 9:05 AM;712020:aaa;[PO - An] tuần trước bị chặn bởi ANBM\n'
+           '25/Nov/26 1:07 AM;712020:bbb;[PO - An] tuần này đã có ETA')
+    out = chat.comments_in_week(raw, 'Tuần 04/11 · 23–30/11')
+    assert 'tuần này đã có ETA' in out and 'tuần trước bị chặn' not in out
+    assert chat.comments_in_week(raw, '') == raw                      # không đọc được tuần thì giữ nguyên
+    assert chat.comments_in_week('không có ngày', 'Tuần 04/11 · 23–30/11') == 'không có ngày'
