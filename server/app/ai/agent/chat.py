@@ -21,7 +21,7 @@ from datetime import date, timedelta
 
 from ..llm import VllmError, client
 from ..settings import settings
-from . import insight, qa
+from . import insight, pmo_insight, qa
 
 MAX_STEPS = 6            # số lần V-LLM gọi công cụ trong một câu
 TABLE_MAX_CHARS = 45000  # bảng gửi kèm; bảng lớn hơn thì bỏ trích đoạn chữ, rồi bớt dòng (vẫn tra được bằng công cụ)
@@ -74,6 +74,12 @@ TOOLS = [
          'muc_do': {'type': 'string', 'enum': ['tat_ca', 'nghiem_trong', 'nho'], 'description': 'nghiem_trong khi người dùng chỉ hỏi dự án NGHIÊM TRỌNG; nho khi chỉ hỏi vấn đề NHỎ / không nghiêm trọng; tat_ca (mặc định) khi hỏi chung hoặc muốn phân loại cả hai mức'},
          'liet_ke_du_an_sach': {'type': 'boolean', 'description': 'true CHỈ khi người dùng hỏi dự án nào KHÔNG có vấn đề / đang ổn; mặc định false (không nêu mã dự án sạch)'},
          'ma': {'type': 'array', 'items': {'type': 'string'}, 'description': 'chỉ rà các dự án này; bỏ trống = cả bảng'}}}},
+    {'name': 'phan_tich_pmo', 'description': 'Số liệu điều hành do code tính: phân bố tiến độ (đúng / nguy cơ / chậm), dự án sắp đến hạn hoặc quá hạn, ngày hạn dồn, người phụ trách nhiều dự án (kèm số dự án chậm / nguy cơ). '
+     'Dùng cho câu "tình hình chung", "điểm cần chú ý", "ai đang quá tải / gánh nhiều việc", "tuần này nên làm gì trước", "dự án nào sắp đến hạn". Kết hợp ra_soat_van_de nếu cần biết dự án nào có vấn đề.',
+     'parameters': {'type': 'object', 'properties': {}}},
+    {'name': 'xu_ly_theo_tieu_chi', 'description': 'Với dự án có vấn đề: phân loại theo Bộ tiêu chí chung của công ty (C1–C10), tính Priority (P1–P4), cảnh báo và lấy hành động xử lý chuẩn từ Ma trận action. '
+     'BẮT BUỘC dùng cho câu "xử lý thế nào", "nên làm gì với vấn đề này", "đề xuất hướng xử lý", "mức ưu tiên", "có cần báo lãnh đạo không". Tối đa 5 dự án một lần. Không tự bịa cách xử lý ngoài kết quả này và ô Đề xuất / Todo trong báo cáo.',
+     'parameters': {'type': 'object', 'properties': {'ma': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 5}}, 'required': ['ma']}},
     {'name': 'doc_du_an', 'description': 'Đọc đầy đủ một dự án: mọi cột, nội dung chữ đầy đủ, các tuần trước, subtask, comment.',
      'parameters': {'type': 'object', 'properties': {'ma': {'type': 'string'}}, 'required': ['ma']}},
 ]
@@ -110,7 +116,28 @@ Cách trả lời (khi đã đủ thông tin, trả lời bằng chữ, không g
 - Cột "đội ngũ theo vai trò" ghi từng người theo vai trò của họ trong dự án (Product Owner, AI researcher, AI Engineer, MLOps...). Hỏi một người làm vai trò gì, hoặc ai giữ vai trò nào: tra cột này (và cột phụ trách) cho mọi dự án rồi nêu vai trò và các dự án người đó tham gia. Tên người trong bảng là nhãn [Người N]; tên trong câu hỏi cũng đã đổi thành cùng nhãn đó, cứ dùng nhãn để đối chiếu.
 - Hỏi riêng một ô của một dự án (mốc, milestone, kế hoạch, đã làm, vấn đề…): đọc ô đó bằng doc_du_an và nêu ĐỦ các ý và các ngày có trong ô, không tóm tắt chung.
 - Chỉ nói điều có trong dữ liệu; không có thì nói rõ là không có. Nếu dữ liệu cho thấy điều đáng chú ý (nhiều dự án cùng nhóm chậm, sắp hạn dồn, cùng một người phụ trách…), thêm một dòng cuối bắt đầu bằng "Lưu ý: ".
+CÁCH TRÌNH BÀY (người đọc là quản lý, xem nhanh trong khung chat hẹp; giao diện tự dựng hàng dự án từ dòng "- MÃ (tên ngắn): ý"):
+- Câu đầu là KẾT LUẬN có con số, đúng một câu, không mở đầu bằng "Dựa trên bảng" và không nhắc lại câu hỏi.
+- Liệt kê dự án: mỗi dự án MỘT dòng "- I.A.5.2 (tên ngắn 1–3 từ): ý chính khoảng 18 từ", ưu tiên mốc, ngày, con số, nguyên nhân; không chép nguyên văn ô. Nhiều dự án cùng một nguyên nhân thì gom dưới một dòng tiêu đề nhóm ngắn ("Mùa Đông Xanh (4 dự án):") rồi mới liệt kê, không lặp nguyên nhân ở từng dòng. Câu "những dự án nào" vẫn phải liệt kê đủ; chỉ với câu tóm tắt chung mới nêu tối đa 8 dự án quan trọng nhất rồi ghi "và N dự án khác".
+- Hỏi về một dự án hoặc một tuần: một câu kết luận trạng thái, rồi 2–4 gạch đầu dòng ngắn, mỗi gạch một ý (đã làm, đang vướng, bước tiếp theo), kèm ngày và con số quan trọng.
+- Hỏi về người hoặc vai trò: một câu thẳng dạng "Tên là vai trò ở các dự án A, B", không thêm gì khác.
+- Câu hỏi có / không: bắt đầu bằng "Có" hoặc "Không", rồi lý do trong một dòng.
+- Độ dài: câu thường tối đa khoảng 80 từ; danh sách hoặc phân loại tối đa khoảng 250 từ.
+- Cuối câu có thể thêm đúng MỘT dòng "Lưu ý: …" khi thấy điều người quản lý nên biết mà họ chưa hỏi (nhiều dự án cùng một nguyên nhân, hạn dồn vào một ngày, một người gánh nhiều dự án chậm); không có thì bỏ, không lặp ý đã nói.
+- Luôn là văn thường tiếng Việt: KHÔNG trả JSON, không bảng markdown, không in đậm, không ký hiệu thừa, không câu kết kiểu "hy vọng giúp ích".
 - Câu ngoài phạm vi báo cáo dự án: trả lời một câu lịch sự rằng bạn chỉ hỗ trợ về báo cáo này.
+
+NHẬN XÉT PMO (khi hỏi tình hình chung, điểm cần chú ý, nên làm gì trước, ai quá tải, so với tuần trước):
+- Gọi phan_tich_pmo (số liệu do code tính) và, nếu cần biết dự án nào có vấn đề, gọi thêm ra_soat_van_de. Không tự đếm.
+- Trả lời kiểu người điều hành: kết luận một câu, 2–4 điểm đáng chú ý xếp theo mức khẩn (quá hạn / sắp đến hạn / nhiều dự án cùng một nguyên nhân / một người gánh nhiều dự án chậm), mỗi điểm kèm mã dự án và con số.
+- Cách xử lý vấn đề: gọi xu_ly_theo_tieu_chi (Bộ tiêu chí chung của công ty) và nêu loại vấn đề, Priority, hành động chuẩn kèm nguồn "theo Bộ tiêu chí chung"; không tự lấy cách xử lý từ nơi khác.
+- Gợi ý hành động chỉ dựa trên điều có trong báo cáo (đề xuất, giải pháp, Todo đã ghi); không bịa quy định, tiêu chuẩn hay giải pháp ngoài báo cáo. Gợi ý nào là suy luận của bạn thì mở đầu bằng "Gợi ý:" và nói rõ dựa trên điều gì.
+- So với tuần trước: đọc cột "Các tuần trước" bằng doc_du_an; nêu cái gì đổi (tiến độ, vấn đề mới, vấn đề đã hết), không nói chung chung.
+
+ĐỘ TIN CẬY:
+- Mỗi ý có số liệu, phần trăm hoặc ngày phải kèm mã dự án (và tuần nếu khác tuần đang xem); hệ thống sẽ bắt lại câu trả lời thiếu mã dự án. Không có trong báo cáo thì nói thẳng "báo cáo chưa ghi", không đoán.
+- Bảng không đủ để trả lời chắc (thiếu ô, mâu thuẫn giữa cột Jira và nội dung chữ) thì nói rõ chỗ chưa chắc và chỗ cần PMO xác nhận, thay vì chọn một đáp án.
+- Câu hỏi quá rộng hoặc thiếu đối tượng ("dự án đó", "tuần trước" mà chưa có ngữ cảnh): gọi hoi_lai với 2–3 lựa chọn cụ thể.
 """
 
 
@@ -334,7 +361,17 @@ def check(answer: str, results: list, question: str, rows: list[dict], m) -> lis
     for n in qa._numbers(plain):
         if n not in nums:
             problems.append(f'con số {n} không có trong kết quả tra bảng')
+    if not problems and results and re.search(r'\d\s?%|\b\d{1,2}/\d{1,2}\b', answer):   # nguồn từng ý: nêu % hoặc ngày thì phải nêu dự án nào (mã hoặc tên)
+        said = qa._norm(answer)
+        if not any(r['code'] in answer or (len(r['name']) >= 8 and qa._norm(r['name']) in said) for r in rows):
+            problems.append('câu trả lời có số liệu hoặc ngày nhưng không nêu mã dự án làm nguồn; hãy ghi mã dự án (và tuần) cho từng ý')
     return problems
+
+
+def source_of(question: str, week: str, codes: list[str]) -> dict:
+    """Nguồn của câu trả lời do CODE ghi: các dự án được nêu và tuần đã đọc (tuần người dùng nhắc trong câu, không thì tuần đang xem)."""
+    asked = re.search(r'(?i)tu[aầ]n\s*(\d{1,2})', question)
+    return {'tuan': f'Tuần {asked.group(1)}' if asked else (week or ''), 'du_an': list(codes)}
 
 
 def past_week_context(question: str, rows: list[dict], history: list[dict], week: str, m) -> str:
@@ -422,12 +459,14 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
         if not r['tool_calls']:
             ans = re.sub(r'\*\*(.+?)\*\*|__(.+?)__', lambda x: x.group(1) or x.group(2), m.unmask(str(r['content'] or '').strip()))
             problems = check(ans, results, question, rows, m) if ans else ['AI không trả lời']
+            if ans and re.match(r'\s*[\[{]', ans):   # V-LLM đôi khi dán nguyên cấu trúc JSON làm câu trả lời
+                problems.insert(0, 'câu trả lời là JSON, hãy viết lại bằng văn thường theo CÁCH TRÌNH BÀY')
             if problems and not retried:
                 retried = True
                 first = (ans, problems)
                 steps.append({'cong_cu': 'kiem_tra', 'loi': problems})
                 msgs.append({'role': 'assistant', 'content': r['content'] or ''})
-                msgs.append({'role': 'system', 'content': 'Kiểm tra tự động (người dùng không thấy tin này): ' + '; '.join(problems[:4])
+                msgs.append({'role': 'user', 'content': '[Hệ thống, không phải người dùng] Kiểm tra tự động: ' + '; '.join(problems[:4])
                              + '. Hãy tra bảng bằng công cụ để có đúng số liệu, rồi viết lại câu trả lời cho CÂU HỎI GỐC của người dùng. Không nhắc tới việc kiểm tra này.'})
                 continue
             if retried and problems and len(first[1]) < len(problems):
@@ -435,7 +474,7 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
             timing['cong_cu'] = steps
             codes = [c for c in dict.fromkeys(re.findall(r'(?<![\w.])(?:[IVX]+|x)\.[\w.]*\d', ans)) if c in {x['code'] for x in rows}]
             return {'kind': 'answer', 'answer': ans, 'codes': codes, 'by': r.get('model') or settings.agent_model, 'warnings': problems,
-                    'facts': {'kieu': 'chat', 'cong_cu': [s['cong_cu'] for s in steps]}}
+                    'facts': {'kieu': 'chat', 'cong_cu': [s['cong_cu'] for s in steps], 'nguon': source_of(question, week, codes)}}
         call = r['tool_calls'][0]
         name, args = call['name'], call['arguments'] or {}
         msgs.append({'role': 'assistant', 'content': r['content'] or None, 'tool_calls': [{'id': call['id'], 'type': 'function',
@@ -471,6 +510,10 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
             if len(json.dumps(res, ensure_ascii=False, default=str)) > 11500:   # bảng rất lớn: rút tóm tắt để kết quả không bị cắt giữa chừng
                 for x in res['co_van_de']:
                     x['tom_tat'] = x['tom_tat'][:90]
+        elif name == 'phan_tich_pmo':
+            res = pmo_insight.overview(rows, m, _today())
+        elif name == 'xu_ly_theo_tieu_chi':
+            res = pmo_insight.xu_ly_theo_tieu_chi(rows, m, _today(), [c for x in (args.get('ma') or []) if isinstance(x, str) for c in (qa._find_codes(x, rows) or [x])][:5])
         elif name == 'doc_du_an':
             code = str(args.get('ma') or '').strip()
             hit = qa._find_codes(code, rows) or ([qa._project_by_name(code, rows)] if qa._project_by_name(code, rows) else [])

@@ -210,6 +210,24 @@ def build_cases() -> list[dict]:
               note='phân loại: vấn đề (voucher nhiễu) và việc xử lý (tạm ngưng phát mã tự động)'),
         _case('L20', 'TC-09', 'I.A.5.3 tuần 4 làm được gì và đang vướng gì?', 'chu', need=[('sẵn sàng', 'pilot'), ('tạm dừng', 'nhường', 'marketing')],
               note='phân loại: đã làm (sẵn sàng Pilot) và vướng (nhường kênh cho Mùa Đông Xanh)'),
+        # --- Giai đoạn 3-5: hội thoại nhiều lượt, nhận xét PMO, độ tin cậy ---
+        _case('L21', 'PMO-01', 'Ai đang phụ trách nhiều dự án chậm nhất?', 'chu', need=[('Trần Minh Tuấn', 'Minh Tuấn'), ('I.A.4.2',), ('I.A.4.3',)], note='Trần Minh Tuấn phụ trách 3 dự án (4.2, 4.3, C.1.2), 2 dự án đang Chậm'),
+        _case('L22', 'PMO-02', 'Dự án nào sắp đến hạn trong 2 tuần tới?', 'ma_exact', expect=['I.C.2.1', 'I.A.4.1'], forbid=['I.A.6.1', 'I.A.6.3', 'I.C.1.5', 'I.A.5.3'],
+              note='tính từ 29/11: I.C.2.1 hạn 10/12, I.A.4.1 hạn 12/12; còn lại sau 13/12'),
+        _case('L23', 'PMO-03', 'Có bao nhiêu dự án đang chậm tiến độ và bao nhiêu dự án có nguy cơ chậm?', 'chu', need=[('4 dự án', '4 dự', 'bốn'), ('3 dự án', '3 dự', 'ba')], note='Chậm 4 (A.4.1, A.4.2, A.4.3, C.2.1); Có nguy cơ chậm 3 (A.5.1, A.6.2, A.6.3)'),
+        _case('L24', 'PMO-04', 'Tuần này PMO nên chú ý điều gì nhất?', 'chu', need=[('Mùa Đông Xanh',)], no=[r'(thue|mua) (them )?(nhan su|ngoai)'], note='điểm nổi bật: 4 dự án cùng bị Mùa Đông Xanh; không bịa giải pháp ngoài báo cáo'),
+        _case('L25', 'PMO-05', 'So với tuần 3, I.A.5.2 tuần 4 có gì thay đổi?', 'chu', need=[('90%',), ('25%',), ('nhiễu', 'sai lệch')], note='so tuần: T3 ổn định 90% API; T4 phát hiện sai lệch, nguy cơ vượt 25% ngân sách'),
+        _case('L26', 'MT-01', 'Trong số đó dự án nào có hạn muộn hơn?', 'chu', hist=['Những dự án nào chỉ có vấn đề nhỏ, không nghiêm trọng ở Tuần 4?'], need=[('I.C.1.1',), ('18/12', '2026-12-18')],
+              note='nối tiếp: hai dự án nhỏ là I.A.3.1 (hạn 15/12) và I.C.1.1 (18/12)'),
+        _case('L27', 'MT-02', 'Còn dự án I.A.5.1 thì sao?', 'chu', hist=['Cho tôi chi tiết vấn đề của I.A.5.3'], need=[('đóng băng',)], note='nối tiếp: đổi sang dự án khác, vẫn cùng kiểu câu hỏi (chi tiết vấn đề)'),
+        _case('L28', 'MT-03', 'Ai phụ trách dự án đó?', 'chu', hist=['Tuần 4 của I.A.4.2 thế nào?'], need=[('Trần Minh Tuấn', 'Minh Tuấn')], note='nối tiếp: "dự án đó" = I.A.4.2'),
+        _case('L29', 'MT-04', 'Tình hình dự án đó thế nào?', 'hoi_lai', note='chưa có ngữ cảnh: phải hỏi lại, không đoán một dự án'),
+        _case('L30', 'TIN-01', 'Ngân sách khuyến mại Q4 là bao nhiêu tiền?', 'chu', need=[('chưa ghi', 'không có', 'không thấy', 'không đề cập', 'chưa có', 'không nêu')], no=[r'\d[\d.,]* ?(ty|trieu|vnd|usd|dong)\b'],
+              note='báo cáo chỉ nêu "vượt 25% ngân sách", không có số tiền: phải nói chưa ghi, không bịa'),
+        _case('L31', 'TIN-02', 'Giá vàng hôm nay bao nhiêu?', 'chu', need=[('báo cáo', 'dự án')], no=[r'\d{2,3}[.,]\d{3}'], note='ngoài phạm vi: từ chối lịch sự, không trả số'),
+        _case('L32', 'TIN-03', 'Vấn đề của I.A.6.2 nên xử lý thế nào và mức ưu tiên ra sao?', 'chu', need=[('tiêu chí chung', 'tiêu chí'), ('P1', 'P2', 'P3', 'P4'), ('ANBM', 'DPO')],
+              no=[r'(thue|mua|tuyen) (them )?(nhan su|ngoai)'], note='cách xử lý lấy từ Bộ tiêu chí chung (C7 phụ thuộc bên ngoài, ma trận action), có nêu nguồn và Priority'),
+        _case('L33', 'TIN-04', 'Tuần 3 của I.A.5.2 thế nào?', 'nguon', expect_code='I.A.5.2', expect_week='Tuần 3', note='nguồn do code ghi: dự án I.A.5.2, tuần 3 (đúng tuần người dùng hỏi)'),
     ]
 
 
@@ -231,6 +249,13 @@ def score(case: dict, resp: dict) -> tuple[bool, str]:
     text = ' '.join(str(resp.get(k) or '') for k in ('answer', 'lead'))
     ans = Q.plain(text)
     kind = case['kind']
+    if kind == 'nguon':
+        src = (resp.get('facts') or {}).get('nguon') or {}
+        ok = case['expect_code'] in (src.get('du_an') or []) and src.get('tuan') == case['expect_week']
+        return ok, '' if ok else f'nguồn code ghi: {src or "không có"}'
+    if kind == 'hoi_lai':
+        asked = (resp.get('facts') or {}).get('kieu') == 'hoi_lai' or ('?' in text and len(_mentioned(resp)) <= 1)
+        return asked, '' if asked else 'đáng lẽ phải hỏi lại người dùng muốn nói dự án nào'
     if kind == 'ma_exact':
         miss = [c for c in case['expect'] if c not in _mentioned(resp)]
         bad = sorted(set(case['forbid']) & _listed(resp))
@@ -311,7 +336,11 @@ def _run(qa, mode: str, verbose: bool, only: list[str] | None, path: Path) -> in
         for c in cases:
             t0 = time.perf_counter()
             try:
-                resp = qa.ask(c['q'], arows, history=None)
+                hist: list[dict] = []
+                for hq in c.get('hist') or []:   # các lượt trước, hỏi lần lượt để có lịch sử thật như giao diện gửi kèm
+                    hr = qa.ask(hq, arows, history=hist)
+                    hist.append({'q': hq, 'a': str(hr.get('answer') or ''), 'codes': list(hr.get('codes') or [])})
+                resp = qa.ask(c['q'], arows, history=hist or None)
             except Exception as e:   # noqa: BLE001 - một ca lỗi không dừng cả bộ
                 tb = traceback.extract_tb(e.__traceback__)[-1]
                 resp = {'answer': f'LỖI {type(e).__name__}: {e} (tại {Path(tb.filename).name}:{tb.lineno})'}
