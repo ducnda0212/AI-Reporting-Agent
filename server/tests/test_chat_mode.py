@@ -148,12 +148,12 @@ def test_due_soon_skips_finished_projects():
         qa._today = old
 
 
-def test_check_reminder_is_a_system_note_and_the_better_answer_is_kept(agent):
+def test_check_reminder_is_a_marked_note_and_the_better_answer_is_kept(agent):
     agent['script'] = [('text', 'I.A.1.1 (Nền tảng A/B) đang chậm tiến độ.'), ('text', 'Tôi không thấy con số 8 nào.')]
     agent['script'][0] = ('text', 'I.A.1.1 (Nền tảng A/B) có 8 việc.')
     out = qa.ask('Nền tảng A/B thế nào', RAW)
     note = agent['seen'][1][-1]
-    assert note['role'] == 'system' and 'người dùng không thấy' in note['content']
+    assert note['role'] == 'user' and 'không phải người dùng' in note['content']   # role user: một số nền tảng V-LLM trả 422 khi có tin system giữa cuộc trò chuyện
     assert out['answer'] in ('I.A.1.1 (Nền tảng A/B) có 8 việc.', 'Tôi không thấy con số 8 nào.')
 
 

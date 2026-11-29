@@ -14,6 +14,7 @@ Tên người được che trước khi gửi AI. Câu "nhờ sửa bảng" khô
 from __future__ import annotations
 
 import json
+import logging
 import re
 import unicodedata
 from datetime import date, datetime, timedelta
@@ -1468,6 +1469,17 @@ def _write(question: str, facts: dict, rows: list[dict], m: Masker, timing: dict
     return ans, codes, res.get('model') or settings.model, []
 
 
+def _with_notice(answer: str, timing: dict) -> str:
+    """V-LLM lỗi giữa chừng: nói rõ cho người dùng thay vì để họ tưởng đây là câu trả lời đầy đủ (số liệu vẫn do code tính nên vẫn đúng)."""
+    if timing.get('error'):
+        note = 'V-LLM không phản hồi nên đây là câu mẫu dựng từ số liệu trong bảng; số liệu vẫn chính xác, bạn có thể hỏi lại sau ít phút để có câu trả lời đầy đủ hơn.'
+    elif timing.get('chatError'):
+        note = 'V-LLM vừa gặp lỗi ở bước chính nên mình trả lời bằng chế độ dự phòng, có thể kém chi tiết hơn; bạn hỏi lại nếu cần.'
+    else:
+        return answer
+    return (answer.rstrip() + '\nLưu ý: ' + note) if answer else answer
+
+
 def warm(raw_rows: list) -> dict:
     """Nạp sẵn embeddings cho bảng (người dùng vừa mở Trợ lý). Không gọi AI nào khác."""
     rows = _clean_rows(raw_rows)
@@ -1511,6 +1523,7 @@ def _ask(question: str, raw_rows: list, fields: list | None = None, history: lis
             got = agent_chat.run(question, rows, timing, _clean_history(history, rows))
         except VllmError as e:
             timing['chatError'] = str(e)
+            logging.getLogger('uvicorn.error').warning('[agent] chế độ chat lỗi, chuyển sang tools: %s', e)   # để thấy ngay trên cửa sổ server vì sao câu trả lời không đi đường chat
         if got and got['kind'] == 'answer':
             return {'intent': 'chat', 'answer': got['answer'], 'lead': got['answer'], 'codes': got['codes'], 'scope': got['codes'][:MAX_LIST], 'facts': got['facts'],
                     'route': {'query': 'chat'}, 'by': got['by'], 'routedBy': got['by'], 'grounded': not got['warnings'], 'warnings': got['warnings'],
@@ -1542,6 +1555,7 @@ def _ask(question: str, raw_rows: list, fields: list | None = None, history: lis
     if facts.get('phan_tich'):
         facts['muc_chi_tiet'] = spec.get('detail') or 'vua'   # giao diện vẽ nhiều hay ít theo mức này
     answer, codes, by, problems = _write(question, facts, rows, m, timing)
+    answer = _with_notice(answer, timing)
     return {'intent': spec['query'], 'answer': m.unmask(answer), 'lead': m.unmask(lead(facts)), 'codes': codes, 'scope': _codes_of(facts)[:MAX_LIST], 'facts': m.unmask(facts), 'route': spec,
             'by': by, 'routedBy': routed_by, 'grounded': not problems, 'warnings': problems, 'timing': timing,
             'mode': settings.mode, 'model': settings.agent_model if settings.mode == 'vllm' else 'mock'}
