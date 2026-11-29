@@ -4,6 +4,7 @@
 import type { AgentAnswer, AgentFacts, AgentRow, AgentTurn, FactAnalysis, FactBucket, FactPassage, FactProject } from './api';
 import type { AskMessage, Row, WeekKey } from '@/types';
 import { WK_TXT } from '@/data/constants';
+import { slotHtml } from './insight';
 
 /** Backend nhận tối đa 300 dòng và câu hỏi tối đa 500 ký tự. */
 export const REMOTE_MAX_ROWS = 300;
@@ -542,8 +543,9 @@ const followHtml = (qs: string[]): string => qs.length
   ? '<div class="fx-fu" aria-label="Gợi ý hỏi tiếp">' + qs.map((t, k) => '<button type="button" data-act="askIdea" data-q="' + esc(t) + '" style="--i:' + k + '"><span aria-hidden="true">↳</span>' + esc(t) + '</button>').join('') + '</div>' : '';
 
 /** Đổi câu trả lời của Agent thành HTML: câu dẫn ngắn, rồi danh sách dự án/thống kê/nguồn dựng từ số liệu (mã dự án là nút bấm tới dòng đó),
- *  cuối cùng là dòng nguồn nói rõ ai viết câu trả lời. Không có `facts` (backend cũ) thì chỉ hiện câu trả lời. */
-export function agentHtml(res: AgentAnswer, rows: Pick<Row, 'i' | 'ma'>[]): string {
+ *  cuối cùng là dòng nguồn nói rõ ai viết câu trả lời. Không có `facts` (backend cũ) thì chỉ hiện câu trả lời.
+ *  `slot`: gắn thêm thẻ ẩn mang các khối insight (facts.hinh) cho panel bên phải của màn Trợ lý; khung chat hẹp bỏ qua thẻ này. */
+export function agentHtml(res: AgentAnswer, rows: Pick<Row, 'i' | 'ma'>[], slot = false): string {
   const byCode = new Map(rows.map((r) => [r.ma.toUpperCase(), r.i]));
   const ai = !!res.by && res.by !== 'rule' && res.by !== 'mock';
   const lead = ai ? res.answer : (res.lead ?? res.answer);
@@ -559,7 +561,7 @@ export function agentHtml(res: AgentAnswer, rows: Pick<Row, 'i' | 'ma'>[]): stri
   const from = nguon && (nguon.tuan || nguon.du_an?.length) ? ' · Nguồn: ' + [nguon.tuan, nguon.du_an?.slice(0, 6).join(', ')].filter(Boolean).join(' · ') : '';
   const slow = res.timing?.chanDoan;
   const slowNote = slow && slow.loai !== 'nhieu_luot' && slow.loai !== 'may_chu' && slow.loai !== 'model_cham' ? ' · ' + slow.ket_luan : '';   // chỉ nhắc khi có lỗi kết nối / quá tải thật; chậm thường thì không làm phiền
-  return '<div class="am">' + (lines ? '<div class="al">' + lines + '</div>' : '') + extra + '</div><div class="src"' + why + '>' + esc(src + from + slowNote) + '</div>' + followHtml(nextQuestions(res, rows.map((r) => r.ma)));
+  return '<div class="am">' + (lines ? '<div class="al">' + lines + '</div>' : '') + extra + '</div><div class="src"' + why + '>' + esc(src + from + slowNote) + '</div>' + followHtml(nextQuestions(res, rows.map((r) => r.ma))) + (slot ? slotHtml(res.facts?.hinh) : '');
 }
 
 /** Lệnh chuẩn cho chức năng có sẵn của giao diện, theo ý định V-LLM đọc được. `null` = thiếu thông tin (vd ẩn cột nào?). */

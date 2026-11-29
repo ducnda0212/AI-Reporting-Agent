@@ -6,6 +6,7 @@ Tên người trả về đã che (nơi gọi gỡ che khi trả lời).
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from datetime import date
 
@@ -103,3 +104,70 @@ def xu_ly_theo_tieu_chi(rows: list[dict], m, today: date, ma: list[str], assess=
                     'thieu_thong_tin': c['missingInfo'] or None, 'nguon': 'Bộ tiêu chí chung ' + res.get('criteria', '')})
     return {'du_an': out, 'loi': errs or None,
             'ghi_chu': 'Hành động chuẩn lấy từ Ma trận action của Bộ tiêu chí chung. Nếu do_chac_chan = low hoặc có thieu_thong_tin thì nói rõ chỗ chưa chắc.'}
+
+
+# ---------- so sánh các tuần ----------
+_WEEK_NO = re.compile(r'(?i)tu[aầ]n\s*0*(\d{1,2})')
+_PREV_LINE = re.compile(r'(?m)^\s*Tuần\s*(\d{1,2})\s*[–-]\s*(.*)$')
+_PREV_FIELD = re.compile(r'(?:^|;\s*)(đã làm|kế hoạch|vấn đề):\s*')
+_FIELD_KEY = {'đã làm': 'da_lam', 'kế hoạch': 'ke_hoach', 'vấn đề': 'van_de'}
+CLIP = 220
+
+
+def week_number(week: str) -> int | None:
+    """Số tuần đang xem đọc từ nhãn "Tuần 04/11 · 23–30/11" -> 4 (số đứng ngay sau chữ Tuần là số thứ tự tuần trong kỳ)."""
+    m = _WEEK_NO.search(str(week or ''))
+    return int(m.group(1)) if m and 1 <= int(m.group(1)) <= 12 else None
+
+
+def _by_week(r: dict, current: int | None) -> dict[int, dict[str, str]]:
+    """Nội dung báo cáo từng tuần của một dự án: tuần đang xem lấy từ cột đã làm / kế hoạch / vấn đề, các tuần còn lại tách từ cột "Các tuần trước"."""
+    out: dict[int, dict[str, str]] = {}
+    for n, body in _PREV_LINE.findall(str(r.get('prev') or '')):
+        parts = _PREV_FIELD.split(body.strip())
+        rec = {v: '' for v in _FIELD_KEY.values()}
+        for i in range(1, len(parts) - 1, 2):
+            rec[_FIELD_KEY[parts[i]]] = parts[i + 1].strip().rstrip(';').strip()
+        out[int(n)] = rec
+    if current:
+        out[current] = {'da_lam': str(r.get('done') or '').strip(), 'ke_hoach': str(r.get('plan') or '').strip(), 'van_de': str(r.get('issue') or '').strip()}
+    return out
+
+
+def _clip(s: str) -> str:
+    s = re.sub(r'\s+', ' ', s or '').strip()
+    return s if len(s) <= CLIP else s[:CLIP - 1] + '…'
+
+
+def so_sanh_tuan(rows: list[dict], m, week: str, tuan_a: int | None = None, tuan_b: int | None = None, ma: list[str] | None = None) -> dict:
+    """So sánh báo cáo các tuần trong cùng file (tối đa 4 tuần): CODE đếm, AI chỉ diễn đạt.
+    Mặc định so tuần đang xem (tuan_b) với tuần liền trước (tuan_a). "Có ghi vấn đề" = ô Vấn đề, rủi ro của tuần đó không trống (mức nghiêm trọng thì
+    phải gọi ra_soat_van_de). Trả xu hướng cả các tuần, danh sách dự án mới có vấn đề / hết vấn đề / vẫn còn / chưa báo cáo, và nội dung hai tuần của các dự án được hỏi."""
+    cur = week_number(week)
+    per = {r['code']: _by_week(r, cur) for r in rows}
+    weeks = sorted({n for v in per.values() for n in v})
+    if not weeks:
+        return {'loi': 'bảng không có nội dung các tuần để so sánh'}
+    b = tuan_b or cur or weeks[-1]
+    a = tuan_a or max([n for n in weeks if n < b], default=0)
+    if b not in weeks or a not in weeks or a == b:
+        return {'loi': f'không có đủ dữ liệu để so tuần {a or "?"} với tuần {b}', 'cac_tuan_co_du_lieu': weeks}
+
+    def has(code: str, n: int, key: str) -> bool:
+        return bool((per[code].get(n) or {}).get(key))
+
+    def reported(code: str, n: int) -> bool:
+        return any((per[code].get(n) or {}).values())
+    trend = [{'tuan': n, 'so_du_an_co_bao_cao': sum(reported(c, n) for c in per), 'so_du_an_co_ghi_van_de': sum(has(c, n, 'van_de') for c in per)} for n in weeks]
+    new = [c for c in per if has(c, b, 'van_de') and not has(c, a, 'van_de')]
+    gone = [c for c in per if has(c, a, 'van_de') and not has(c, b, 'van_de')]
+    both = [c for c in per if has(c, a, 'van_de') and has(c, b, 'van_de')]
+    silent = [c for c in per if reported(c, a) and not reported(c, b)]
+    res = {'tuan_a': a, 'tuan_b': b, 'xu_huong_cac_tuan': trend,
+           'moi_phat_sinh_van_de': new, 'het_ghi_van_de': gone, 'van_con_ghi_van_de': both, 'tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a': silent,
+           'ghi_chu': 'Có ghi vấn đề = ô Vấn đề, rủi ro của tuần đó không trống, chưa phải mức nghiêm trọng; muốn biết mức độ thì gọi ra_soat_van_de. Tuần nào không có số liệu thì nói rõ là không có.'}
+    codes = [c for c in dict.fromkeys(ma or []) if c in per]
+    if codes:
+        res['chi_tiet'] = [{'ma': c, f'tuan_{a}': {k: _clip(m.mask(v)) for k, v in (per[c].get(a) or {}).items() if v},
+                            f'tuan_{b}': {k: _clip(m.mask(v)) for k, v in (per[c].get(b) or {}).items() if v}} for c in codes]
+    return res

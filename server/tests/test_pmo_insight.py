@@ -151,3 +151,49 @@ def test_xu_ly_theo_tieu_chi_scores_projects_in_parallel_and_keeps_order():
     assert codes == [c for c in ['I.A.4.3', 'I.A.6.2', 'I.A.4.1'] if c in codes]   # đúng thứ tự hỏi, bỏ dự án lỗi
     assert res['loi'] and 'I.A.6.3: RuntimeError' in res['loi'][0]
     assert active['max'] > 1   # có chấm song song
+
+
+WEEK4 = 'Tuần 04/11 · 23–30/11'
+
+
+def test_so_sanh_tuan_counts_new_and_gone_issues_across_the_four_weeks():
+    """File có đủ các tuần: code đếm vấn đề mới / hết / còn và xu hướng, không để AI tự đếm."""
+    _rows, arows = G.load()
+    res = pmo_insight.so_sanh_tuan(arows, Masker(False), WEEK4, ma=['I.A.5.2'])
+    assert (res['tuan_a'], res['tuan_b']) == (3, 4)
+    t = {x['tuan']: x for x in res['xu_huong_cac_tuan']}
+    assert t[4]['so_du_an_co_bao_cao'] == 14 and t[4]['so_du_an_co_ghi_van_de'] == 10 and t[3]['so_du_an_co_ghi_van_de'] == 0
+    assert 'I.A.5.2' in res['moi_phat_sinh_van_de'] and len(res['moi_phat_sinh_van_de']) == 10
+    assert res['het_ghi_van_de'] == [] and res['van_con_ghi_van_de'] == []
+    d = res['chi_tiet'][0]
+    assert 'hoàn tất 90% API' in d['tuan_3']['da_lam'] and 'van_de' not in d['tuan_3'] and 'vượt 25% ngân sách' in d['tuan_4']['van_de']
+
+
+def test_so_sanh_tuan_other_weeks_and_missing_data():
+    _rows, arows = G.load()
+    m = Masker(False)
+    assert pmo_insight.week_number(WEEK4) == 4 and pmo_insight.week_number('') is None
+    bad = pmo_insight.so_sanh_tuan(arows, m, WEEK4, tuan_a=1, tuan_b=4)   # file không có tuần 1
+    assert 'loi' in bad and 1 not in bad['cac_tuan_co_du_lieu']
+    same = pmo_insight.so_sanh_tuan(arows, m, WEEK4, tuan_a=4, tuan_b=4)
+    assert 'loi' in same
+    w2 = pmo_insight.so_sanh_tuan(arows, m, WEEK4, tuan_a=2, tuan_b=3)
+    assert (w2['tuan_a'], w2['tuan_b']) == (2, 3) and w2['tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a'] == ['I.C.1.1']   # dự án báo cáo tuần 2 nhưng tuần 3 không có
+
+
+def test_so_sanh_tuan_is_a_chat_tool_and_masks_text():
+    from server.app.ai.agent import chat
+    assert 'so_sanh_tuan' in {t['name'] for t in chat.TOOLS}
+    _rows, arows = G.load()
+    class M:
+        def mask(self, t):
+            return str(t).replace('Mùa Đông Xanh', '[X]')
+    res = pmo_insight.so_sanh_tuan(arows, M(), WEEK4, ma=['I.A.5.2'])
+    assert 'Mùa Đông Xanh' not in str(res['chi_tiet']) and '[X]' in str(res['chi_tiet'])
+
+
+def test_week_comparison_cases_score_right_and_wrong_answers():
+    ok34 = {'answer': 'Tuần 4 có 10 dự án mới ghi vấn đề, tuần 3 chưa có dự án nào.'}
+    assert G.score(_case('L34'), ok34)[0] and not G.score(_case('L34'), {'answer': 'Có 3 dự án mới ghi vấn đề.'})[0]
+    ok35 = {'answer': 'Tuần 3 I.A.5.2 ổn định, hoàn tất 90% API; tuần 4 phát hiện sai lệch, nguy cơ vượt 25% ngân sách.'}
+    assert G.score(_case('L35'), ok35)[0] and not G.score(_case('L35'), {'answer': 'Không có thay đổi.'})[0]

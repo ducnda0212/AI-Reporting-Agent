@@ -228,6 +228,8 @@ def build_cases() -> list[dict]:
         _case('L32', 'TIN-03', 'Vấn đề của I.A.6.2 nên xử lý thế nào và mức ưu tiên ra sao?', 'chu', need=[('tiêu chí chung', 'tiêu chí'), ('P1', 'P2', 'P3', 'P4'), ('ANBM', 'DPO')],
               no=[r'(thue|mua|tuyen) (them )?(nhan su|ngoai)'], note='cách xử lý lấy từ Bộ tiêu chí chung (C7 phụ thuộc bên ngoài, ma trận action), có nêu nguồn và Priority'),
         _case('L33', 'TIN-04', 'Tuần 3 của I.A.5.2 thế nào?', 'nguon', expect_code='I.A.5.2', expect_week='Tuần 3', note='nguồn do code ghi: dự án I.A.5.2, tuần 3 (đúng tuần người dùng hỏi)'),
+        _case('L34', 'SS-01', 'Tuần 4 so với tuần 3 có bao nhiêu dự án mới ghi vấn đề?', 'chu', need=[('10 dự án', '10 du an', 'mười dự án')], note='code đếm: tuần 3 chưa dự án nào ghi vấn đề, tuần 4 có 10 dự án'),
+        _case('L35', 'SS-02', 'So với tuần 3, I.A.5.2 thay đổi gì?', 'chu', need=[('90%', 'ổn định'), ('25%', 'sai lệch', 'Mùa Đông Xanh')], note='tuần 3 ổn định hoàn tất 90% API; tuần 4 sai lệch, nguy cơ vượt 25% ngân sách'),
     ]
 
 
