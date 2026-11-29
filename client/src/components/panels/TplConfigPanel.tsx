@@ -2,7 +2,7 @@
    Mở bằng setPanel('tvcfg') (nút "Cấu hình mẫu" trong menu Cột). Không có "phiên bản mẫu" lưu riêng: bản gọn chỉ chọn tuần hiển thị. */
 import { useState } from 'react';
 import { FIELDS } from '@/data/constants';
-import { activeWkOf, fieldById, grpName, wkShort } from '@/lib/cell';
+import { activeWkOf, fieldById, grpName, isRequired, wkShort } from '@/lib/cell';
 import { useAppState } from '@/store';
 import { setPanel } from '@/store/actions/flow';
 import { toggleCol, tvGrpIds, tvLaterGrps, tvSetHidden, tvSetWeeks } from '@/store/actions/grid';
@@ -46,8 +46,8 @@ export function TplConfigPanel(): JSX.Element {
         <div className="tvrs">{ids0.map((i) => {
           const f = fieldById(i)!, on = !!f.key || !hidden[i];
           return (
-            <button key={i} className={'tvr' + (on ? ' on' : '')} data-act="tvCol" data-f={i} role="checkbox" aria-checked={on} disabled={!!f.key} title={f.key ? 'Cột khoá, luôn hiện' : f.required ? 'Cột bắt buộc: ẩn thì báo cáo sẽ thiếu cột này' : undefined} onClick={() => toggleCol(i)}>
-              <i aria-hidden="true">{on ? '✓' : ''}</i><span className="tvl">{f.col}</span><span className="tvn">{f.name}</span>{f.key ? <small>khoá</small> : f.required ? <small>bắt buộc</small> : null}
+            <button key={i} className={'tvr' + (on ? ' on' : '')} data-act="tvCol" data-f={i} role="checkbox" aria-checked={on} disabled={!!f.key} title={f.key ? 'Cột khoá, luôn hiện' : isRequired(f, s) ? 'Cột bắt buộc: ẩn thì báo cáo sẽ thiếu cột này' : undefined} onClick={() => toggleCol(i)}>
+              <i aria-hidden="true">{on ? '✓' : ''}</i><span className="tvl">{f.col}</span><span className="tvn">{f.name}</span>{f.key ? <small>khoá</small> : isRequired(f, s) ? <small>bắt buộc</small> : null}
             </button>
           );
         })}</div>

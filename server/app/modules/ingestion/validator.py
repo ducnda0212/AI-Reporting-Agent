@@ -12,10 +12,8 @@ REQUIRED_FIELDS = ("pic", "start", "end")
 def validate_rows(
     rows: list[ReportRow], orphans: list[OrphanIssue], ref_date: date
 ) -> tuple[list[BlockerIssue], list[WarningIssue]]:
-    blockers = [
-        BlockerIssue(code="E_NO_CODE", key=o.key, message=f"{o.key}: không có mã DA ở đầu Summary")
-        for o in orphans if o.reason == "NO_DA_CODE"
-    ]
+    """`orphans` is kept for callers; Method A never produces them, so no E_NO_CODE blocker."""
+    blockers: list[BlockerIssue] = []
     for r in rows:
         if not is_active(r):
             continue

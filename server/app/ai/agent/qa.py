@@ -783,8 +783,8 @@ def _stats(sel: list[dict]) -> dict:
     overdue = sum(1 for _, d in dates if d and d < today)
     soon = sum(1 for _, d in dates if d and today <= d <= today + timedelta(days=SOON_DAYS))
     nodate = sum(1 for _, d in dates if d is None)
-    late = sum(1 for r in sel if 'cham' in _norm(r['progress']) and 'nguy co' not in _norm(r['progress']))
-    warn = sum(1 for r in sel if 'nguy co' in _norm(r['progress']))
+    late = sum(1 for r in sel if 'cham' in _norm(r['progress']) and not _is_warn(_norm(r['progress'])))
+    warn = sum(1 for r in sel if _is_warn(_norm(r['progress'])))
     high = sum(1 for r in sel if _norm(r['risk']) in ('cao', 'rat cao'))
     unrated = sum(1 for r in sel if not r['risk'])
     both = sum(1 for r in sel if 'cham' in _norm(r['progress']) and 'nguy co' not in _norm(r['progress']) and _norm(r['risk']) in ('cao', 'rat cao'))
@@ -811,9 +811,10 @@ def _stats(sel: list[dict]) -> dict:
         groups.setdefault(r['group'] or 'Chưa có', []).append(r)
     by_group = []
     for g, rs in groups.items():
-        c = sum(1 for r in rs if 'cham' in _norm(r['progress']) and 'nguy co' not in _norm(r['progress']))
-        w = sum(1 for r in rs if 'nguy co' in _norm(r['progress']))
-        by_group.append({'nhom': g, 'tong': len(rs), 'cham': c, 'nguy_co': w, 'dung': len(rs) - c - w})
+        c = sum(1 for r in rs if 'cham' in _norm(r['progress']) and not _is_warn(_norm(r['progress'])))
+        w = sum(1 for r in rs if _is_warn(_norm(r['progress'])))
+        u = sum(1 for r in rs if _is_untracked(_norm(r['progress'])))
+        by_group.append({'nhom': g, 'tong': len(rs), 'cham': c, 'nguy_co': w, 'dung': len(rs) - c - w - u, **({'khong_theo_doi': u} if u else {})})
     by_group.sort(key=lambda x: (-x['cham'], -x['tong'], x['nhom']))
     on_time = sum(1 for r in sel if 'dung tien do' in _norm(r['progress']))
     notes = []
@@ -838,6 +839,14 @@ def _stats(sel: list[dict]) -> dict:
             'nhan_xet': notes[:4]}
 
 
+def _is_warn(p: str) -> bool:  # `p` đã qua _norm: "Có nguy cơ chậm" (nhãn cũ) hoặc "Có rủi ro"
+    return 'nguy co' in p or 'rui ro' in p
+
+
+def _is_untracked(p: str) -> bool:
+    return 'khong theo doi' in p or 'tam dung' in p
+
+
 PRIO_SOON, PRIO_FAR = 30, 60  # "gần về đích": hạn trong 30 ngày; "chưa gấp": hạn sau 60 ngày hoặc chưa có hạn
 
 
@@ -860,8 +869,8 @@ def _prioritize(rows: list[dict], m: Masker, spec: dict | None = None) -> dict:
     for r in running:
         p, k, d = _norm(r['progress']), _norm(r['risk']), _date(r['end'])
         days = (d - today).days if d else None
-        late = 'cham' in p and 'nguy co' not in p
-        warn = 'nguy co' in p
+        late = 'cham' in p and not _is_warn(p)
+        warn = _is_warn(p)
         high = k in ('cao', 'rat cao')
         why: list[str] = []
         if late:
@@ -870,6 +879,8 @@ def _prioritize(rows: list[dict], m: Masker, spec: dict | None = None) -> dict:
             why.append('có nguy cơ chậm')
         elif 'dung tien do' in p:
             why.append('đúng tiến độ')
+        elif _is_untracked(p):
+            why.append('không theo dõi tiến độ')
         if high:
             why.append('rủi ro cao')
         elif not r['risk']:

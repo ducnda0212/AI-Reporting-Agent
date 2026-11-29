@@ -3,7 +3,7 @@
    Chỉ vẽ khi state.modal === 'export'. */
 import { useRef, useState } from 'react';
 import { FIELDS, WK_TXT } from '@/data/constants';
-import { activeWkOf, cellValue, effectiveKind } from '@/lib/cell';
+import { activeWkOf, cellValue, effectiveKind, isRequired } from '@/lib/cell';
 import { diffSnap, snapshot } from '@/lib/versions';
 import { exFields } from '@/lib/xlsx';
 import { rowsOf, useAppState } from '@/store';
@@ -14,7 +14,7 @@ import { doExport, doLock, setExCols, wkName } from '@/store/actions/versions';
 import type { AppState, FieldId } from '@/types';
 import { useHighlight } from '@/components/common/Fx';
 
-const fileDefault = (s: AppState): string => (s.activeToday || '2026-11-21').replace(/-/g, '') + '_DAN_Bao-cao-PMO.xlsx';
+const fileDefault = (s: AppState): string => (s.activeToday || new Date().toISOString().slice(0, 10)).replace(/-/g, '') + '_DAN_Bao-cao-PMO.xlsx';
 /** Ba cột của khối tuần trong file mẫu. */
 const KIND_IC = { err: '✕', wrn: '!', ai: 'AI', ok: '✓' } as const;
 
@@ -23,21 +23,21 @@ function Row({ kind, title, desc, children }: { kind: keyof typeof KIND_IC; titl
 }
 
 function Body({ s }: { s: AppState }): JSX.Element {
-  const [by, setBy] = useState(s.lockBy || ''), [note, setNote] = useState(''), [fn, setFn] = useState(fileDefault(s)), [onlyWk, setOnlyWk] = useState(true), [noteRaw, setNoteRaw] = useState(true);
+  const [by, setBy] = useState(s.lockBy || ''), [note, setNote] = useState(''), [fn, setFn] = useState(fileDefault(s)), [onlyWk, setOnlyWk] = useState(false), [noteRaw, setNoteRaw] = useState(true);
   const rows = rowsOf(s), cur = activeWkOf(s), wk = s.editWk && s.editWk !== cur ? s.editWk : cur, lc = s.versions.find((v) => v.wk === wk);
-  const ch = lc && lc.snap ? diffSnap(lc.snap, snapshot(rows, s)) : null, locked = !!lc && !!ch && !ch.length, nextV = (lc ? lc.v : 0) + 1;
+  const ch = lc && lc.snap ? diffSnap(lc.snap, snapshot(rows, s, s.allRows)) : null, locked = !!lc && !!ch && !ch.length, nextV = (lc ? lc.v : 0) + 1;
   const stage = locked ? 3 : 2, wn = wkName(wk, true);
   const segRef = useRef<HTMLDivElement>(null);
   useHighlight(segRef, 'button.on', [s.exCols, locked, !!s.exported]);
-  const empty = rows.reduce((n, r) => n + FIELDS.filter((f) => f.required && cellValue(r, f, s) === null).length, 0);
-  const opt = rows.reduce((n, r) => n + FIELDS.filter((f) => !f.required && !['none', 'future', 'past'].includes(effectiveKind(f, s)) && cellValue(r, f, s) === null).length, 0);
+  const empty = rows.reduce((n, r) => n + FIELDS.filter((f) => isRequired(f, s) && cellValue(r, f, s) === null).length, 0);
+  const opt = rows.reduce((n, r) => n + FIELDS.filter((f) => !isRequired(f, s) && !['none', 'future', 'past'].includes(effectiveKind(f, s)) && cellValue(r, f, s) === null).length, 0);
   const noRep = rows.filter((r) => !(r as Partial<Record<FieldId, string>>)[WK_TXT[wk][0] as FieldId] && !r.ovr[WK_TXT[wk][0] as FieldId]).length, ai = pendingList(s).length;
   const nVis = exFields('vis', s.hidden).length, hidG: Record<string, number> = {};
   FIELDS.forEach((f) => { if (!f.key && s.hidden[f.id]) { const g = f.grp.charAt(0) === 'w' ? 'Tuần ' + f.grp.slice(1) : f.grp; hidG[g] = (hidG[g] || 0) + 1; } });
   const hg = Object.keys(hidG).map((k) => k + ' (' + hidG[k] + ')').join(', ');
   const sn = (n: number, t: string): JSX.Element => <span className={'s ' + (n < stage ? 'done' : n === stage ? 'cur' : '')}><span className="n">{n < stage ? '✓' : n}</span>{t}</span>;
   const fixFirst = (): void => {
-    const r0 = rows.find((r) => FIELDS.some((f) => f.required && cellValue(r, f, s) === null));
+    const r0 = rows.find((r) => FIELDS.some((f) => isRequired(f, s) && cellValue(r, f, s) === null));
     setModal(null); setView('grid'); if (r0) fixGo(r0.g);
   };
 
@@ -60,7 +60,7 @@ function Body({ s }: { s: AppState }): JSX.Element {
   }
   return (
     <div className="modal" style={{ width: 'min(600px,100%)' }} data-stop="1" role="dialog" aria-modal="true" aria-label="Chốt và xuất">
-      <div className="xhd"><div style={{ flex: '1 1 auto', minWidth: 0 }}><h2>{locked ? 'Xuất báo cáo ' + wn : 'Chốt & xuất · ' + wn}</h2><p>Chỉ xuất từ bản đã chốt · đích 20261111_DAN_Mau-bao-cao-PMO.xlsx</p></div>
+      <div className="xhd"><div style={{ flex: '1 1 auto', minWidth: 0 }}><h2>{locked ? 'Xuất báo cáo ' + wn : 'Chốt & xuất · ' + wn}</h2><p>Chỉ xuất từ bản đã chốt · đích report_template.xlsx</p></div>
         <button className="pclose" data-act="closeModal" aria-label="Đóng" onClick={() => setModal(null)}>✕</button></div>
       <div className="xstp">{sn(1, 'Kiểm tra')}<span className={'ln' + (stage > 1 ? ' done' : '')} />{sn(2, 'Chốt bản v' + (locked && lc ? lc.v : nextV))}<span className={'ln' + (stage > 2 ? ' done' : '')} />{sn(3, 'Xuất file')}</div>
       <div className="xbody">
@@ -69,7 +69,7 @@ function Body({ s }: { s: AppState }): JSX.Element {
             <div className="xok"><span className="xic ok">✓</span><span style={{ flex: '1 1 auto' }}><b>{'Bản v' + lc.v}</b>{' chốt lúc ' + lc.at + ' bởi ' + lc.by + '. Chưa có ô nào đổi sau khi chốt.'}</span></div>
             <div className="xs2"><div className="xt">Xuất những file nào</div>
               <label className="xopt on"><input type="checkbox" data-act="exOut" data-k="f49" checked readOnly /><span style={{ flex: '1 1 auto' }}><b style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>Báo cáo tuần chi tiết</b>{' '}
-                <span className="mono" style={{ fontSize: 10.5, color: 'var(--mut2)' }}>.xlsx</span><span className="d">{(s.exCols === 'all' ? FIELDS.length : nVis) + '/' + FIELDS.length + ' cột · ghi vào 20261111_DAN_Mau-bao-cao-PMO.xlsx'}</span></span></label></div>
+                <span className="mono" style={{ fontSize: 10.5, color: 'var(--mut2)' }}>.xlsx</span><span className="d">{(s.exCols === 'all' ? FIELDS.length : nVis) + '/' + FIELDS.length + ' cột · ghi vào report_template.xlsx'}</span></span></label></div>
             <div className="xs2" data-stop="1"><div className="xt">Cột đưa vào file<span>{(s.exCols === 'all' ? FIELDS.length : nVis) + '/' + FIELDS.length + ' cột'}</span></div>
               <div className="exseg fxhl" role="group" aria-label="Cột xuất" ref={segRef}>
                 <button className={s.exCols !== 'all' ? 'on' : ''} data-act="exColsSet" data-v="vis" onClick={() => setExCols('vis')}><b>Cột đang hiển thị</b><span>{nVis + ' cột, đúng như trên bảng'}</span></button>

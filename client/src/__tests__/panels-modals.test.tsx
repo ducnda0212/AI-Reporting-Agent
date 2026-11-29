@@ -35,6 +35,12 @@ const stubLs = (): Record<string, string> => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Panel Trợ lý AI', () => {
+  it('Micro tạm ẩn: không có nút .aimic dù trình duyệt hỗ trợ micro', () => {
+    fresh();
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } }); vi.stubGlobal('AudioContext', class {});
+    expect(renderToString(<AiAssistantPanel />)).not.toContain('aimic');
+    vi.unstubAllGlobals();
+  });
   it('màn chào ai9: quả cầu, lời chào, 3 thẻ số, 2 dải gợi ý, không còn .seg3', () => {
     fresh();
     const h = renderToString(<AiAssistantPanel />);
@@ -209,6 +215,9 @@ describe('ExportModal, AiDoneModal', () => {
     expect(h).toContain('Xuất file từ v');
     expect(h).toContain('Đủ 49 cột theo mẫu');
     expect(h).toContain('Cột đang hiển thị');
+    const box = /<input type="checkbox"[^>]*><span>Chỉ ghi nhận thay đổi tuần hiện tại/.exec(h);
+    expect(box).not.toBeNull();
+    expect(box![0]).not.toContain('checked');
   });
 
   it('không vẽ khi modal khác; AiDoneModal vẽ khi state.modal = aiDone', () => {

@@ -2,7 +2,7 @@
    (cellInnerBase L6625 → malink L9150 → spill L10001 → mũi tên ▾ .cdd L11408 → chữ gợi ý .reqph L11646),
    ô Agent đang đề xuất .aipend L12262, ô vừa sửa .svflash L12501, ô "N ô cần sửa" .fxpulse L12470. */
 import { memo, type CSSProperties, type ReactNode } from 'react';
-import { cellValue, effectiveKind, locked, optsFor, phName, spillCls, type CellCtx } from '@/lib/cell';
+import { cellValue, effectiveKind, isRequired, locked, optsFor, phName, spillCls, type CellCtx } from '@/lib/cell';
 import { hitText } from '@/lib/grid';
 import type { AgStageItem, AiFieldId, CellFormat, Field, Row } from '@/types';
 import { LvlPill, RISK_F, RiskText, textHasRisk } from '@/components/common/RiskText';
@@ -64,14 +64,14 @@ export interface CellProps {
 }
 
 function CellImpl(p: CellProps): JSX.Element {
-  const { r, f, w } = p, v = cellValue(r, f, { phaseBucket: p.pb }), a = f.kind === 'ai' ? r.ai[f.id as AiFieldId] : undefined, ek = effectiveKind(f);
+  const { r, f, w } = p, v = cellValue(r, f, { phaseBucket: p.pb }), ek = effectiveKind(f), a = ek === 'ai' ? r.ai[f.id as AiFieldId] : undefined;
   const hit = (t: string): boolean => p.findQ !== null && p.inScope && hitText(t, { q: p.findQ, cs: p.findCs, whole: p.findWhole });
   const tdCls = p.stick || undefined;
 
   /* cột nhập tay có danh sách: ô chọn (không dùng <select> của trình duyệt — bấm là mở #pkPop) */
   if (f.kind === 'manual' && f.opts && !locked(f)) {
     const cv = (r as unknown as Record<string, string | undefined>)[f.id] || '';
-    const cls = 'cellsel' + (p.touched ? ' ovr' : '') + (cv && hit(cv) ? ' fhit' : '') + (!cv && f.required ? ' err' : !cv ? ' opt' : '') + (p.sel ? ' sel' : '') + (p.pulse ? ' fxpulse' : '');
+    const cls = 'cellsel' + (p.touched ? ' ovr' : '') + (cv && hit(cv) ? ' fhit' : '') + (!cv && isRequired(f) ? ' err' : !cv ? ' opt' : '') + (p.sel ? ' sel' : '') + (p.pulse ? ' fxpulse' : '');
     return (
       <td className={tdCls} style={{ padding: 0 }}>
         <button className={cls} data-act="cellPick" data-i={r.i} data-f={f.id} style={{ width: w, ...SEL_LOOK, ...fmtStyle(p.fmt) }} aria-label={f.name + ' · ' + r.ma} title={'Chọn ' + f.name}>
@@ -85,7 +85,7 @@ function CellImpl(p: CellProps): JSX.Element {
   if (ek === 'future' && v === null) { cls += ' fut'; txt = '—'; }
   else if (ek === 'none') { cls += ' opt'; txt = ''; }
   else if (v === null && ek === 'ai') { cls += ' aitodo'; txt = 'Chờ AI soạn'; }
-  else if (v === null && f.required) { cls += ' err'; txt = 'trống — bắt buộc'; }
+  else if (v === null && isRequired(f)) { cls += ' err'; txt = 'trống — bắt buộc'; }
   else if (v === null) { cls += ' opt'; txt = ''; }
   else { txt = v; if (ek === 'past') cls += ' past'; else if (a && !a.ok) cls += ' ai'; }
   const isOvr = !!r.ovr[f.id] || p.touched;

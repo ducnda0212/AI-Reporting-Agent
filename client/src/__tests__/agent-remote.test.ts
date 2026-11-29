@@ -39,6 +39,24 @@ describe('Agent hỏi đáp qua backend', () => {
   });
 });
 
+describe('Mã x.x.* và Issue key trong câu trả lời', () => {
+  const R = [{ i: 1, ma: 'x.x.20' }, { i: 2, ma: 'x.x.x' }, { i: 4, ma: 'PMOGOLD-129' }, { i: 5, ma: 'I.A.4', key: 'PMO-123' }, { i: 6, ma: 'v1.2.3' }];
+  const btn = (i: number, c: string): string => '<button class="cd" data-act="exGo" data-i="' + i + '">' + c + '</button>';
+  it('x.x.20, x.x.x, PMOGOLD-129, mã 3 đoạn và Issue key của dòng có mã DA đều bấm được', () => {
+    const h = agentHtml(ans({ answer: 'Cần xem x.x.20, x.x.x, PMOGOLD-129, I.A.4 và PMO-123.' }), R);
+    [btn(1, 'x.x.20'), btn(2, 'x.x.x'), btn(4, 'PMOGOLD-129'), btn(5, 'I.A.4'), btn(5, 'PMO-123')].forEach((b) => expect(h).toContain(b));
+  });
+  it('chữ thường "x.x", "x.x." cuối câu và số phiên bản v1.2.3 không thành nút', () => {
+    const h = agentHtml(ans({ answer: 'Ghi chú x.x thôi, hoặc x.x. Bản v1.2.3 đã ra.' }), R);
+    expect(h).not.toContain('data-act="exGo"');
+  });
+  it('dòng liệt kê "- x.x.20: …" và "- PMOGOLD-129 (tên): …" thành hàng dự án', () => {
+    const h = agentHtml(ans({ answer: 'Có 2 dự án cần chú ý:\n- x.x.20: chờ GPU\n- PMOGOLD-129 (Kho): thiếu người' }), R);
+    expect(h).toContain('<i aria-hidden="true"></i>' + btn(1, 'x.x.20') + '<span class="prb"><span class="prx">chờ GPU</span></span></li>');
+    expect(h).toContain(btn(4, 'PMOGOLD-129') + '<span class="prb"><b class="prn">Kho</b><span class="prx">thiếu người</span></span></li>');
+  });
+});
+
 describe('Nhớ ngữ cảnh khi hỏi tiếp', () => {
   it('"dự án đó" đi qua backend, còn "dự án này" (ô đang chọn) vẫn do giao diện xử lý', () => {
     expect(keepLocal('dự án đó là dự án gì')).toBe(false);

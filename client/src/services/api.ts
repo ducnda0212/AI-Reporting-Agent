@@ -8,7 +8,7 @@ const BASE = (import.meta.env.VITE_API_URL ?? '') + '/api/v1';
 
 const FRIENDLY: Record<string, string> = {
   E_FILE_INVALID_SCHEMA: 'File thiếu cột Summary hoặc Issue key nên không đọc được. Có thể đây không phải file export từ Jira, hãy kiểm tra lại file rồi chọn lại.',
-  E_FILE_UNSUPPORTED_FORMAT: 'Định dạng file chưa được hỗ trợ. Hãy dùng file .csv, .tsv, .txt, .xlsx hoặc .xlsm (file .xls cũ: mở bằng Excel rồi lưu thành .xlsx).',
+  E_FILE_UNSUPPORTED_FORMAT: 'Định dạng file chưa được hỗ trợ. Hãy dùng file .csv, .tsv, .xlsx hoặc .xlsm (file .xls cũ: mở bằng Excel rồi lưu thành .xlsx).',
   E_FILE_TOO_LARGE: 'File quá lớn (tối đa 50 MB). Hãy xuất ít cột hoặc ít dòng hơn từ Jira.',
   E_CYCLE_INVALID: 'Kỳ báo cáo không hợp lệ. Hãy tải lại trang rồi thử lại.',
   E_NETWORK: 'Chưa kết nối được máy chủ. Kiểm tra server (FastAPI) đã chạy rồi tải lại trang.',
@@ -77,11 +77,12 @@ const json = (method: string, body?: unknown): RequestInit => ({
 export const api = {
   getActiveCycle: (): Promise<ActiveCycle> => request('/cycles/active'),
   getIngestHistory: (): Promise<ImportFileMeta[]> => request('/ingest/history'),
-  ingestUpload(file: File, cycleId: string, mappingId?: string | null, forceReload = false): Promise<IngestResponse> {
+  ingestUpload(file: File, cycleId: string, mappingId?: string | null, forceReload = false, sheetIndex = 0): Promise<IngestResponse> {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('cycle_id', cycleId);
     fd.append('force_reload', String(forceReload));
+    fd.append('sheet_index', String(sheetIndex));
     if (mappingId) fd.append('mapping_id', mappingId);
     return request('/ingest/upload', { method: 'POST', body: fd });
   },

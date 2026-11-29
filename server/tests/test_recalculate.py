@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from server.app.core.database import Base, SessionLocal, engine
@@ -28,22 +30,21 @@ def _session(db, extra=None, cycle=CYCLE):
     return resp
 
 
-def test_recalculate_clears_orphan_blocker_and_keeps_overrides(db):
+def test_recalculate_codeless_ticket_stays_a_row_and_keeps_overrides(db):
     resp = _session(db, extra="PKD-202")
-    assert any(b.code == "E_NO_CODE" and b.key == "PKD-202" for b in resp.blockers)
-    assert any(o.key == "PKD-202" for o in resp.orphans)
+    assert resp.orphans == [] and not any(b.code == "E_NO_CODE" for b in resp.blockers)
+    assert any(r.ma == "PKD-202" for r in resp.rows)
 
     new_resp = recalculate_session(
-        session_id=resp.session_id, mapping_id=None,
-        orphan_assignments=[OrphanAssignment(key="PKD-202", target_ma_da="I.C.1.2")],
+        session_id=resp.session_id, mapping_id=None, orphan_assignments=[],
         overrides={"I.C.1.2": {"pic": "PIC Đã Sửa Tay"}}, db=db,
     )
     assert new_resp.session_id == resp.session_id
-    assert not any(b.code == "E_NO_CODE" and b.key == "PKD-202" for b in new_resp.blockers)
-    assert not any(o.key == "PKD-202" for o in new_resp.orphans)
     row = next(r for r in new_resp.rows if r.ma == "I.C.1.2")
     assert row.pic == "PIC Đã Sửa Tay" and row.ovr == {"pic": "PIC Đã Sửa Tay"}
-    assert any(s.key == "PKD-202" for s in row.subtasks)
+    assert any(r.ma == "PKD-202" for r in new_resp.rows)
+    with pytest.raises(ValueError, match="E_ORPHAN_ASSIGNMENT_INVALID"):  # no orphans left to re-link
+        recalculate_session(resp.session_id, None, [OrphanAssignment(key="PKD-202", target_ma_da="I.C.1.2")], {}, db)
 
     # overrides survive a later recalculate that does not resend them
     again = recalculate_session(resp.session_id, None, [], {}, db)
@@ -104,3 +105,43 @@ def test_recalculate_preserves_existing_session_draft_manual_edits_and_fmt(db):
     assert json.loads(d.fmt_json) == {"0|ht": {"b": True}} and json.loads(d.wrap_json) == {"0|ht": True}
     assert json.loads(d.touched_json) == {"0|pic": 1} and d.log_seq == 1
     assert len(json.loads(d.audit_logs_json)) == 1
+
+
+DUP_CSV = ("Summary,Issue key,Issue Type,Status\n"
+           "x.x.x Giữ chỗ 1,X1,Epic,In Progress\nx.x.x Giữ chỗ 2,X2,Epic,In Progress\nx.x.x Giữ chỗ 3,X3,Epic,In Progress\n"
+           "II.D.2.1 Dự án A,D1,Epic,In Progress\nII.D.2.1 Dự án B,D2,Epic,In Progress\n").encode()
+
+
+def test_recalculate_keeps_each_duplicate_ma_rows_own_draft_edits(db):
+    from server.app.modules.session.service import get_session_draft, save_session_draft
+    from server.app.schemas.mapping import SessionDraftSaveRequest
+
+    record, _ = save_and_fingerprint(DUP_CSV, "dup.csv", "rc_dup_draft", db, True)
+    resp, source_rows, headers = run_pipeline(DUP_CSV, "dup.csv", "2026_05_w1", None)
+    save_session(db, "2026_05_w1", record.id, resp, source_rows, headers)
+    rows = [r.model_dump(mode="json") for r in resp.rows]
+    for r in rows:
+        r.update(note=f"note {r['key']}", output=f"out {r['key']}", ai={"k": {"v": r["key"]}})
+    save_session_draft(db, SessionDraftSaveRequest(session_id=resp.session_id, cycle_id="2026_05_w1", rows=rows))
+
+    new = recalculate_session(resp.session_id, None, [], {}, db)
+    assert [(r.key, r.note, r.output, r.ai) for r in new.rows] == [
+        (k, f"note {k}", f"out {k}", {"k": {"v": k}}) for k in ("X1", "X2", "X3", "D1", "D2")]
+    db.expire_all()
+    saved = json.loads(get_session_draft(db, resp.session_id).rows_json)
+    assert [r["note"] for r in saved] == [f"note {k}" for k in ("X1", "X2", "X3", "D1", "D2")]
+
+
+def test_reupload_carries_overrides_per_duplicate_ma_row(db):
+    from server.app.models.session import IngestSession
+
+    record, _ = save_and_fingerprint(DUP_CSV, "dup.csv", "rc_dup_carry", db, True)
+    first, source_rows, headers = run_pipeline(DUP_CSV, "dup.csv", "2026_05_w2", None)
+    first.rows[1].pic, first.rows[1].ovr = "PIC X2", {"pic": "PIC X2"}  # hand edit on the 2nd x.x.x row only
+    save_session(db, "2026_05_w2", record.id, first, source_rows, headers)
+    baseline = db.get(IngestSession, first.session_id)
+
+    again, _, _ = run_pipeline(DUP_CSV, "dup.csv", "2026_05_w2", baseline)
+    assert [(r.key, r.pic, r.ovr) for r in again.rows[:3]] == [("X1", "", {}), ("X2", "PIC X2", {"pic": "PIC X2"}), ("X3", "", {})]
+    req, _, _ = run_pipeline(DUP_CSV, "dup.csv", "2026_05_w2", baseline, overrides={"II.D.2.1": {"note": "n"}})
+    assert [r.ovr for r in req.rows] == [{}, {"pic": "PIC X2"}, {}, {"note": "n"}, {"note": "n"}]  # request stays keyed by ma

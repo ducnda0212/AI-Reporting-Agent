@@ -18,7 +18,7 @@ def test_extract_project_code():
     bad_code, bad_name = extract_project_code_and_name("Chỉ là tiêu đề thường không có mã")
     assert bad_code is None
     assert bad_name == "Chỉ là tiêu đề thường không có mã"
-    assert extract_project_code_and_name("x.x.x Mục giữ chỗ")[0] is None
+    assert extract_project_code_and_name("x.x.x Mục giữ chỗ") == ("x.x.x", "Mục giữ chỗ")
     assert extract_project_code_and_name("I.A.5.2.1 Feature store")[0] == "I.A.5.2.1"
 
 
@@ -47,7 +47,7 @@ def test_map_jira_issue_to_row():
     assert row.tt == "Đang thực hiện"
     assert row.td == "Đúng tiến độ"
     assert row.tt1 == "Đang thực hiện Đúng tiến độ"
-    assert (row.buocso, row.buoc, row.done) == ("Bước 4", "4.Thiết kế giải pháp", 4)
+    assert (row.buocso, row.buoc, row.done) == ("Bước 4", "4. Thiết kế giao diện (UI/UX)", 4)
     assert row.stages[:5] == ["done", "done", "doing", "doing", "todo"]
     assert row.loai == "" and row.market == ""  # no hardcoded constants: filled only when mapped
 
@@ -70,7 +70,7 @@ def test_pic_fallback_kpi_table_goal_fallback_and_default_workstream():
     assert row.muctieu == "Mục tiêu từ Goals"
     assert row.kpi == "1. Pickup ETA: ≤ 5.0 phút\n2. Hủy cuốc: ≤ 8%"  # rule E: "STT. KPI: Chỉ số chính" per line
     assert row.mang == "I.A.9"  # no catalog entry -> workstream prefix
-    assert row.tt == "Monitoring"  # unmapped kept raw for W_UNMAPPED_VALUE
+    assert row.tt == "Đang thực hiện"  # Monitoring is mapped
     assert row.buocso == ""
     assert row.start == ""
 
@@ -147,8 +147,7 @@ def test_goal_preserves_lines_and_bullets_and_kpi_includes_metric():
 
 def test_extract_numeric_xx_code_and_workstream_mismatch_fallback():
     assert extract_project_code_and_name("x.x.20 Cảnh báo SLA") == ("x.x.20", "Cảnh báo SLA")
-    assert extract_project_code_and_name("x.x.x Mục giữ chỗ")[0] is None
-    issue = {"Summary": "I.1.6.5 Chuẩn hóa sự cố"}
+    issue ={"Summary": "I.1.6.5 Chuẩn hóa sự cố"}
     # template row inherits II.I.1... from another group; mismatched prefix must fall back to r.g
     row = map_jira_issue_to_row(issue, {"mang_viec": "II.I.1Setup MOC", "template_row": 42}, WEEKS, i=0)
     assert row.g == "I.1.6" and row.mang == "I.1.6"
@@ -168,3 +167,28 @@ def test_comments_from_every_comment_column_are_kept():
     assert "Kết quả pilot đợt 1" in row.comment and "Chốt phương án rollout" in row.comment
     assert row.comment.index("pilot") < row.comment.index("rollout")
     assert map_jira_issue_to_row({**issue, "Comment_0": "", "Comment_2": "", "Comment": "Một cột duy nhất"}, None, WEEKS, i=0).comment == "Một cột duy nhất"
+
+
+def test_method3_workstream_without_catalog_and_missing_parent_tag():
+    a = map_jira_issue_to_row({"Summary": "I.A.4.1 Food"}, None, WEEKS, i=0)
+    assert (a.ma, a.mang, a.g) == ("I.A.4.1", "I.A.4", "I.A.4")
+    x = map_jira_issue_to_row({"Summary": "x.x.20 SLA"}, None, WEEKS, i=0)
+    assert (x.ma, x.mang, x.g) == ("x.x.20", "x.x", "x.x")
+    nc = map_jira_issue_to_row({"Summary": "Họp PMO", "Issue key": "PMO-200", "Custom field (Team Name)": "Tổ MLOps"},
+                               None, WEEKS, i=0, fallback_code="PMO-200")
+    assert (nc.ma, nc.viec, nc.mang, nc.g) == ("PMO-200", "Họp PMO", "Tổ MLOps", "Tổ MLOps")
+    assert map_jira_issue_to_row({"Summary": "Không mã"}, None, WEEKS, i=0, fallback_code="ROW-3").mang == "Chưa phân mảng"
+    lost = map_jira_issue_to_row({"Summary": "I.A.10.1 Dự án con mất cha"}, None, WEEKS, i=0, missing_parent=True)
+    assert (lost.ma, lost.viec, lost.mang, lost.g) == ("I.A.10.1", "Dự án con mất cha", "I.A.10 - mới", "I.A.10 - mới")
+
+
+def test_mapped_workstream_column_sets_group_and_risk_notes_kept_raw():
+    from server.app.modules.mapping.resolved import ResolvedMapping
+    risk = "||*STT*||*Date*||*Mô tả*||\n|1|2026-11-07|Thiết bị cũ lag|"
+    issue = {"Summary": "I.A.4.1 Food", "Custom field (Team Name)": "Tổ Food", "Custom field (Risk Notes)": risk}
+    assert map_jira_issue_to_row(issue, None, WEEKS, i=0).riskNotes == risk
+    mapped = ResolvedMapping(sources={"mang": ("Custom field (Team Name)",)})
+    row = map_jira_issue_to_row(issue, None, WEEKS, i=0, mapping_config=mapped)
+    assert (row.mang, row.g) == ("Tổ Food", "Tổ Food")
+    blank = map_jira_issue_to_row({"Summary": "I.A.4.1 Food"}, None, WEEKS, i=0, mapping_config=mapped)
+    assert blank.g == "I.A.4"  # empty mapped cell keeps the Method-3 group so build_groups still lists it

@@ -1,8 +1,8 @@
 /* Bảng 49 cột: chọn ô, sửa ô (một đường ghi chung), picker 1 chạm, định dạng, cột, lọc/sắp xếp/tìm, menu chuột phải,
    "N ô cần sửa", hoàn tác/làm lại. Port từ prototype v4 (applyEdit, pkOpen R10, setFmt, colPreset, handleXl, fixGo, Ctrl+Z). */
 import { castDraft, type Draft } from 'immer';
-import { AI_IDS, FIELDS } from '@/data/constants';
-import { activeWkOf, cellValue, ck, displayText, effectiveKind, fieldById, grpName, locked, optsFor, refOf, sourceValue, type WeeksCtx } from '@/lib/cell';
+import { FIELDS } from '@/data/constants';
+import { activeWkOf, aiColsOf, aiFieldsOf, cellValue, isRequired, ck, displayText, effectiveKind, fieldById, grpName, locked, optsFor, refOf, sourceValue, type WeeksCtx } from '@/lib/cell';
 import { cleanText } from '@/lib/clean';
 import { autofitWidth, filterKey, findMatches, groupedRows, hitCell, needsFix, passColFilters, selKeys, sortRows, visibleFields } from '@/lib/grid';
 import type { AiFieldId, AppState, CellFormat, CellRef, FieldGroup, FieldId, FindState, Row } from '@/types';
@@ -48,7 +48,7 @@ export function editCell(d: Draft<AppState>, i: number, fid: FieldId, v0: string
   const r = d.allRows[i], f = fieldById(fid);
   if (!r || !f || locked(f, d)) return false;
   const v = String(v0 ?? '').trim(), where = r.ma + ' · ' + f.col + ' ' + f.name;
-  if (f.kind === 'ai') {
+  if (effectiveKind(f, d) === 'ai') {
     const k = fid as AiFieldId, a = r.ai[k];
     if ((a && a.text === v && a.ok) || (!a && !v)) return false;
     if (v) r.ai[k] = { text: v, ok: true, why: a ? a.why : 'người dùng nhập', src: a ? a.src : '' };
@@ -199,7 +199,7 @@ export function startEdit(i: number, fid: FieldId, val?: string): void {
     if (f.key || f.kind === 'cfg') return;
     if (locked(f, d)) return toast(d, f.kind === 'none' ? 'Cột X trong mẫu không dùng' : 'Cột này lấy từ hệ thống — không sửa trên bảng');
     if (optsFor(f)) { d.pk = { i, f: fid }; return; }
-    const r = d.allRows[i], cur = f.kind === 'ai' ? r.ai[fid as AiFieldId]?.text || '' : cellValue(r, f, d) || '';
+    const r = d.allRows[i], cur = effectiveKind(f, d) === 'ai' ? r.ai[fid as AiFieldId]?.text || '' : cellValue(r, f, d) || '';
     d.pe = { i, f: fid, val: val ?? cur, raw: false, auto: d.peAuto };
     d.find.focus = false;
   });
@@ -289,7 +289,7 @@ export function colPreset(p: ColPreset): void {
       if (c.key || c.id === 'viec') { delete d.hidden[c.id]; return; }
       const show = (p === 'all' && c.kind !== 'none')
         || (p === 'jira' && ['jira', 'bucket', 'calc'].includes(c.kind))
-        || (p === 'review' && (c.kind === 'manual' || c.kind === 'ai' || c.grp === activeWkOf(d)))
+        || (p === 'review' && (c.kind === 'manual' || effectiveKind(c, d) === 'ai' || c.grp === activeWkOf(d)))
         || (p === 'week' && (['mang', 'tt', 'td', 'tt1', 'giatri', 'rui', 'action', 'nextstep', 'buoc', 'buocso'].includes(c.id) || c.grp === activeWkOf(d)))
         || (p === 'info' && ['info', 'org'].includes(c.grp) && c.kind !== 'none')
         || (p === 'info' && ['caitien', 'prio', 'loai', 'link', 'domain', 'market'].includes(c.id));
@@ -344,10 +344,10 @@ export function fixCells(s: AppState, gk: string): FixCell[] {
   const out: FixCell[] = [];
   rowsOf(s).filter((r) => r.g === gk).forEach((r) => {
     FIELDS.forEach((f) => {
-      const a = r.ai[f.id as AiFieldId];
-      if (f.required && f.kind !== 'ai' && cellValue(r, f, s) === null) out.push({ i: r.i, f: f.id, why: 'ô bắt buộc còn trống — nhấp đúp để nhập' });
-      else if (f.kind === 'ai' && a && !a.ok) out.push({ i: r.i, f: f.id, why: 'nháp AI chờ duyệt — nhấp đúp để duyệt' });
-      else if (f.kind === 'ai' && f.required && !a) out.push({ i: r.i, f: f.id, why: 'chưa có nội dung — nhấp đúp để nhập' });
+      const a = r.ai[f.id as AiFieldId], ai = effectiveKind(f, s) === 'ai';
+      if (isRequired(f, s) && !ai && cellValue(r, f, s) === null) out.push({ i: r.i, f: f.id, why: 'ô bắt buộc còn trống — nhấp đúp để nhập' });
+      else if (ai && a && !a.ok) out.push({ i: r.i, f: f.id, why: 'nháp AI chờ duyệt — nhấp đúp để duyệt' });
+      else if (ai && isRequired(f, s) && !a) out.push({ i: r.i, f: f.id, why: 'chưa có nội dung — nhấp đúp để nhập' });
     });
     if (r.stages.includes('miss')) out.push({ i: r.i, f: 'ma', why: 'giai đoạn thiếu Subtask — bấm mã dự án để xem', proj: true });
   });
@@ -553,7 +553,7 @@ export function peSave(text: string): void {
     const P = d.pe; if (!P) return;
     const f = fieldById(P.f)!, r = d.allRows[P.i], auto = P.auto, v = auto ? cleanText(text) : text;
     let changed = editCell(d, P.i, P.f, v);
-    const a = f.kind === 'ai' ? r.ai[P.f as AiFieldId] : undefined;
+    const a = effectiveKind(f, d) === 'ai' ? r.ai[P.f as AiFieldId] : undefined;
     if (!changed && a && !a.ok) { a.ok = true; log(d, 'Duyệt nháp AI', r.ma + ' · ' + f.col + ' ' + f.name, 'Giữ nguyên nội dung'); changed = true; }
     d.pe = null;
     toast(d, changed ? 'Đã lưu ô ' + refOf(r, f) + (auto && v !== text.trim() ? ' · đã làm gọn định dạng' : '') : 'Không có thay đổi');
@@ -590,8 +590,8 @@ export function approveRows(): void {
   mutate((d) => {
     const all = rowsOf(d), sr = all.filter((r) => d.rowSel[r.i]);
     let na = 0;
-    sr.forEach((r) => AI_IDS.forEach((k) => { const a = r.ai[k]; if (a && !a.ok) { a.ok = true; na++; } }));
-    log(d, 'Duyệt cả dự án', sr.length === all.length ? 'Tất cả ' + sr.length + ' dự án' : sr.map((r) => r.ma).join(', '), na + ' ô AI (AC, AS, AT) duyệt một lượt');
+    sr.forEach((r) => aiFieldsOf(d).forEach((k) => { const a = r.ai[k]; if (a && !a.ok) { a.ok = true; na++; } }));
+    log(d, 'Duyệt cả dự án', sr.length === all.length ? 'Tất cả ' + sr.length + ' dự án' : sr.map((r) => r.ma).join(', '), na + ' ô AI (' + aiColsOf(d).join(', ') + ') duyệt một lượt');
     d.rowSel = {};
     toast(d, 'Đã duyệt ' + na + ' ô của ' + sr.length + ' dự án — vẫn sửa được từng ô trên bảng');
   });

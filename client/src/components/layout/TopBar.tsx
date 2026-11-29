@@ -85,7 +85,7 @@ export function TopBar(): JSX.Element {
   const L = s.loaded, lc = s.versions.find((v) => v.wk === activeWkOf(s));
   /* quét toàn bảng: chỉ tính lại khi dữ liệu đổi, không phải mỗi lần chọn ô / ghi nhật ký */
   const { allRows, newCodes, dupMerged, realOnly, phaseBucket, versions } = s;
-  const [c3, chg] = useMemo(() => [fillCount(s), lc && lc.snap ? diffSnap(lc.snap, snapshot(rowsOf(s), s)) : null] as const,
+  const [c3, chg] = useMemo(() => [fillCount(s), lc && lc.snap ? diffSnap(lc.snap, snapshot(rowsOf(s), s, s.allRows)) : null] as const,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [L, allRows, newCodes, dupMerged, realOnly, phaseBucket, versions]);
   const d1 = L, d3 = L && c3 === 0, d4 = !!(lc && lc.exported && chg && !chg.length);

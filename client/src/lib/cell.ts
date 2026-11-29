@@ -1,6 +1,6 @@
 /* Giá trị ô, nguồn ô và tìm kiếm. Port từ prototype v4 (cellValue, locked, optsFor, sourceValue, displayText, refOf, spillCls, mapNorm). */
-import { FIELDS, GRP, MAN3, PROG_MAP, PROG_VALUES, STAGES, STATUS_MAP, STATUS_VALUES, TODAY, WEEKS } from '@/data/constants';
-import type { AppState, Field, FieldGroup, FieldId, FieldKind, Row, WeekKey } from '@/types';
+import { FIELDS, GRP, MAN3, PROG_MAP, PROG_VALUES, STAGES, STATUS_MAP, STATUS_VALUES, TODAY, WEEKS, WK_TXT } from '@/data/constants';
+import type { AiFieldId, AppState, Field, FieldGroup, FieldId, FieldKind, Row, WeekKey } from '@/types';
 
 /** Các tuần của kỳ đang mở (không có thì đọc `WEEKS` toàn cục do `setCycle` cập nhật). */
 export type WeeksCtx = Partial<Pick<AppState, 'weeks'>>;
@@ -38,6 +38,19 @@ export function mapNorm(map: Record<string, string>, raw: string): string | unde
 
 /** Tuần đang làm của kỳ (`cur`); chưa có kỳ thì tuần 3. */
 export const activeWkOf = (s?: WeeksCtx): WeekKey => (s?.weeks?.find((w) => w.cur)?.k ?? WEEKS.find((w) => w.cur)?.k ?? 'w3') as WeekKey;
+/** 3 cột AI của tuần đang làm: Mức độ rủi ro (AC) + Kế hoạch tuần sau + Vấn đề của khối tuần đó (Tuần 4 → w4kh/w4vd; chưa có kỳ → kh/vd). */
+export const aiFieldsOf = (s?: WeeksCtx): readonly [AiFieldId, AiFieldId, AiFieldId] => {
+  const t = WK_TXT[activeWkOf(s)];
+  return ['rui', t[1] as AiFieldId, t[2] as AiFieldId];
+};
+/** Ký hiệu cột Excel của 3 cột AI tuần đang làm (Tuần 3 → AC, AS, AT; Tuần 4 → AC, AV, AW). */
+export const aiColsOf = (s?: WeeksCtx): string[] => aiFieldsOf(s).map((id) => fieldById(id)!.col);
+/** Cột bắt buộc theo kỳ: ô Vấn đề (`*vd`) chỉ bắt buộc ở tuần đang làm (Tuần 4 → w4vd); cột khác theo `f.required`. */
+export const isRequired = (f: Field, s?: WeeksCtx): boolean =>
+  /^w[1-4]$/.test(f.grp) && f.id.endsWith('vd') ? f.id === aiFieldsOf(s)[2] : !!f.required;
+/** Khoảng ngày của tuần đang làm (vd 23–30/11) theo tên tuần của kỳ; chưa có kỳ thì "này" (đọc thành "tuần này"). */
+export const weekRangeOf = (s?: WeeksCtx): string =>
+  (s?.weeks?.find((w) => w.cur)?.name ?? WEEKS.find((w) => w.cur)?.name ?? '').split(' · ')[1] || 'này';
 
 type WeekState = 'cur' | 'past' | 'future';
 /** Trạng thái của khối tuần theo kỳ; `undefined` khi chưa biết kỳ (bảng chưa nạp) để dùng loại cột gốc. */
@@ -47,10 +60,10 @@ function weekState(grp: string, s?: WeeksCtx): WeekState | undefined {
   return undefined;
 }
 
-/** Loại cột theo kỳ: khối tuần đang làm sửa được (`report`, hoặc `ai` nếu cột gốc là AI), tuần chưa tới là `future`, tuần đã qua là `past`. */
+/** Loại cột theo kỳ: khối tuần đang làm sửa được (`ai` cho Kế hoạch tuần sau / Vấn đề, `report` cho Đã hoàn thành), tuần chưa tới là `future`, tuần đã qua là `past`. */
 export function effectiveKind(f: Field, s?: WeeksCtx): FieldKind {
   const st = /^w[1-4]$/.test(f.grp) ? weekState(f.grp, s) : undefined;
-  return !st ? f.kind : st === 'future' ? 'future' : st === 'cur' ? (f.kind === 'ai' ? 'ai' : 'report') : 'past';
+  return !st ? f.kind : st === 'future' ? 'future' : st === 'cur' ? (/(kh|vd)$/.test(f.id) ? 'ai' : 'report') : 'past';
 }
 
 /** Nhãn ngắn của tuần trên nút khối cột / Cấu hình mẫu: T01/11, T02/11, T3/11, T4/11 (tháng theo mã kỳ `YYYY_MM_wN`). */
@@ -97,7 +110,7 @@ export function cellValue(r: Row, f: Field, ctx: CellCtx): string | null {
   switch (f.id) {
     case 'ma': return r.ma;
     case 'tt': return statusOf(r);
-    case 'td': return normKey(r.rawStatus) === 'PENDING' ? 'Tạm dừng' : progOf(r) || null;
+    case 'td': return progOf(r) || null;
     case 'tt1': {
       /* đề xuất, chờ chốt: kết hợp thời gian (Start/Due so với ngày báo cáo) và Tiến độ */
       if (r.tt1 && !r.ovr?.tt && !r.ovr?.td) return r.tt1;
@@ -124,12 +137,11 @@ export function cellValue(r: Row, f: Field, ctx: CellCtx): string | null {
         })).join(' · ');
       return [r.note, auto].filter(Boolean).join(' · ') || null;
     }
-    case 'rui': return r.ai[f.id]?.text ?? null;
-    /* kh / vd: nháp AI nếu có, không thì nội dung máy chủ bóc từ Progress Report / Risk Notes */
-    case 'kh': case 'vd': return r.ai[f.id]?.text ?? text;
   }
   const k = effectiveKind(f, ctx);
   if (k === 'none' || k === 'future') return null;
+  /* rui / *kh / *vd: nháp AI nếu có, không thì nội dung máy chủ bóc từ Progress Report / Risk Notes */
+  if (f.id === 'rui' || /(kh|vd)$/.test(f.id)) return r.ai[f.id as AiFieldId]?.text ?? (f.id === 'rui' ? null : text);
   return text;
 }
 
@@ -153,6 +165,8 @@ export function displayText(r: Row, f: Field, ctx: CellCtx): string {
 export function spillCls(t: string): 'e' | 'w' | 'n' | 'o' | 'b' {
   t = String(t || '');
   if (/Chậm|Hủy|Huỷ/.test(t)) return 'e';
+  if (/Có rủi ro/.test(t)) return 'w';
+  if (/Không theo dõi/.test(t)) return 'n';
   if (/Tạm dừng|Chưa thực hiện|Trong kế hoạch/.test(t)) return /Tạm dừng/.test(t) ? 'w' : 'n';
   if (/Đúng tiến độ|Đã hoàn thành/.test(t)) return 'o';
   if (/Đang thực hiện/.test(t)) return 'b';

@@ -2,7 +2,7 @@
    Dữ liệu bảng chỉ đến từ POST /ingest/upload, GET /sessions/{id} và POST /mapping/recalculate (xem services/api.ts). */
 import { castDraft, type Draft } from 'immer';
 import { FIELDS, setCycle } from '@/data/constants';
-import { cellValue } from '@/lib/cell';
+import { cellValue, effectiveKind, isRequired } from '@/lib/cell';
 import { foundFromResponse } from '@/lib/importSteps';
 import { toggleTheme, type Theme } from '@/lib/theme';
 import { pvParse } from '@/lib/xlsx';
@@ -69,7 +69,7 @@ export async function initStage1Bootstrap(): Promise<void> {
 
 /** Phiên chưa có bản nháp: đưa phần định dạng/nhật ký về mặc định để không rò từ phiên trước sang. */
 const resetDraftFields = (d: Draft<AppState>): void => {
-  d.fmt = {}; d.wrap = {}; d.touched = {}; d.hidden = { x: true, mang: true }; d.pinViec = true; d.exCols = 'vis'; d.lockBy = 'Khuê';
+  d.fmt = {}; d.wrap = {}; d.touched = {}; d.hidden = { x: true }; d.pinViec = true; d.exCols = 'vis'; d.lockBy = 'Khuê';
   d.log = []; d.logSeq = 0; d.lockSeq = 0;
 };
 
@@ -109,13 +109,13 @@ export function applyIngest(res: IngestResponse, opts: { dirty?: boolean; src?: 
 }
 
 /** "Đọc file này": gửi file thật lên máy chủ. Màn "Đang đọc" chạy từng bước trong lúc chờ, bước cuối giữ tới khi có kết quả. */
-export async function uploadFile(file: File, mappingId?: string | null, forceReload = false): Promise<void> {
+export async function uploadFile(file: File, mappingId?: string | null, forceReload = false, sheetIndex = 0): Promise<void> {
   if (getState().busy) return;
   mutate((d) => { d.busy = true; d.importErr = null; d.importing = { name: file.name, step: 0 }; d.view = 'import'; d.modal = null; });
   skipRequested = false;
   cancelPendingDraftSave();
   try {
-    const res = await api.ingestUpload(file, getState().cycleId, mappingId ?? getState().mpUsed, forceReload);
+    const res = await api.ingestUpload(file, getState().cycleId, mappingId ?? getState().mpUsed, forceReload, sheetIndex);
     const draft = res.is_duplicate_file ? await api.getDraft(res.session_id).catch(() => null) : null;
     const cancelled = (): boolean => { if (getState().importing) return false; mutate((d) => { d.busy = false; }, { track: false }); return true; };
     if (cancelled()) return;
@@ -335,8 +335,8 @@ export function fillCount(s: AppState): number {
   if (!s.loaded) return 0;
   let n = 0;
   rowsOf(s).forEach((r) => FIELDS.forEach((f) => {
-    if (f.kind === 'ai') { const a = r.ai[f.id as AiFieldId]; if ((f.required && !a) || (a && !a.ok)) n++; }
-    else if (f.required && cellValue(r, f, s) === null) n++;
+    if (effectiveKind(f, s) === 'ai') { const a = r.ai[f.id as AiFieldId]; if ((isRequired(f, s) && !a) || (a && !a.ok)) n++; }
+    else if (isRequired(f, s) && cellValue(r, f, s) === null) n++;
   }));
   return n;
 }
@@ -348,7 +348,7 @@ export function themeToggle(): Theme {
 }
 
 /* ---------- Bước 1 · chọn file, xem trước, thay file ---------- */
-const PV_EXT: readonly string[] = ['csv', 'tsv', 'txt', 'xlsx', 'xlsm', 'xls'];
+const PV_EXT: readonly string[] = ['csv', 'tsv', 'xlsx', 'xlsm'];
 /* lần chọn file mới nhất; kết quả đọc của lần chọn cũ hơn bị bỏ */
 let pvToken = 0;
 
@@ -358,13 +358,13 @@ let stagedFile: File | null = null;
 export function pvStage(file: { name: string; size: number; arrayBuffer(): Promise<ArrayBuffer> } | undefined): Promise<void> {
   if (!file) { mutate((d) => toast(d, 'Không thấy file nào được thả vào')); return Promise.resolve(); }
   const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (!PV_EXT.includes(ext)) { mutate((d) => toast(d, 'Chỉ nhận file CSV hoặc Excel (.csv, .xlsx, .xls)')); return Promise.resolve(); }
+  if (!PV_EXT.includes(ext)) { mutate((d) => toast(d, 'Chỉ nhận file CSV hoặc Excel (.csv, .tsv, .xlsx, .xlsm)')); return Promise.resolve(); }
   stagedFile = file as File;
-  const tk = ++pvToken, big = file.size > 60 * 1048576;
+  const tk = ++pvToken, big = file.size > 50 * 1048576;
   mutate((d) => {
     d.importErr = null;
     d.pv = { name: file.name, size: file.size, ext, loading: !big, done: false };
-    if (big) d.pv.err = 'File lớn hơn 60 MB, không xem trước được.';
+    if (big) d.pv.err = 'File vượt quá 50 MB, không thể đọc.';
     d.pvSheet = 0; d.pvFs = false;
   });
   if (big) return Promise.resolve();
@@ -375,7 +375,7 @@ export function pvStage(file: { name: string; size: number; arrayBuffer(): Promi
 export function pvGo(): Promise<void> {
   const f = getState().pv;
   if (!f || !f.sheets || !stagedFile || getState().busy) return Promise.resolve();
-  return uploadFile(stagedFile);
+  return uploadFile(stagedFile, undefined, false, getState().pvSheet);
 }
 export function pvSetSheet(k: number): void { mutate((d) => { d.pvSheet = k; }); }
 export function pvSetFs(open: boolean): void { mutate((d) => { d.pvFs = open && !!d.pv?.sheets; }); }

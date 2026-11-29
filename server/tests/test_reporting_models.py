@@ -12,4 +12,4 @@ def test_report_version_table_and_schemas():
     )
     assert req.wk == "w4" and req.raw_notes["I.C.1.2"] == "Note · user"
     exp = ExportExcelRequest(version_id="ver_2026_11_w4_v1")
-    assert exp.ex_cols == "vis" and exp.only_current_week is True and exp.append_override_note is True
+    assert exp.ex_cols == "vis" and exp.only_current_week is False and exp.append_override_note is True

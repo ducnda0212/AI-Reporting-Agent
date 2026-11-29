@@ -208,42 +208,11 @@ export async function pvReadXlsx(buf: ArrayBuffer): Promise<ParsedFile> {
   return { kind: 'xlsx', sheets };
 }
 
-/* dự phòng: SheetJS cho file .xls cũ hoặc khi đọc trực tiếp thất bại (tải từ CDN khi cần) */
-interface SheetJS {
-  read(buf: ArrayBuffer, o: { type: 'array'; cellDates: boolean }): { SheetNames: string[]; Sheets: Record<string, unknown> };
-  utils: { sheet_to_json(ws: unknown, o: { header: 1; defval: string; raw: boolean }): unknown[][] };
-}
-const LIB_ERR = 'Không tải được thư viện đọc file Excel cũ (.xls)';
-function pvLoadLib(): Promise<SheetJS> {
-  return new Promise((ok, no) => {
-    if (typeof document === 'undefined') return no(new Error(LIB_ERR));
-    const w = window as unknown as { XLSX?: SheetJS };
-    if (w.XLSX) return ok(w.XLSX);
-    const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-    s.onload = () => (w.XLSX ? ok(w.XLSX) : no(new Error(LIB_ERR)));
-    s.onerror = () => no(new Error(LIB_ERR));
-    document.head.appendChild(s);
-  });
-}
-async function pvReadXlsLib(buf: ArrayBuffer): Promise<ParsedFile> {
-  const X = await pvLoadLib(), wb = X.read(buf, { type: 'array', cellDates: true });
-  const sheets = wb.SheetNames.map((n) => {
-    const aoa = X.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false }).map((r) => r.map((v) => (v === null || v === undefined ? '' : String(v))));
-    dropEmptyTail(aoa);
-    return pvSheet(n, aoa);
-  });
-  return { kind: 'xlsx', sheets };
-}
-
-/** Nhận diện theo byte đầu: PK → .xlsx (lỗi thì thử SheetJS), D0 CF → .xls cũ, còn lại CSV. */
+/** Nhận diện theo byte đầu: PK → .xlsx, magic OLE (208, 207) → .xls cũ bị từ chối, còn lại CSV. */
 export async function pvParse(buf: ArrayBuffer): Promise<ParsedFile> {
   const u = new Uint8Array(buf.slice(0, 4));
-  if (u[0] === 0x50 && u[1] === 0x4b) {
-    try { return await pvReadXlsx(buf); }
-    catch (e) { try { return await pvReadXlsLib(buf); } catch { throw e; } }
-  }
-  if (u[0] === 0xd0 && u[1] === 0xcf) return pvReadXlsLib(buf);
+  if (u[0] === 0x50 && u[1] === 0x4b) return pvReadXlsx(buf);
+  if (u[0] === 208 && u[1] === 207) throw new Error('Định dạng .xls cũ không được hỗ trợ — hãy lưu sang .xlsx hoặc .csv');
   return pvReadCsv(buf);
 }
 
@@ -288,10 +257,11 @@ const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 
 /** File Excel: hàng 1 tên nhóm cột, hàng 2 tên cột (đậm, nền xám, viền, xuống dòng), dữ liệu theo nhóm dự án; cố định 2 cột/2 hàng đầu, có lọc. */
 export function exXlsx(rows: Row[], cols: Field[], ctx: CellCtx & Pick<AppState, 'sort' | 'groups'>): Blob {
+  /* chống formula injection: chuỗi (không phải số/ngày) mở đầu = + - @ (sau khoảng trắng đầu) hoặc tab/CR thì thêm ' phía trước */
   const X = (t: unknown): string => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
   const cl = (n: number): string => { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
   const list = groupedRows(ctx.groups, rows).flatMap(({ gr }) => sortRows(gr, ctx.sort, ctx));
-  const c = (ci: number, ri: number, t: unknown, s: number): string => '<c r="' + cl(ci) + ri + '" t="inlineStr" s="' + s + '"><is><t xml:space="preserve">' + X(t) + '</t></is></c>';
+  const c = (ci: number, ri: number, t: unknown, s: number): string => '<c r="' + cl(ci) + ri + '" t="inlineStr" s="' + s + '"><is><t xml:space="preserve">' + X(typeof t === 'string' && /^(\s*[=+\-@]|[\t\r])/.test(t) ? "'" + t : t) + '</t></is></c>';
   const sd = '<row r="1">' + cols.map((f, i) => c(i, 1, !i || cols[i - 1].grp !== f.grp ? GRP[f.grp] || f.grp : '', 1)).join('') + '</row>'
     + '<row r="2">' + cols.map((f, i) => c(i, 2, f.name, 1)).join('') + '</row>'
     + list.map((r, k) => '<row r="' + (k + 3) + '">' + cols.map((f, i) => c(i, k + 3, displayText(r, f, ctx), 2)).join('') + '</row>').join('');

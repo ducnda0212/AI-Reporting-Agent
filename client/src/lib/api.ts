@@ -82,7 +82,7 @@ export interface FactAnalysis {
   nhan_xet?: { muc?: string; noi_dung: string }[];
   ty_le_dung_tien_do?: number;
   lich_han?: { nhan: string; so: number; muc?: string }[];
-  theo_nhom?: { nhom: string; tong: number; cham: number; nguy_co: number; dung: number }[];
+  theo_nhom?: { nhom: string; tong: number; cham: number; nguy_co: number; dung: number; khong_theo_doi?: number }[];
   con_lai_nhom?: number;
 }
 /** Số liệu backend tính sẵn cho câu trả lời; giao diện dùng để dựng danh sách và thống kê. Mọi trường đều tuỳ chọn. */

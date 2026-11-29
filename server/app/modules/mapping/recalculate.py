@@ -1,10 +1,10 @@
-"""Re-run a stored session under another MappingConfig, with orphan links and manual overrides.
+"""Re-run a stored session under another MappingConfig, with manual overrides.
 
 Raises LookupError(E_SESSION_NOT_FOUND | E_MAPPING_NOT_FOUND | E_FILE_NOT_FOUND) and
 ValueError(E_ORPHAN_ASSIGNMENT_INVALID | E_OVERRIDE_INVALID_FIELD | E_SRC_OVERRIDE_INVALID_FIELD).
 The diff stays against the session's own baseline (the upload before it), never against the session itself.
 A mapping preview (`src_overrides`, inline `value_mappings`) updates the session but never the saved MappingConfig.
-shortcut: orphan links are not persisted - the client resends them on every recalculate; upgrade when the UI needs it.
+`orphan_assignments` is kept for the API: Method A leaves no orphans, so any assignment is E_ORPHAN_ASSIGNMENT_INVALID.
 """
 import json
 from pathlib import Path
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from server.app.models.file import UploadedFile
 from server.app.models.session import IngestSession, SessionDraft
+from server.app.modules.ingestion.diff_engine import match_prev
 from server.app.modules.ingestion.service import run_pipeline
 from server.app.modules.mapping.service import mapping_or_default
 from server.app.schemas.ingest import IngestResponse
@@ -26,10 +27,8 @@ MANUAL_FILL_BLANK_FIELDS = ("loai", "market", "link")
 
 
 def _merge_draft(response: IngestResponse, draft: SessionDraft) -> list[dict]:
-    """Phương án A: lay the draft's hand-entered values (by `ma`) over the freshly mapped rows."""
-    old = {r["ma"]: r for r in json.loads(draft.rows_json) if r.get("ma")}
-    for row in response.rows:
-        prev = old.get(row.ma)
+    """Phương án A: lay the draft's hand-entered values (matched per row uid, see match_prev) over the freshly mapped rows."""
+    for row, prev in zip(response.rows, match_prev(json.loads(draft.rows_json), response.rows)):
         if prev is None:
             continue
         for f in MANUAL_PRESERVED_FIELDS:

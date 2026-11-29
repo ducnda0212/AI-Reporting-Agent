@@ -7,7 +7,7 @@ from server.app.models.base import Base
 class ReportingCycle(Base):
     __tablename__ = "reporting_cycles"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)  # e.g. 2026_11_w3
+    id: Mapped[str] = mapped_column(String, primary_key=True)  # e.g. 2026_11_w4
     year: Mapped[int] = mapped_column(Integer)
     month: Mapped[int] = mapped_column(Integer)
     weeks_json: Mapped[str] = mapped_column(String, default="[]")  # week boundaries (JSON)

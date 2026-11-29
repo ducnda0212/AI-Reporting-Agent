@@ -34,7 +34,7 @@ def test_cases_are_computed_from_the_file():
     assert cases['C01']['expect'] == 64 and cases['C02']['expect'] == 12
     assert cases['C04']['expect'] == ['I.C.1.14'] and cases['C09']['expect'] == 13
     assert cases['C21']['expect'] == ['I.A.4.3', 'I.A.5.2', 'II.A.2.2']
-    assert cases['C24']['expect'] == ['10.Đánh giá An ninh Bảo mật (ANBM)'] and cases['C25']['expect'] == 32 and cases['C26']['expect'] == 2
+    assert cases['C24']['expect'] == ['10. Triển khai thử nghiệm (Pilot)'] and cases['C25']['expect'] == 32 and cases['C26']['expect'] == 2
     assert cases['C05']['expect'] == 3 and cases['C27']['expect'] == ['I.A.4.3', 'I.A.5.2', 'II.A.2.2']   # Jira "Late" = Chậm tiến độ
     assert {c['kind'] for c in cases.values()} == {'so', 'ma', 'chu', 'ma_mot_phan'}
     assert cases['C29']['history'] and all(cases[k].get('ai_only') for k in ('C28', 'C29', 'C31', 'C33'))   # cách hỏi tự nhiên: chỉ chấm khi có V-LLM

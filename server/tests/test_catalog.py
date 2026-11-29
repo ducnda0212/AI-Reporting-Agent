@@ -1,10 +1,26 @@
-from server.app.modules.mapping.catalog import load_catalog
+from pathlib import Path
+import openpyxl
+from server.app.modules.mapping.catalog import SHEET, TEMPLATE_NAME, load_catalog
 
 
-def test_load_catalog_from_template_has_68_rows_and_workstreams():
-    cat = load_catalog()
-    assert cat["I.A.3.1"]["mang_viec"].startswith("I.A.3.PAI")
-    assert cat["I.C.1.2"]["mang_viec"].startswith("I.C.1.")
-    assert cat["I.A.4.2"]["mang_viec"].startswith("I.A.4.")  # forward-filled merged column A
-    assert "I.C.1.2.1" not in cat and "IV.Z.99.99" not in cat
-    assert sum(1 for _ in cat) >= 60
+def test_default_blank_template_returns_empty_catalog():
+    assert TEMPLATE_NAME == "report_template.xlsx"
+    assert SHEET == "Mẫu_báo_cáo.xlsx"
+    assert load_catalog() == {}
+
+
+def test_load_catalog_reads_from_row_3_when_custom_workbook_has_entries(tmp_path: Path):
+    p = tmp_path / "custom.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = SHEET
+    ws.cell(1, 38, "Tuần 01/11")
+    ws.cell(2, 1, "Mảng việc")
+    ws.cell(2, 2, "Mã DA")
+    ws.cell(3, 1, "I.A.4.Tối ưu Food & Express")
+    ws.cell(3, 2, "I.A.4.1")
+    ws.cell(4, 2, "I.A.4.2")
+    wb.save(p)
+    cat = load_catalog(p)
+    assert set(cat) == {"I.A.4.1", "I.A.4.2"}
+    assert cat["I.A.4.2"] == {"mang_viec": "I.A.4.Tối ưu Food & Express", "template_row": 4}

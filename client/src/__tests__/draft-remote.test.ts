@@ -1,6 +1,6 @@
 /* Nối nút "Nhờ AI soạn các ô trống" với /api/ai/draft: dựng yêu cầu gửi backend và trộn kết quả vào nháp theo luật. */
 import { describe, expect, it } from 'vitest';
-import type { AiDraftCell } from '@/lib/ai';
+import { aiDrafts, type AiDraftCell } from '@/lib/ai';
 import type { DraftOut } from '@/lib/api';
 import { draftRequestRow, mergeRemote, reportWeek } from '@/lib/draftRemote';
 import type { Row } from '@/types';
@@ -20,17 +20,34 @@ const out = (text: string, sug: boolean): DraftOut => ({
   riskLevel: { text: 'Cao', why: 'blocker kéo dài', by: 'm' },
 });
 
+const W4 = { weeks: [
+  { k: 'w3', name: 'Tuần 03/11 · 15–22/11', range: '15–22/11', cur: false, future: false, start: '2026-11-15', end: '2026-11-22' },
+  { k: 'w4', name: 'Tuần 04/11 · 23–30/11', range: '23–30/11', cur: true, future: false, start: '2026-11-23', end: '2026-11-30' }] };
+const RISK_WIKI = '||*STT*||*Date*||*Risk*||\n|1|25/11/2026|Thiếu GPU|';
+const rowW4 = { ...row, riskNotes: RISK_WIKI, prw: { ...row.prw, w4: { date: '2026-11-25', done: 'Blockers:\nchờ dữ liệu', plan: 'chạy pilot' } },
+  ai: {}, ovr: {}, reasons: {}, rawProgress: '', rawStatus: '' } as unknown as Row;
+
 describe('yêu cầu gửi backend', () => {
   it('tuần đang làm là 7 ngày tính đến ngày báo cáo', () => {
-    expect(reportWeek(new Date(2026, 10, 22))).toEqual({ key: 'w3', start: '2026-11-15', end: '2026-11-22' });
+    expect(reportWeek(undefined, new Date(2026, 10, 22))).toEqual({ key: 'w3', start: '2026-11-15', end: '2026-11-22' });
   });
   it('dựng đủ trường, tên người gửi riêng và không trùng', () => {
-    const q = draftRequestRow(row, show, true, new Date(2026, 10, 22));
+    const q = draftRequestRow(row, show, true, undefined, new Date(2026, 10, 22));
     expect(q.id).toBe(3); expect(q.code).toBe('I.A.4.1'); expect(q.late).toBe(true); expect(q.progress).toBe('Chậm tiến độ'); expect(q.end).toBe('30/11/2026');
     expect(q.weekReport).toEqual({ date: '2026-11-19', done: 'Blockers:\nchờ GPU', plan: 'chạy UAT' });
     expect(q.lastReport).toEqual({ date: '2026-11-12', done: 'c', plan: 'd' });
     expect(q.people).toEqual(['Nguyễn Văn An', 'Trần Thị Bình', 'Lê Quang Huy']);
     expect(q.comment).toBe('Risk: trễ dữ liệu');
+  });
+  it('kỳ đang mở Tuần 4: tuần gửi đi là w4 theo ngày của kỳ, đọc prw.w4 và gửi nguyên Risk Notes', () => {
+    expect(reportWeek(W4)).toEqual({ key: 'w4', start: '2026-11-23', end: '2026-11-30' });
+    const q = draftRequestRow(rowW4, show, false, W4);
+    expect(q.week).toEqual({ key: 'w4', start: '2026-11-23', end: '2026-11-30' });
+    expect(q.weekReport).toEqual({ date: '2026-11-25', done: 'Blockers:\nchờ dữ liệu', plan: 'chạy pilot' });
+    expect(q.riskNotes).toBe(RISK_WIKI);
+  });
+  it('dòng không có Risk Notes gửi chuỗi rỗng', () => {
+    expect(draftRequestRow(row, show, false, W4).riskNotes).toBe('');
   });
   it('dòng chưa có report tuần này gửi weekReport = null', () => {
     const q = draftRequestRow({ ...row, prw: {}, pr: [] } as unknown as Row, show, false);
@@ -57,6 +74,14 @@ describe('trộn nháp AI vào nháp theo luật', () => {
     const bad = out('', false); bad.riskLevel.text = 'Rất cao'; bad.issues.text = '';
     const m = mergeRemote(local, { drafts: { '3': bad }, errors: {}, model: 'm' });
     expect(m.cells[0].d.text).toBe('Trung bình'); expect(m.cells[2].d.text).toBe('Vướng: chờ GPU.');
+  });
+  it('kỳ Tuần 4: nháp ghi vào w4kh / w4vd (không vào kh / vd), backend thay w4vd và giữ w4kh theo luật', () => {
+    const local = aiDrafts([rowW4], { phaseBucket: {}, ...W4 });
+    expect(local.map((x) => x.f)).toEqual(['rui', 'w4kh', 'w4vd']);
+    expect(local[1].d.text).toBe('chạy pilot');
+    const m = mergeRemote(local, { drafts: { '3': out('Vướng: chờ dữ liệu.\n→ Đề xuất chốt mốc', true) }, errors: {}, model: 'm' });
+    expect(m.cells.map((x) => [x.f, x.d.text])).toEqual([['rui', 'Cao'], ['w4kh', 'chạy pilot'], ['w4vd', 'Vướng: chờ dữ liệu.\n→ Đề xuất chốt mốc']]);
+    expect([m.fromAi, m.byRule]).toEqual([2, 1]);
   });
   it('dòng không cần gợi ý (need = none) dùng chữ backend bóc từ report', () => {
     const o = out('', false);

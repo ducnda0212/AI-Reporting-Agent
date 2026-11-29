@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from server.app.models.session import IngestSession
 from server.app.modules.ingestion.cycles import reference_date, weeks_for_cycle
-from server.app.modules.ingestion.diff_engine import compute_diff
+from server.app.modules.ingestion.diff_engine import compute_diff, match_prev, row_uids
 from server.app.modules.ingestion.validator import validate_rows
 from server.app.modules.mapping.catalog import load_catalog
 from server.app.modules.mapping.reconciler import reconcile_issues
@@ -19,7 +19,7 @@ from server.app.schemas.ingest import AppliedMappingInfo, FileStats, GroupInfo, 
 from server.app.schemas.row import COLUMN_FIELDS, ReportRow
 
 _ROWS = TypeAdapter(list[ReportRow])
-_GROUP_CODE = re.compile(r"^([IVX]+\.[A-Z0-9]+\.\d+)")
+_GROUP_CODE = re.compile(r"^((?:[IVX]+\.[A-Z0-9]+|x\.x)\.\d+)")
 
 
 def latest_session(db: Session, cycle_id: str) -> IngestSession | None:
@@ -61,13 +61,14 @@ def run_pipeline(
     file_bytes: bytes, filename: str, cycle_id: str, baseline: IngestSession | None,
     mapping=None, assignments: dict[str, str] | None = None, overrides: dict[str, dict[str, str]] | None = None,
     current: IngestSession | None = None, src_overrides: dict[str, str] | None = None, vm_overrides=None,
+    sheet_index: int = 0,
 ) -> tuple[IngestResponse, list[ReportRow], list[str]]:
     """`baseline`: previous upload of the cycle (diff base). `current`: the session being recalculated, whose manual
     overrides are carried (a plain upload carries the baseline's). Extras: `mapping` (MappingConfig|None),
     `assignments` ({orphan key: ma}), `overrides` ({ma: {field: value}}), unsaved `src_overrides` / `vm_overrides`."""
     if bad := sorted(set(src_overrides or {}) - MAPPABLE):
         raise ValueError(f"E_SRC_OVERRIDE_INVALID_FIELD: {', '.join(bad)}")
-    tab = read_tabular(file_bytes, filename)
+    tab = read_tabular(file_bytes, filename, sheet_index=sheet_index)
     headers = tab.headers
     weeks = weeks_for_cycle(cycle_id)
     ref = reference_date(cycle_id)
@@ -76,12 +77,12 @@ def run_pipeline(
     source_rows, orphans = reconcile_issues(tab.records, catalog, weeks, mp, assignments, ref)
 
     prev_source = _ROWS.validate_json(baseline.source_rows_json) if baseline else None
-    merged: dict[str, dict[str, str]] = {}
     carry = current or baseline
-    if carry:
-        merged = {r["ma"]: r["ovr"] for r in json.loads(carry.response_json)["rows"] if r.get("ovr")}
-    for ma, fields in (overrides or {}).items():
-        merged[ma] = {**merged.get(ma, {}), **fields}
+    carried = match_prev(json.loads(carry.response_json)["rows"], source_rows) if carry else [None] * len(source_rows)
+    merged: dict[str, dict[str, str]] = {}  # row uid -> carried overrides, then the request's ({ma: fields}) on top
+    for uid, row, prev in zip(row_uids([(r.key, r.ma) for r in source_rows]), source_rows, carried):
+        if fields := {**((prev or {}).get("ovr") or {}), **(overrides or {}).get(row.ma, {})}:
+            merged[uid] = fields
     diff, rows = compute_diff(prev_source, source_rows, merged)
     if baseline:
         old = set(json.loads(baseline.headers_json))
@@ -96,7 +97,7 @@ def run_pipeline(
         is_duplicate_file=False,
         file_stats=FileStats(
             total_rows=len(tab.records), total_cols=len(headers), skipped_empty_rows=tab.skipped_empty_rows,
-            matched_projects=len(rows), dup_groups=tab.dup_groups, dup_cols=tab.dup_cols, used_cols=mp.used(file_cols),
+            matched_projects=len(rows), dup_groups=tab.dup_groups, dup_cols=tab.dup_cols, used_cols=mp.used(file_cols), sheet_index=sheet_index,
         ),
         file_cols=tab.unique_raw_cols, groups=build_groups(catalog, rows),
         applied_mapping=AppliedMappingInfo(

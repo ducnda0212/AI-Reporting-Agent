@@ -3,7 +3,7 @@
    Mọi thao tác chuột của ô đi qua một bộ xử lý chung trên .gridwrap (như data-act của prototype). */
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { FIELDS, GRP } from '@/data/constants';
-import { cellValue, ck, fieldById } from '@/lib/cell';
+import { activeWkOf, cellValue, ck, fieldById, grpName } from '@/lib/cell';
 import { groupedRows, headerWidth, needsFix, scopeHas, selKeys, sortRows, tplColor, visibleFields } from '@/lib/grid';
 import { rowsOf, useAppState } from '@/store';
 import { setView } from '@/store/actions/flow';
@@ -115,7 +115,7 @@ export function Grid(): JSX.Element {
   if (!s.loaded) {
     return (
       <div className="gridwrap gut" style={{ paddingBlock: 60, textAlign: 'center' }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>Chưa có dữ liệu cho {(s.weeks.find((w) => w.cur)?.name.split(' · ')[0]) || 'Tuần 3/11'}</div>
+        <div style={{ fontSize: 15, fontWeight: 600 }}>Chưa có dữ liệu cho {grpName(activeWkOf(s), s)}</div>
         <div style={{ fontSize: 12.5, color: 'var(--mut)', margin: '6px 0 14px' }}>Nhập file CSV export từ Jira để dựng bảng 49 cột theo mẫu.</div>
         <button className="btn pri" data-act="view" data-v="import" onClick={() => setView('import')}>Tới bước Nhập file</button>
       </div>
@@ -236,7 +236,7 @@ export function Grid(): JSX.Element {
         </tbody>
       </table>
       <div style={{ padding: '12px 16px', fontSize: 11.5, color: 'var(--mut2)' }}>
-        {'Đang hiện ' + vf.length + '/49 cột của mẫu 20261111_DAN_Mau-bao-cao-PMO.xlsx' + (nHidden ? ' (' + nHidden + ' cột đang ẩn)' : '') + ' · ' + rows.length + ' dự án'}
+        {'Đang hiện ' + vf.length + '/49 cột của mẫu report_template.xlsx' + (nHidden ? ' (' + nHidden + ' cột đang ẩn)' : '') + ' · ' + rows.length + ' dự án'}
       </div>
     </div>
   );

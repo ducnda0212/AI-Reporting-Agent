@@ -10,6 +10,7 @@ from server.app.models.session import IngestSession, SessionDraft
 from server.app.models.version import ReportVersion
 from server.app.modules.ingestion.cycles import cycle_for_date, weeks_for_cycle
 from server.app.modules.mapping.seed import default_columns
+from server.app.modules.reporting.excel_builder import _raw_ma
 from server.app.schemas.reporting import LockReportRequest, VerEditEntry, VersionOut, VersionStats
 
 # Client `EDIT_RE` (lib/versions.ts): which audit-log actions count as an edit of the locked report.
@@ -29,9 +30,9 @@ def _diff(old: dict, new: dict) -> list[list[str | None]]:
     labels = _column_labels()
     out: list[list[str | None]] = []
     for key in dict.fromkeys([*new, *old]):
-        ma, _, fid = key.partition("|")
+        snap_ma, _, fid = key.partition("|")
         if fid in labels and (old.get(key) or None) != (new.get(key) or None):
-            out.append([ma, labels[fid], old.get(key), new.get(key)])
+            out.append([_raw_ma(snap_ma), labels[fid], old.get(key), new.get(key)])
     return out
 
 

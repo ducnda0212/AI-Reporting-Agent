@@ -8,11 +8,12 @@ export const PO_SECS: readonly (readonly [id: string, label: string])[] = [
 ];
 
 export type PoWeek = readonly [k: string, name: string, range: string, cols: readonly [FieldId, FieldId, FieldId]];
+/* tên + ngày thật lấy từ kỳ đang mở (`poWeeks`); đây chỉ là nhãn khi chưa có kỳ */
 export const PO_WKS: readonly PoWeek[] = [
-  ['w1', 'Tuần 01/11', '31/10–06/11', ['w1ht', 'w1kh', 'w1vd']],
-  ['w2', 'Tuần 02/11', '07–14/11', ['w2ht', 'w2kh', 'w2vd']],
-  ['w3', 'Tuần 3/11', '15–22/11 · tuần này', ['ht', 'kh', 'vd']],
-  ['w4', 'Tuần 4/11', '23–30/11 · chưa tới', ['w4ht', 'w4kh', 'w4vd']]
+  ['w1', 'Tuần 1', '', ['w1ht', 'w1kh', 'w1vd']],
+  ['w2', 'Tuần 2', '', ['w2ht', 'w2kh', 'w2vd']],
+  ['w3', 'Tuần 3', '', ['ht', 'kh', 'vd']],
+  ['w4', 'Tuần 4', '', ['w4ht', 'w4kh', 'w4vd']]
 ];
 
 /** Bỏ dấu + chữ thường để tìm không phân biệt dấu (đ → d). */

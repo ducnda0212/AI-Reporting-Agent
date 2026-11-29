@@ -17,7 +17,7 @@ def test_database_and_storage_initialization():
     assert os.path.exists(settings.FIXTURES_DIR)
     assert os.path.exists(settings.TEMPLATES_DIR)
     assert os.path.exists(os.path.join(settings.FIXTURES_DIR, "golden_dataset.csv"))
-    assert os.path.exists(os.path.join(settings.TEMPLATES_DIR, "20261111_DAN_Mau-bao-cao-PMO.xlsx"))
+    assert os.path.exists(os.path.join(settings.TEMPLATES_DIR, "report_template.xlsx"))
 
 
 def test_test_run_uses_isolated_database():

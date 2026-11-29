@@ -1,7 +1,7 @@
 /* Cột hiển thị, lọc cột, tìm kiếm, vùng chọn, độ rộng cột. Port từ prototype v4; mọi hàm nhận state tường minh. */
-import { AI_IDS, FIELDS } from '@/data/constants';
+import { FIELDS } from '@/data/constants';
 import type { AppState, CellRef, Field, FieldId, FilterMap, FindState, GroupInfo, Row, SelectionRange } from '@/types';
-import { activeWkOf, cellValue, ck, colNum, displayText, effectiveKind, fieldById, optsFor, phName, type CellCtx, type WeeksCtx } from './cell';
+import { activeWkOf, aiFieldsOf, cellValue, isRequired, ck, colNum, displayText, effectiveKind, fieldById, optsFor, phName, type CellCtx, type WeeksCtx } from './cell';
 
 export const visibleFields = (hidden: AppState['hidden']): Field[] => FIELDS.filter((f) => f.key || !hidden[f.id]);
 
@@ -83,7 +83,7 @@ export function autofitWidth(f: Field, rows: Row[], ctx: CellCtx, measure: (text
 export function headerWidth(f: Field, measure: (text: string, weight: number, size: number) => number): number {
   if (['future', 'none'].includes(effectiveKind(f))) return f.w;
   let need = measure(f.name, 600, 12.5) + 84;
-  if (f.required && optsFor(f)) need = Math.max(need, measure('Chọn ' + phName(f), 500, 12) + 64);
+  if (isRequired(f) && optsFor(f)) need = Math.max(need, measure('Chọn ' + phName(f), 500, 12) + 64);
   return f.w < need ? Math.min(need, 380) : f.w;
 }
 
@@ -95,9 +95,9 @@ export function tplColor(f: Pick<Field, 'col'>): string {
 
 /** Dòng còn ô bắt buộc trống, giai đoạn thiếu Subtask hoặc nháp AI chờ duyệt. */
 export const needsFix = (r: Row, ctx: CellCtx): boolean =>
-  FIELDS.some((f) => f.required && cellValue(r, f, ctx) === null)
+  FIELDS.some((f) => isRequired(f, ctx) && cellValue(r, f, ctx) === null)
   || r.stages.includes('miss')
-  || AI_IDS.some((k) => r.ai[k] && !r.ai[k]!.ok);
+  || aiFieldsOf(ctx).some((k) => r.ai[k] && !r.ai[k]!.ok);
 
 function sortVal(r: Row, f: Field, ctx: CellCtx): string {
   const t = displayText(r, f, ctx).trim(), d = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t);

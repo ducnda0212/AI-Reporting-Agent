@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { VOICE_RATE, downsample, encodeWav, peakOf } from '@/lib/voice';
+import { describe, expect, it, vi } from 'vitest';
+import { ENABLE_VOICE, VOICE_RATE, downsample, encodeWav, peakOf, voiceSupported } from '@/lib/voice';
 
 const readBlob = async (b: Blob): Promise<DataView> => new DataView(await new Response(b).arrayBuffer());
 
@@ -26,5 +26,14 @@ describe('voice: thu âm -> WAV', () => {
   it('peakOf: im lặng gần 0, có tiếng thì lớn hơn', () => {
     expect(peakOf(new Float32Array(100))).toBe(0);
     expect(peakOf(new Float32Array([0.1, -0.7, 0.2]))).toBeCloseTo(0.7, 5);
+  });
+});
+
+describe('voice: tạm tắt Micro', () => {
+  it('ENABLE_VOICE=false nên voiceSupported() luôn false, kể cả khi trình duyệt có micro', () => {
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } }); vi.stubGlobal('AudioContext', class {});
+    expect(ENABLE_VOICE).toBe(false);
+    expect(voiceSupported()).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

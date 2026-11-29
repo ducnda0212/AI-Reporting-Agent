@@ -16,7 +16,7 @@ from server.app.modules.mapping.wiki_parser import (
 )
 from server.app.schemas.row import JiraPeople, ReportRow, WeekReportEntry
 
-CODE_RE = re.compile(r"^\s*((?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.[0-9]+)+)\s+(.*)$", re.S)
+CODE_RE = re.compile(r"^\s*((?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.(?:[A-Z0-9]+|x))+)\s+(.*)$", re.S)
 PHASE_COLUMNS = ("Custom field (AI Lifecycle)", "Custom field (Phase)")
 DEV_COLUMNS = ("Custom field (Dev-BE)", "Custom field (Dev-FE)", "Custom field (Developer)", "Custom field (Developers)")
 PRD_COLUMN = re.compile(r"Custom field \(PRD( \(URL\))?\)(_\d+)?")
@@ -24,8 +24,8 @@ URL_RE = re.compile(r"https?://[^\s\]|)]+")
 LABELS_COLUMN = re.compile(r"Labels(_\d+)?")
 COMMENT_COLUMN = re.compile(r"Comment(_\d+)?")  # Jira xuất nhiều cột "Comment"; bộ đọc file đánh số lại thành Comment_0, Comment_1...
 DATE_FIELDS = ("start", "end")
-CODE_ONLY_RE = re.compile(r"\s*((?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.[0-9]+)+)\s*")
-_GROUP_CODE = re.compile(r"^[IVX]+\.[A-Z0-9]+\.\d+")
+CODE_ONLY_RE = re.compile(r"\s*((?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.(?:[A-Z0-9]+|x))+)\s*")
+_GROUP_CODE = re.compile(r"^(?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.\d+)*")
 # Columns computed by a built-in parser from their default Jira column; re-pointing one at any other column reads that
 # column verbatim, while keeping the default still runs the parser.
 SMART_SOURCES = {
@@ -151,12 +151,14 @@ def _clean(fid: str, text: str, mp) -> str:
 
 def map_jira_issue_to_row(
     issue: dict, catalog_entry: dict | None, week_boundaries: list[dict], i: int, mapping_config=None,
-    ref_date: date | None = None,
+    ref_date: date | None = None, fallback_code: str = "", missing_parent: bool = False,
 ) -> ReportRow:
-    """`mapping_config`: MappingConfig / ResolvedMapping / None (= the Phase-1 PMO defaults)."""
+    """`mapping_config`: MappingConfig / ResolvedMapping / None (= the Phase-1 PMO defaults).
+    `fallback_code`: `ma` of a ticket without a DA code. `missing_parent`: its parent is not in the file -> "<group> - mới"."""
     mp = resolve_mapping(mapping_config)
     src = mp.cols
-    ma = issue_code(issue, mp) or ""
+    code = issue_code(issue, mp)
+    ma = code or fallback_code or issue.get("Issue key", "")
     viec = extract_project_code_and_name(issue.get("Summary", ""))[1]
     _, milestone = parse_milestones(issue.get("Description"))
     year = (due_year := parse_jira_date(_get(issue, "Due date"))) and due_year.year or (ref_date.year if ref_date else date.today().year)
@@ -193,11 +195,15 @@ def map_jira_issue_to_row(
     prw = {f"w{e['week']}": WeekReportEntry(date=e["date"], done=e["done"], plan=e["plan"])
            for e in sorted(entries, key=lambda e: e["date"]) if e["week"] in (1, 2, 3, 4)}
 
-    g = ma.rsplit(".", 1)[0] if ma else ""
+    # Method 3: DA-code prefix, else the ticket's team
+    g = code.rsplit(".", 1)[0] if code else (
+        _get(issue, "Custom field (Team Name)", "Custom field (Team)", "Custom field (Department)") or "Chưa phân mảng")
     mang = (catalog_entry or {}).get("mang_viec") or ""
     # blank column A in the template makes rows inherit the previous workstream; ignore a name of another group
     if not mang or ((m := _GROUP_CODE.match(mang)) and m.group() != g):
         mang = g
+    if missing_parent:
+        mang = g = f"{g} - mới"
     v: dict[str, str] = {
         "mang": mang,
         "ma": ma, "viec": viec, "muctieu": _goal(issue),
@@ -208,7 +214,7 @@ def map_jira_issue_to_row(
         "buocso": f"Bước {step}" if step else "",
         "buoc": normalize_phase(raw_phase, mp.phase, mp.bucket),
         "gdk": _get(issue, *src("gdk", ("Custom field (Board of Management)", "Custom field (Team Name)"))),
-        "phong": _get(issue, *src("phong", ("Custom field (Department)",))),
+        "phong": _get(issue, *src("phong", ("Custom field (Team Name)", "Custom field (Department)"))),
         "bo": _get(issue, *src("bo", ("Custom field (Business Owner)",))),
         "po": _get(issue, *src("po", ("Custom field (PO)", "Custom field (Product manager)"))),
         "swe": _developers(issue),
@@ -225,6 +231,8 @@ def map_jira_issue_to_row(
             v[fid] = ""
         elif cols != (SMART_SOURCES.get(fid),):
             v[fid] = _clean(fid, _get(issue, *cols), mp)
+    if mp.sources.get("mang") and v["mang"]:  # a mapped workstream column also names the group (blank cell: Method 3)
+        g = v["mang"]
 
     poff = _get(issue, "Custom field (PO)")
     return ReportRow(
@@ -233,7 +241,7 @@ def map_jira_issue_to_row(
         rawStatus=_get(issue, "Status"), rawProgress=_get(issue, "Custom field (Progress)"), rawPhase=raw_phase,
         labels=", ".join(val.strip() for k, val in issue.items() if LABELS_COLUMN.fullmatch(k) and (val or "").strip()),
         jira=JiraPeople(pic=_get(issue, "Assignee"), po=poff, gdk=_get(issue, "Custom field (Team Name)")),
-        tl=_get(issue, "Custom field (Tech lead)"), poField=poff,
+        tl=_get(issue, "Custom field (Tech lead)"), poField=poff, riskNotes=_get(issue, "Custom field (Risk Notes)"),
         pr=pr, prw=prw, comment=sanitize_jira_markup(_comments(issue)),
         updated=_fmt(parse_jira_date(issue.get("Updated"))),
         done=step, total=len(PHASE_NAMES), stages=_stages(step), **v,

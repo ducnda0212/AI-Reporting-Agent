@@ -3,7 +3,7 @@
    (`intentCommand` đổi ý định thành lệnh chuẩn cho lib/ai.ts). Luật từ khóa (`keepLocal`, lib/ai.ts) chỉ còn là dự phòng khi V-LLM tắt hoặc lỗi. */
 import type { AgentAnswer, AgentFacts, AgentRow, AgentTurn, FactAnalysis, FactBucket, FactPassage, FactProject } from './api';
 import type { AskMessage, Row, WeekKey } from '@/types';
-import { WK_TXT } from '@/data/constants';
+import { CODE_SRC, WK_TXT } from '@/data/constants';
 
 /** Backend nhận tối đa 300 dòng và câu hỏi tối đa 500 ký tự. */
 export const REMOTE_MAX_ROWS = 300;
@@ -11,7 +11,8 @@ export const REMOTE_MAX_QUESTION = 500;
 
 const COMMAND = /^\s*(?:(?:hãy|nhờ|giúp|vui lòng|agent|bạn)\s+)*(?:đổi|điền|sửa|đặt|chuyển|ghi(?!\s*chú)|cập nhật|duyệt|áp dụng|thêm|xoá|xóa|ẩn|hiện|bỏ|lọc|chốt|gán|đánh dấu)(?![\p{L}\p{N}])/iu;
 const SELECTION = /đang chọn|dự án này|dòng này|ô này/i;
-const CODE = /\b([IVX]+\.[A-Z0-9]+\.\d+\.\d+)\b/g;
+/* Mã DA / Issue key (`CODE_SRC`), phân biệt hoa/thường như backend. Một nhóm bắt duy nhất (dùng cho `split`). */
+const CODE = new RegExp(String.raw`\b(` + CODE_SRC + String.raw`)\b`, 'g');
 
 const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -93,7 +94,7 @@ function lineTone(t: string): Tone {
 }
 
 /** Dòng liệt kê dạng "- MÃ (tên ngắn): nội dung" → hàng dự án: chấm màu, mã bấm được, tên, nội dung. */
-const PROJ_LINE = /^((?:[IVX]+)\.[A-Z0-9]+\.\d+\.\d+)\s*(?:\(([^)]*)\))?\s*[:\-–]\s*(.*)$/;
+const PROJ_LINE = new RegExp('^(' + CODE_SRC + String.raw`)\s*(?:\(([^)]*)\))?\s*[:\-–]\s*(.*)$`);
 const NOTE_LINE = /^(lưu ý|nhận xét|gợi ý|đề xuất|cần chú ý)\s*[:：]\s*(.*)$/i;
 const SHOW_LINES = 6;
 
@@ -543,8 +544,9 @@ const followHtml = (qs: string[]): string => qs.length
 
 /** Đổi câu trả lời của Agent thành HTML: câu dẫn ngắn, rồi danh sách dự án/thống kê/nguồn dựng từ số liệu (mã dự án là nút bấm tới dòng đó),
  *  cuối cùng là dòng nguồn nói rõ ai viết câu trả lời. Không có `facts` (backend cũ) thì chỉ hiện câu trả lời. */
-export function agentHtml(res: AgentAnswer, rows: Pick<Row, 'i' | 'ma'>[]): string {
-  const byCode = new Map(rows.map((r) => [r.ma.toUpperCase(), r.i]));
+export function agentHtml(res: AgentAnswer, rows: (Pick<Row, 'i' | 'ma'> & Partial<Pick<Row, 'key'>>)[]): string {
+  /* Issue key cũng trỏ về dòng (dòng có mã DA vẫn bấm được khi câu trả lời nhắc PMO-123); trùng thì mã DA thắng */
+  const byCode = new Map(rows.flatMap((r) => (r.key ? [[r.key.toUpperCase(), r.i] as const] : [])).concat(rows.map((r) => [r.ma.toUpperCase(), r.i] as const)));
   const ai = !!res.by && res.by !== 'rule' && res.by !== 'mock';
   const lead = ai ? res.answer : (res.lead ?? res.answer);
   const lines = textBlock((lead || '').trim(), byCode);

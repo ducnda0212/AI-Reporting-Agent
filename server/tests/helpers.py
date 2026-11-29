@@ -5,7 +5,7 @@ from server.app.core.config import settings
 
 
 def golden_csv(extra_uncoded_key: str | None = None) -> bytes:
-    """Golden dataset bytes; optionally + one top-level issue without a DA code (-> NO_DA_CODE orphan, E_NO_CODE)."""
+    """Golden dataset bytes; optionally + one top-level issue without a DA code (Method A: its own row, ma = Issue key)."""
     raw = open(f"{settings.FIXTURES_DIR}/golden_dataset.csv", "rb").read()
     if extra_uncoded_key is None:
         return raw

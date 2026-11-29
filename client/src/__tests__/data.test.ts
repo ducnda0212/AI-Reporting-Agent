@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import * as constants from '@/data/constants';
-import { FIELDS, AI_IDS, WEEKS, HELP, TOURS, STATUS_MAP, PROG_VALUES } from '@/data/constants';
+import { FIELDS, WEEKS, HELP, TOURS, STATUS_MAP, PROG_VALUES } from '@/data/constants';
+import { aiFieldsOf } from '@/lib/cell';
 
 describe('Types & Core Data Dictionary', () => {
   it('đủ 49 cột báo cáo và 3 cột AI theo mẫu DAN PMO', () => {
     expect(FIELDS.length).toBe(49);
     expect(FIELDS[0].id).toBe('ma');
     expect(FIELDS[1].id).toBe('viec');
-    expect(AI_IDS).toEqual(['rui', 'kh', 'vd']);
+    expect(aiFieldsOf()).toEqual(['rui', 'kh', 'vd']);   // chưa có kỳ: cột AI của khối tuần 3 (AC, AS, AT)
   });
 
   it('không còn dữ liệu mẫu / chế độ thử trong mã chạy thật; tuần do máy chủ cấp', () => {

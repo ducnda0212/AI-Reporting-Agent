@@ -1,14 +1,13 @@
 /* Trợ lý AI: hỏi đáp + Agent sửa bảng qua BẢN XEM TRƯỚC (chỉ áp dụng khi duyệt), khung "AI soạn nháp", Gọi AI soạn ô trống,
    con trỏ ✦ Agent. Port từ prototype v4 (askSend R8f, stgAdd/stgHtml R8, panelTrace/trSet, aiStart, agWalk). */
 import type { Draft } from 'immer';
-import { AI_IDS } from '@/data/constants';
 import { aiDrafts, askAnswer, exTT, isLate, trDraft, trInputs, trText, type TrVariant } from '@/lib/ai';
 import { agentAsk, agentEdit, agentWarm, aiStatus, draftRemote, type AgentAnswer, type AgentRow, type AgentTurn, type AiStatus } from '@/lib/api';
 import { editFields, editHtml, editRows, looksLikeEdit, toStageItems } from '@/lib/agentEdit';
 import { DRAFT_CHUNK, draftRequestRow, mergeRemote, type RemoteDrafts } from '@/lib/draftRemote';
 import { fromRec, toRec, upsert } from '@/lib/chatHistory';
 import { REMOTE_MAX_QUESTION, REMOTE_MAX_ROWS, agentHtml, intentCommand, keepLocal, subtaskText, textColumns } from '@/lib/agentRemote';
-import { activeWkOf, ck, displayText, fieldById } from '@/lib/cell';
+import { activeWkOf, aiColsOf, aiFieldsOf, ck, displayText, fieldById } from '@/lib/cell';
 import { groupedRows } from '@/lib/grid';
 import type { AgStageItem, AiFieldId, AppState, ChatRec, FieldId, Row, TraceTarget } from '@/types';
 import { getState, inBrowser, log, mutate, now, rowsOf, toast } from '@/store';
@@ -147,7 +146,7 @@ function agentRow(r: Row, s: AppState): AgentRow {
   const show = (id: string): string => displayText(r, fieldById(id)!, s) || '';
   return {
     code: r.ma, name: r.viec, group: show('mang'), status: show('tt'), progress: exTT(r, s), risk: r.ai.rui?.text || show('rui'),
-    pic: show('pic'), team: teamText(show), cells: otherCells(show), start: show('start'), end: show('end'), pending: (['rui', 'kh', 'vd'] as const).some((k) => !!r.ai[k] && !r.ai[k]!.ok),
+    pic: show('pic'), team: teamText(show), cells: otherCells(show), start: show('start'), end: show('end'), pending: aiFieldsOf(s).some((k) => !!r.ai[k] && !r.ai[k]!.ok),
     ...textColumns(show, r.comment, activeWkOf(s)),
     step: show('buoc'), priority: show('prio'), jiraProgress: (r.rawProgress || '').trim(), subtasks: subtaskText(r.subtasks),
   };
@@ -333,10 +332,10 @@ function writeDrafts(d: Draft<AppState>, remote?: RemoteDrafts): void {
   const rows = rowsOf(d), local = aiDrafts(rows, d);
   const m = remote ? mergeRemote(local, remote) : null, L = m ? m.cells : local;
   L.forEach((x) => { d.allRows[x.i].ai[x.f] = x.d; });
-  const failed = remote ? Object.keys(remote.errors).length : 0;
+  const failed = remote ? Object.keys(remote.errors).length : 0, c = aiColsOf(d);
   log(d, 'Gọi AI đọc Progress Report', rows.length + ' dòng',
-    (remote ? 'V-LLM ' + remote.model + ' · ' + m!.fromAi + ' ô do AI soạn (AC, AT), ' + m!.byRule + ' ô theo luật từ Progress Report' + (failed ? ', ' + failed + ' dòng AI lỗi nên dùng nháp theo luật' : '')
-      : 'Theo luật tại chỗ · ' + L.length + ' ô nháp (AC, AS, AT)') + ', chờ duyệt từng ô');
+    (remote ? 'V-LLM ' + remote.model + ' · ' + m!.fromAi + ' ô do AI soạn (' + c[0] + ', ' + c[2] + '), ' + m!.byRule + ' ô theo luật từ Progress Report' + (failed ? ', ' + failed + ' dòng AI lỗi nên dùng nháp theo luật' : '')
+      : 'Theo luật tại chỗ · ' + L.length + ' ô nháp (' + c.join(', ') + ')') + ', chờ duyệt từng ô');
   d.modal = L.length ? 'aiDone' : null;
   if (!L.length) toast(d, 'Mọi ô đã có nội dung — không có gì để soạn thêm');
   else if (failed) toast(d, 'AI lỗi ở ' + failed + ' dòng, các dòng đó dùng nháp theo luật');
@@ -346,7 +345,7 @@ function writeDrafts(d: Draft<AppState>, remote?: RemoteDrafts): void {
 async function remoteDrafts(): Promise<RemoteDrafts | null> {
   const s = getState(), rows = rowsOf(s);
   if (!rows.length || !(await backendReady())) return null;
-  const need = new Set(aiDrafts(rows, s).filter((x) => x.f === 'rui' || x.f === 'vd').map((x) => x.i));
+  const need = new Set(aiDrafts(rows, s).filter((x) => x.f === 'rui' || x.f.endsWith('vd')).map((x) => x.i));
   const send = rows.filter((r) => need.has(r.i));
   if (!send.length) return null;
   const show = (r: Row) => (id: string): string => displayText(r, fieldById(id)!, s) || '';
@@ -355,7 +354,7 @@ async function remoteDrafts(): Promise<RemoteDrafts | null> {
   for (let k = 0; k < send.length; k += DRAFT_CHUNK) {
     const part = send.slice(k, k + DRAFT_CHUNK);
     try {
-      const res = await draftRemote(part.map((r) => draftRequestRow(r, show(r), isLate(r, s))));
+      const res = await draftRemote(part.map((r) => draftRequestRow(r, show(r), isLate(r, s), s)));
       Object.assign(out.drafts, res.drafts); Object.assign(out.errors, res.errors); out.model = res.model || out.model;
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Lỗi gọi AI';
@@ -397,13 +396,13 @@ export function aiStart(): void {
 
 /* ---------- khung "AI soạn nháp" ---------- */
 const trTarget = (s: AppState): TraceTarget | null =>
-  s.sel && (AI_IDS as readonly string[]).includes(s.sel.f) && s.allRows[s.sel.i] ? { i: s.sel.i, f: s.sel.f } : s.trace;
+  s.sel && (aiFieldsOf(s) as readonly string[]).includes(s.sel.f) && s.allRows[s.sel.i] ? { i: s.sel.i, f: s.sel.f } : s.trace;
 
 /** Các ô nháp AI chờ duyệt (`i|f`) theo thứ tự nhóm → dòng → cột. */
 export function pendingList(s: AppState): string[] {
   const out: string[] = [], rows = rowsOf(s);
   groupedRows(s.groups, rows).forEach(({ gr }) => gr.forEach((r) => {
-    AI_IDS.forEach((fid) => { const a = r.ai[fid]; if (a && !a.ok) out.push(ck(r.i, fid)); });
+    aiFieldsOf(s).forEach((fid) => { const a = r.ai[fid]; if (a && !a.ok) out.push(ck(r.i, fid)); });
   }));
   return out;
 }
@@ -480,13 +479,13 @@ export function startReview(keys?: string[]): void {
     if (!list.length) return toast(d, all.length ? 'Không có nháp nào trong vùng chọn' : 'Chưa có nháp chờ duyệt — bấm “Nhờ AI soạn” trước');
     d.view = 'grid'; d.panel = null; d.modal = null; d.menu = null;
     d.onlyFix = false; d.search = ''; d.collapsed = {};
-    AI_IDS.forEach((f) => { delete d.hidden[f]; });
+    aiFieldsOf(d).forEach((f) => { delete d.hidden[f]; });
     d.review = { list: list.map((k) => { const [i, f] = k.split('|'); return { i: +i, f: f as FieldId }; }), pos: 0, done: 0 };
   });
 }
 
 /* ---------- thẻ "Duyệt nháp AI · k/n" trên lớp Spotlight (prototype reviewMove/reviewApprove/reviewDrop L5830-5855) ---------- */
-const pendingN = (d: Draft<AppState>): number => rowsOf(d).reduce((n, r) => n + AI_IDS.filter((k) => r.ai[k] && !r.ai[k]!.ok).length, 0);
+const pendingN = (d: Draft<AppState>): number => rowsOf(d).reduce((n, r) => n + aiFieldsOf(d).filter((k) => r.ai[k] && !r.ai[k]!.ok).length, 0);
 function rvMove(d: Draft<AppState>, step: number): void {
   const rv = d.review; if (!rv) return;
   const np = rv.pos + step;
@@ -548,7 +547,7 @@ export function exGo(i: number): void {
 export function byProject(): void {
   mutate((d) => {
     d.modal = null; d.view = 'grid'; d.onlyFix = false; d.panel = null;
-    AI_IDS.forEach((f) => { delete d.hidden[f]; });
+    aiFieldsOf(d).forEach((f) => { delete d.hidden[f]; });
     toast(d, 'Tick ô bên trái mỗi dự án (hoặc ô trên cùng để chọn tất cả), rồi bấm “Duyệt … ô của … dự án”');
   });
 }

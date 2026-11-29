@@ -48,13 +48,13 @@ describe('api client (Giai đoạn 1)', () => {
   it('ingestUpload gửi FormData tới /api/v1/ingest/upload kèm cycle_id, mapping_id', async () => {
     const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok({ success: true, session_id: 's1', rows: [] }));
     const file = new File(['Summary,Issue key\nI.C.1.2 A,K-1'], 'test.csv', { type: 'text/csv' });
-    const res = await api.ingestUpload(file, '2026_11_w3', 'map_x', true);
+    const res = await api.ingestUpload(file, '2026_11_w2', 'map_x', true, 2);
     expect(res.session_id).toBe('s1');
     const [url, init] = f.mock.calls[0];
     expect(url).toBe('/api/v1/ingest/upload');
     expect(init?.method).toBe('POST');
     const fd = init?.body as FormData;
-    expect([fd.get('cycle_id'), fd.get('mapping_id'), fd.get('force_reload')]).toEqual(['2026_11_w3', 'map_x', 'true']);
+    expect([fd.get('cycle_id'), fd.get('mapping_id'), fd.get('force_reload'), fd.get('sheet_index')]).toEqual(['2026_11_w2', 'map_x', 'true', '2']);
     expect((fd.get('file') as File).name).toBe('test.csv');
   });
 
@@ -84,7 +84,7 @@ describe('api client (Giai đoạn 1)', () => {
   it('saveDraft sends PUT and getDraft returns null on 404 E_DRAFT_NOT_FOUND', async () => {
     const f = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(ok({ success: true, session_id: 's1', updated_at: '2026-11-26T02:00:00' }));
     const saved = await api.saveDraft('s1', {
-      session_id: 's1', cycle_id: '2026_11_w3', rows: [], overrides: {}, fmt: {}, wrap: {},
+      session_id: 's1', cycle_id: '2026_11_w2', rows: [], overrides: {}, fmt: {}, wrap: {},
       touched: {}, hidden: {}, pin_viec: true, ex_cols: 'vis', lock_by: 'Khuê', log_seq: 0, lock_seq: 0, audit_logs: []
     });
     expect(saved.success).toBe(true);

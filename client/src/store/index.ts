@@ -5,6 +5,7 @@ import { castDraft, produce, type Draft } from 'immer';
 import { FIELDS } from '@/data/constants';
 import { api } from '@/services/api';
 import { parseChats } from '@/lib/chatHistory';
+import { uidsOf } from '@/lib/versions';
 import type { AppState, FieldId, LogResult, NavSnap, Row, SessionDraftIn, SessionDraftOut, UndoSnap, VersionItem, ViewType } from '@/types';
 
 /* ---------- trình duyệt & localStorage ---------- */
@@ -48,16 +49,30 @@ export function sortVersions(L: VersionItem[]): VersionItem[] {
   return L.sort((a, b) => (a.wk === b.wk ? b.v - a.v : a.wk < b.wk ? 1 : -1));
 }
 
+/** Mặc định cũ {x, mang} đã lưu → cột A (mang) nay hiện mặc định; bộ ẩn do người dùng tự chọn giữ nguyên. */
+function migrateHidden(h: AppState['hidden'] | undefined): AppState['hidden'] {
+  const k = h ? Object.keys(h) : [];
+  return !h || (k.length === 2 && h.x === true && h.mang === true) ? { x: true } : h;
+}
+
+/** Kỳ `YYYY_MM_wN` chứa ngày `d`, cùng luật với `cycle_for_date` (server cycles.py): W1 ..06 (ngày 31 thuộc W1 tháng sau),
+ *  W2 07–14, W3 15–22, W4 23–cuối tháng. Chỉ dùng trước khi GET /cycles/active trả kỳ thật. */
+export function defaultCycleFor(d: Date): string {
+  const day = d.getDate(), next = day === 31, y = d.getFullYear() + (next && d.getMonth() === 11 ? 1 : 0);
+  const m = next ? (d.getMonth() + 1) % 12 + 1 : d.getMonth() + 1;
+  return y + '_' + String(m).padStart(2, '0') + '_w' + (next || day <= 6 ? 1 : day <= 14 ? 2 : day <= 22 ? 3 : 4);
+}
+
 export function initialState(): AppState {
   const gx = lsJson<AppState['gx']>(LS.grid), pn = lsJson<AppState['pn']>(LS.panel), cols = lsJson<{ hidden: AppState['hidden']; pin: boolean }>(LS.cols);
-  const act = inBrowser() ? getActiveSessionStorage() : null, restoring = !!act && act.view !== 'import';
+  const act = inBrowser() ? getActiveSessionStorage() : null, restoring = !!act && act.view !== 'import', cycleId = defaultCycleFor(new Date());
   const s: AppState = {
     view: restoring ? act.view : 'import', panel: null, modal: null, loaded: false, restoringSession: restoring, importing: null, fileName: '',
     realOnly: true, newCodes: 'pending', dupMerged: false, phaseBucket: {}, unsorted: [],
-    cycleId: '2026_11_w3', weeks: [], activeToday: '', sessionId: null, fileCols: [], fileStats: null, groups: [], applied: null,
+    cycleId, weeks: [], activeToday: '', sessionId: null, fileCols: [], fileStats: null, groups: [], applied: null,
     orphans: [], blockers: [], warnings: [], mappings: [], mpUsed: null, mpSrc: {}, mpDirty: false, mpSave: false, busy: false, importErr: null,
     allRows: [], sel: null, range: null, search: '', onlyFix: false, collapsed: {}, rowSel: {}, rowSelAnchor: '', goHit: null,
-    hidden: cols.hidden || { x: true, mang: true }, pinViec: cols.pin !== false, menu: null, pop: null, pk: null, pe: null, peAuto: true, svflash: [], fpop: null, ctx: null, colFilter: {}, sort: null,
+    hidden: migrateHidden(cols.hidden), pinViec: cols.pin !== false, menu: null, pop: null, pk: null, pe: null, peAuto: true, svflash: [], fpop: null, ctx: null, colFilter: {}, sort: null,
     fmt: {}, wrap: {},
     find: { open: false, q: '', cs: false, whole: false, scope: 'all', all: false, filter: false, idx: -1, focus: false, caret: null },
     scrollSel: false, navScroll: false, findScroll: false,
@@ -66,7 +81,7 @@ export function initialState(): AppState {
     askLog: [], chats: parseChats(lsGet(LS.chats)), chatId: '', chatView: 'chat', chatQ: '', stages: {}, trace: null, trEdit: null, trVar: {}, trBusy: null, trReq: false, walk: null, aiRun: null, review: null,
     po: {
       open: false, i: null, fz: Number(lsGet(LS.poFz)) || 14, col: {}, q: '', hits: [], cur: -1, wkDesc: true,
-      colW: {}, rowH: {}, sideW: Number(lsGet(LS.poSideW)) || 300, exp: {}, wkOpen: { w3: true }
+      colW: {}, rowH: {}, sideW: Number(lsGet(LS.poSideW)) || 300, exp: {}, wkOpen: { [cycleId.slice(-2)]: true }
     },
     versions: [], verSel: null, vlView: 'lib', vlA: null, vlB: null, editWk: null,
     vlOpen: null, vbA: null, vbB: null, vbMore: false, openedVer: null,
@@ -213,14 +228,14 @@ export function withSuppressedDraftSync(fn: () => void): void {
 export function buildDraftPayload(s: AppState): SessionDraftIn {
   return {
     session_id: s.sessionId as string, cycle_id: s.cycleId, mapping_id: s.mpUsed ?? s.applied?.id ?? null,
-    rows: s.allRows, overrides: Object.fromEntries(s.allRows.map((r) => [r.ma, r.ovr])),
+    rows: s.allRows, overrides: Object.fromEntries(uidsOf(s.allRows).map((u, k) => [u, s.allRows[k].ovr])),
     fmt: s.fmt, wrap: s.wrap, touched: s.touched, hidden: s.hidden as Record<string, boolean>,
     pin_viec: s.pinViec, ex_cols: s.exCols, lock_by: s.lockBy, log_seq: s.logSeq, lock_seq: s.lockSeq, audit_logs: s.log
   };
 }
 
 export function hydrateDraft(d: Draft<AppState>, draft: SessionDraftOut): void {
-  if (Array.isArray(draft.rows)) d.allRows = castDraft(draft.rows.map((r) => ({ ...r, ovr: draft.overrides?.[r.ma] ?? r.ovr ?? {} })));
+  if (Array.isArray(draft.rows)) { const uid = uidsOf(draft.rows); d.allRows = castDraft(draft.rows.map((r, k) => ({ ...r, ovr: draft.overrides?.[uid[k]] ?? r.ovr ?? {} }))); }
   if (draft.fmt) d.fmt = castDraft(draft.fmt);
   if (draft.wrap) d.wrap = draft.wrap;
   if (Array.isArray(draft.audit_logs)) d.log = castDraft(draft.audit_logs);

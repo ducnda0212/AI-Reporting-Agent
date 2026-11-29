@@ -1,8 +1,8 @@
 /* AI: nháp cột AC/AS/AT, khung "AI soạn ra sao", Trợ lý AI + Agent kiểu Rovo. Port từ prototype v4 (lớp cuối cùng).
    Hàm thuần: không ghi lên dòng/state — lệnh sửa bảng chỉ trả về `stagedItems` để store dựng bản xem trước. */
-import { FIELDS, PROG_MAP, TODAY, TR_WEEK } from '@/data/constants';
+import { CODE_SRC, FIELDS, PROG_MAP, TODAY } from '@/data/constants';
 import type { AgStageItem, AiCell, AiFieldId, AskAnswer, CellRef, Field, FieldId, Row, WeekReport } from '@/types';
-import { cellValue, displayText, fieldById, locked, mapNorm, optsFor, parseVN, type CellCtx } from './cell';
+import { activeWkOf, aiFieldsOf, cellValue, displayText, fieldById, grpName, isRequired, locked, mapNorm, optsFor, parseVN, weekRangeOf, type CellCtx } from './cell';
 import { needsFix } from './grid';
 
 const esc = (s: unknown): string =>
@@ -30,13 +30,13 @@ export const isLate = (r: Row, ctx: CellCtx): boolean =>
 const commentDate = (r: Row): string => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(r.comment || ''); return m ? m[3] + '/' + m[2] : ''; };
 
 export function trInputs(r: Row, ctx: CellCtx): TrInputs {
-  const cw = r.prw?.w3, last = r.pr?.length ? r.pr[r.pr.length - 1] : null, src = cw || last, g: TrGroup[] = [];
+  const cw = r.prw?.[activeWkOf(ctx)], wr = weekRangeOf(ctx), last = r.pr?.length ? r.pr[r.pr.length - 1] : null, src = cw || last, g: TrGroup[] = [];
   let n = 0;
   const mk = (lines: string[], kind: TrItem['kind'], lab: string): TrItem[] => lines.map((t) => ({ id: 'P' + ++n, t, kind, lab }));
   if (src) {
     const sp = trSplit(src.done);
     const prog = mk(trLines(sp.prog), 'prog', 'Tiến độ'), blk = mk(trLines(sp.blk), 'blk', 'Blocker'), plan = mk(trLines(src.plan), 'plan', 'Công việc sẽ làm');
-    g.push({ h: 'Progress Report · dòng {{' + src.date + '}}', note: cw ? 'thuộc tuần ' + TR_WEEK : 'không có dòng nào trong tuần ' + TR_WEEK + ', dùng lần cập nhật gần nhất', warn: !cw, items: [...prog, ...blk, ...plan] });
+    g.push({ h: 'Progress Report · dòng {{' + src.date + '}}', note: cw ? 'thuộc tuần ' + wr : 'không có dòng nào trong tuần ' + wr + ', dùng lần cập nhật gần nhất', warn: !cw, items: [...prog, ...blk, ...plan] });
   } else g.push({ h: 'Progress Report', note: 'trống', warn: true, items: [] });
   const risk = /risk/i.test(r.comment || '') ? trLines((r.comment || '').replace(/^[\s\S]*?Risk:\s*/i, '')).slice(0, 1) : [];
   const cmDate = commentDate(r);
@@ -53,7 +53,7 @@ export function trInputs(r: Row, ctx: CellCtx): TrInputs {
 export function trDraft(fid: AiFieldId, v: TrVariant = 'normal', I: TrInputs): TrDraft {
   const by = (k: TrItem['kind']): TrItem[] => I.all.filter((x) => x.kind === k);
   const plan = by('plan'), blk = by('blk'), risk = by('risk'), prog = by('prog'), S: TrSentence[] = [];
-  if (fid === 'kh') {
+  if (fid.endsWith('kh')) {
     const pl = I.cw ? plan.slice(0, v === 'short' ? 1 : v === 'detail' ? 9 : 2) : [];
     if (pl.length) pl.forEach((x) => S.push({ t: x.t, refs: [x.id] }));
     else if (I.src) S.push({ t: 'Chưa có cập nhật tuần này. Theo report ' + trDate(I.src.date) + ': ' + (plan.slice(0, 2).map((x) => x.t).join('; ') || prog[0]?.t || ''), refs: plan.slice(0, 2).map((x) => x.id) });
@@ -61,7 +61,7 @@ export function trDraft(fid: AiFieldId, v: TrVariant = 'normal', I: TrInputs): T
     if (v === 'detail' && I.cw && prog.length) S.push({ t: 'Nối tiếp việc tuần này: ' + prog[0].t, refs: [prog[0].id] });
     return { sep: '; ', s: S };
   }
-  if (fid === 'vd') {
+  if (fid.endsWith('vd')) {
     if (I.cw && blk.length) { const b = blk.slice(0, v === 'short' ? 1 : 2); S.push({ t: 'Vướng: ' + b.map((x) => x.t).join('; ') + '.', refs: b.map((x) => x.id) }); }
     if (risk.length && v !== 'short') S.push({ t: 'Rủi ro' + (risk[0].date ? ' (Comment ' + risk[0].date + ')' : '') + ': ' + risk[0].t + '.', refs: ['C1'] });
     if (I.late) { S.push({ t: 'Chậm so với kế hoạch.', refs: ['K1'] }); S.push({ t: '→ Đề xuất chốt lại mốc và bổ sung nguồn lực.', refs: [], sug: true }); }
@@ -87,26 +87,26 @@ function blockersOf(t: string | undefined): string[] { const m = /Blockers?:?\s*
 
 export interface AiDraftCell { i: number; f: AiFieldId; d: AiCell }
 
-/** Nháp (chưa duyệt) cho các ô AC/AS/AT chưa có nháp; store ghi `allRows[i].ai[f] = d` và mở modal nếu có nháp. */
+/** Nháp (chưa duyệt) cho các ô AI của tuần đang làm (AC + Kế hoạch + Vấn đề, vd w4kh/w4vd) chưa có nháp; store ghi `allRows[i].ai[f] = d` và mở modal nếu có nháp. */
 export function aiDrafts(rows: Row[], ctx: CellCtx): AiDraftCell[] {
-  const out: AiDraftCell[] = [];
+  const out: AiDraftCell[] = [], [, KH, VD] = aiFieldsOf(ctx), wk = activeWkOf(ctx), wr = weekRangeOf(ctx);
   rows.forEach((r) => {
-    const cw = r.prw?.w3, last = r.pr?.length ? r.pr[r.pr.length - 1] : null, late = isLate(r, ctx);
+    const cw = r.prw?.[wk], last = r.pr?.length ? r.pr[r.pr.length - 1] : null, late = isLate(r, ctx);
     const blk = cw ? blockersOf(cw.done) : [], risk = /risk/i.test(r.comment || '') ? r.comment : '';
     let srcTxt = cw ? 'Progress Report ' + cw.date + '\n' + cw.done + (cw.plan ? '\n—\n' + cw.plan : '')
-      : last ? 'Không có dòng nào trong tuần 15–22/11.\nLần cập nhật gần nhất ' + last.date + ':\n' + last.done + (last.plan ? '\n—\n' + last.plan : '') : 'Progress Report trống.';
+      : last ? 'Không có dòng nào trong tuần ' + wr + '.\nLần cập nhật gần nhất ' + last.date + ':\n' + last.done + (last.plan ? '\n—\n' + last.plan : '') : 'Progress Report trống.';
     if (risk) srcTxt += '\n\nComment:\n' + risk;
     if (!r.ai.rui) {
       const lv = late ? 'Cao' : blk.length || risk || !cw ? 'Trung bình' : 'Thấp';
       const why = [late ? 'chậm tiến độ hoặc quá Due date' : 'đúng tiến độ', blk.length ? 'có blocker trong report' : '', risk ? 'Comment có ghi risk' : '', !cw ? 'không có cập nhật tuần này' : ''].filter(Boolean).join(' · ');
       out.push({ i: r.i, f: 'rui', d: { text: lv, why, src: srcTxt, ok: false } });
     }
-    if (!r.ai.kh) {
+    if (!r.ai[KH]) {
       const pl = cw ? bullets(cw.plan, 2) : [];
       const txt = pl.length ? pl.join('; ') : last ? 'Chưa có cập nhật tuần này. Theo report ' + trDate(last.date) + ': ' + (bullets(last.plan, 2).join('; ') || bullets(last.done, 1).join('')) : 'Chưa có Progress Report — cần PM cập nhật.';
-      out.push({ i: r.i, f: 'kh', d: { text: txt.replace(/\.;\s/g, '; '), why: 'Progress Report · cột Công việc sẽ làm' + (cw ? ' · ' + cw.date : ''), src: srcTxt, ok: false } });
+      out.push({ i: r.i, f: KH, d: { text: txt.replace(/\.;\s/g, '; '), why: 'Progress Report · cột Công việc sẽ làm' + (cw ? ' · ' + cw.date : ''), src: srcTxt, ok: false } });
     }
-    if (!r.ai.vd) {
+    if (!r.ai[VD]) {
       const parts: string[] = [], dt = commentDate(r);
       if (blk.length) parts.push('Vướng: ' + blk.join('; ') + '.');
       if (risk) parts.push('Rủi ro: ' + bullets(risk.replace(/^[\s\S]*?Risk:\s*/i, ''), 1).join('') + '.');
@@ -114,7 +114,7 @@ export function aiDrafts(rows: Row[], ctx: CellCtx): AiDraftCell[] {
       if (!cw) parts.push('Chưa có Progress Report tuần này — đề nghị PM cập nhật trước họp.');
       let text = parts.join('\n') || 'Không có vấn đề phát sinh trong tuần.';
       if (dt && text.indexOf('Rủi ro: ') === 0) text = text.replace('Rủi ro: ', 'Rủi ro (Comment ' + dt + '): ');
-      out.push({ i: r.i, f: 'vd', d: { text, why: 'Progress Report' + (risk ? ' + Comment' : ''), src: srcTxt, ok: false } });
+      out.push({ i: r.i, f: VD, d: { text, why: 'Progress Report' + (risk ? ' + Comment' : ''), src: srcTxt, ok: false } });
     }
   });
   return out;
@@ -123,14 +123,20 @@ export function aiDrafts(rows: Row[], ctx: CellCtx): AiDraftCell[] {
 /* ---------- Agent: hiểu lệnh sửa bảng ---------- */
 
 const KIND_NAME: Record<string, string> = { jira: 'Jira', bucket: 'rổ gom', calc: 'tính toán', manual: 'nhập tay', cfg: 'hệ thống', ai: 'AI', report: 'progress report', tpl: 'có sẵn trong mẫu', past: 'đã chốt', future: 'chưa tới', none: 'không dùng' };
-const CODE3 = /\b([IVX]+\.[A-Z0-9]+\.\d+\.\d+)\b/i;
+/* Mã người dùng gõ trong câu hỏi: không phân biệt hoa/thường (gõ i.a.3.1 vẫn được); `codeRow` lấy mã đầu tiên có thật trong bảng. */
+const CODE3 = new RegExp(String.raw`\b(` + CODE_SRC + String.raw`)\b`, 'gi');
 const VERB = /^(đổi|điền|sửa|đặt|chuyển|ghi|cập nhật)\s+/i;
 const EDITISH = /^\s*(?:đổi|điền|sửa|đặt|chuyển|ghi|cập nhật|đánh dấu|duyệt|chốt|gán|xóa|xoá|thêm)\s+/i;
-const CODEISH = /\b(?:[IVX]+\.[A-Z0-9]+(?:\.\d+)+|[A-Za-z]{2,4}\d{1,4})\b/g;
+const CODEISH = new RegExp(String.raw`\b(?:` + CODE_SRC + String.raw`|[A-Za-z]{2,4}\d{1,4})\b`, 'g');
 
 export const aiNorm = (s: unknown): string =>
   String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
-export const aiRow = (rows: Row[], code: string): Row | undefined => rows.find((x) => x.ma.toUpperCase() === String(code).toUpperCase());
+export const aiRow = (rows: Row[], code: string): Row | undefined => {
+  const c = String(code).toUpperCase();
+  return rows.find((x) => x.ma.toUpperCase() === c) || rows.find((x) => !!x.key && x.key.toUpperCase() === c);
+};
+/** Dòng của mã đầu tiên trong câu có thật trong bảng ("COVID-19 ảnh hưởng I.A.3.1" → I.A.3.1). */
+const codeRow = (rows: Row[], q: string): Row | undefined => [...q.matchAll(CODE3)].map((m) => aiRow(rows, m[1])).find(Boolean);
 /** Cột theo tên hoặc ký hiệu (không dấu, không phân biệt hoa thường); từ 3 ký tự trở lên thì khớp đầu tên. */
 export function aiField(s: string): Field | undefined {
   const k = aiNorm(s);
@@ -195,9 +201,9 @@ function exWhy(r: Row, ctx: CellCtx): string {
   return '';
 }
 const uniq = (arr: Row[]): Row[] => arr.filter((r, k) => arr.findIndex((x) => x.ma === r.ma) === k);
-const emptyReq = (r: Row, ctx: CellCtx): number => FIELDS.filter((f) => f.required && cellValue(r, f, ctx) === null).length;
-const pendingAI = (rows: Row[]): number => rows.reduce((n, r) => n + (['rui', 'kh', 'vd'] as const).filter((k) => r.ai[k] && !r.ai[k]!.ok).length, 0);
-const noUpdate = (r: Row): boolean => !r.prw?.w3;
+const emptyReq = (r: Row, ctx: CellCtx): number => FIELDS.filter((f) => isRequired(f, ctx) && cellValue(r, f, ctx) === null).length;
+const pendingAI = (rows: Row[], ctx: CellCtx): number => rows.reduce((n, r) => n + aiFieldsOf(ctx).filter((k) => r.ai[k] && !r.ai[k]!.ok).length, 0);
+const noUpdate = (r: Row, ctx: CellCtx): boolean => !r.prw?.[activeWkOf(ctx)];
 const onlyOpts = (f: Field): string => 'Cột <b>' + esc(f.name) + '</b> chỉ nhận: ' + optsFor(f)!.map(esc).join(', ') + '.';
 const noCol = (s: string): Ans => ({ html: 'Mình không tìm thấy cột “' + esc(s) + '”.', act: [] });
 const CHAT = 'theo yêu cầu trong khung chat';
@@ -304,26 +310,26 @@ function agentCmd(q: string, t: string, r: Row | undefined, ctx: AskCtx, stage: 
 
 /* Hỏi đáp dữ liệu tuần / một dự án theo mã. */
 function weekQA(q: string, ctx: AskCtx): Ans {
-  const { rows } = ctx, t = q.toLowerCase(), mc = q.match(/\b([IVX]+\.[A-Z]\.\d+\.\d+)\b/i), r = mc ? aiRow(rows, mc[1]) : undefined;
+  const { rows } = ctx, t = q.toLowerCase(), r = codeRow(rows, q);
   if (r) {
     if (/rủi ro|vấn đề|risk/.test(t)) {
-      const D = trDraft('rui', 'normal', trInputs(r, ctx));
+      const D = trDraft('rui', 'normal', trInputs(r, ctx)), VD = aiFieldsOf(ctx)[2], vc = fieldById(VD)!.col;
       return { html: '<b>' + esc(r.ma) + '</b> · Mức độ rủi ro (AC): <b>' + esc(aiText(r, 'rui') || D.level) + '</b><ul>' + D.s.map((x) => '<li>' + esc(x.t) + '</li>').join('') + '</ul>'
-        + 'Vấn đề, rủi ro (AT): ' + esc(aiText(r, 'vd') || 'chưa có') + '<div class="src">Nguồn: cột AC, AT · Progress Report và Comment của ' + esc(r.ma) + '</div>', act: [] };
+        + 'Vấn đề, rủi ro (' + vc + '): ' + esc(aiText(r, VD) || 'chưa có') + '<div class="src">Nguồn: cột AC, ' + vc + ' · Progress Report và Comment của ' + esc(r.ma) + '</div>', act: [] };
     }
     const last = r.pr?.length ? r.pr[r.pr.length - 1] : null;
     return { html: '<b>' + esc(r.ma) + '</b> · ' + esc(r.viec) + '<ul><li>Trạng thái: ' + esc(cv(r, 'tt', ctx) || '—') + ' · Tiến độ: ' + esc(cv(r, 'td', ctx) || '—') + '</li>'
       + '<li>Hạn ' + esc(cv(r, 'end', ctx) || '—') + ' · PIC ' + esc(cv(r, 'pic', ctx) || '—') + '</li>'
-      + '<li>Progress Report: ' + (noUpdate(r) ? 'chưa có dòng nào tuần 15–22/11' + (last ? ', lần gần nhất ' + trDate(last.date) : '') : 'có cập nhật tuần này') + '</li>'
+      + '<li>Progress Report: ' + (noUpdate(r, ctx) ? 'chưa có dòng nào tuần ' + weekRangeOf(ctx) + (last ? ', lần gần nhất ' + trDate(last.date) : '') : 'có cập nhật tuần này') + '</li>'
       + '<li>Mức độ rủi ro: ' + esc(aiText(r, 'rui') || 'chưa có') + '</li></ul><div class="src">Nguồn: cột I, J, F, H, AC và Progress Report của ' + esc(r.ma) + '</div>', act: [] };
   }
   if (/tóm tắt|tổng quan|tuần này/.test(t)) {
     const late = rows.filter((x) => exTT(x, ctx) === 'Chậm tiến độ').length, rk = rows.filter((x) => exTT(x, ctx) === 'Có nguy cơ chậm').length;
-    const nu = rows.filter(noUpdate), em = rows.reduce((n, x) => n + emptyReq(x, ctx), 0);
-    return { html: 'Tuần 3/11 có <b>' + rows.length + ' dự án</b>: ' + (rows.length - late - rk) + ' đúng tiến độ, ' + rk + ' có nguy cơ chậm, ' + late + ' chậm.'
-      + '<ul><li>' + em + ' ô bắt buộc còn trống · ' + pendingAI(rows) + ' ô nháp AI chờ duyệt.</li>'
+    const nu = rows.filter((x) => noUpdate(x, ctx)), em = rows.reduce((n, x) => n + emptyReq(x, ctx), 0), wn = grpName(activeWkOf(ctx), ctx);
+    return { html: wn + ' có <b>' + rows.length + ' dự án</b>: ' + (rows.length - late - rk) + ' đúng tiến độ, ' + rk + ' có nguy cơ chậm, ' + late + ' chậm.'
+      + '<ul><li>' + em + ' ô bắt buộc còn trống · ' + pendingAI(rows, ctx) + ' ô nháp AI chờ duyệt.</li>'
       + (nu.length ? '<li>' + nu.length + ' dự án chưa có Progress Report tuần này: ' + nu.slice(0, 6).map(codeBtn).join(', ') + '</li>' : '<li>Mọi dự án đều đã cập nhật Progress Report tuần này.</li>')
-      + '</ul><div class="src">Nguồn: bảng tuần 3/11 · Progress Report theo ngày {{yyyy-mm-dd}}</div>', act: [] };
+      + '</ul><div class="src">Nguồn: bảng ' + wn.toLowerCase() + ' · Progress Report theo ngày {{yyyy-mm-dd}}</div>', act: [] };
   }
   if (/đang chọn|dự án này/.test(t) && ctx.sel) {
     const r1 = ctx.allRows[ctx.sel.i], why = exWhy(r1, ctx);
@@ -390,7 +396,7 @@ export function askAnswer(q0: string, ctx: AskCtx): AskResult {
     if (kind !== 'approve' && from === to) return;
     items.push({ i: r.i, f: f.id, from, to, kind });
   };
-  const t = aiNorm(q), mc = q.match(CODE3), r = mc ? aiRow(rows, mc[1]) : undefined;
+  const t = aiNorm(q), r = codeRow(rows, q);
   let res: Ans | undefined;
   if (/^duyet/.test(t) && /nhap|o ai|o nhap/.test(t)) {
     const L = r ? [r] : /tat ca|het|toan bo/.test(t) ? rows : [];
@@ -404,7 +410,7 @@ export function askAnswer(q0: string, ctx: AskCtx): AskResult {
   if (res.html.indexOf('Mình chưa trả lời được') < 0) return { ...res, stagedItems: [] };
 
   /* câu chưa hiểu: hỏi lại, kèm gợi ý "làm hộ" */
-  const mc2 = q.match(CODE3), r0 = mc2 ? aiRow(rows, mc2[1]) : ctx.sel ? ctx.allRows[ctx.sel.i] : null;
+  const r0 = codeRow(rows, q) ?? (ctx.sel ? ctx.allRows[ctx.sel.i] : null);
   const w = q.replace(VERB, '').split(/\s+/);
   let f: Field | undefined;
   for (let k = Math.min(w.length, 5); k >= 1 && !f; k--) f = aiField(w.slice(0, k).join(' '));
