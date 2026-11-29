@@ -12,3 +12,7 @@ server/.env
 docs/superpowers
 test_ai_ket_qua.txt
 .vite
+graphify-out
+.venv-desktop/
+build/
+server/storage/logs/

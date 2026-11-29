@@ -74,11 +74,25 @@ export async function doLock(by: string, note: string): Promise<VersionItem | nu
 }
 
 /* ---------- xuất Excel 49 cột (máy chủ ghi vào file mẫu PMO) ---------- */
-function download(name: string, blob: Blob): void {
+/** Base64 theo từng khúc 8 KB để file lớn không làm tràn call stack. */
+async function blobToBase64(blob: Blob): Promise<string> {
+  const u8 = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode(...u8.subarray(i, i + 8192));
+  return btoa(bin);
+}
+/** Trả false nếu người dùng huỷ hộp thoại Lưu thành (chỉ có trong app desktop PyWebView). */
+async function download(name: string, blob: Blob): Promise<boolean> {
+  if (typeof window !== 'undefined' && window.pywebview?.api?.save_excel) {
+    const res = await window.pywebview.api.save_excel(name, await blobToBase64(blob));
+    if (res?.error) throw new Error(res.error);
+    return Boolean(res?.saved);
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  return true;
 }
 /** Xuất file .xlsx từ ĐÚNG bản chốt mới nhất của tuần đang làm (hoặc tuần đang sửa tiếp). Trên trình duyệt thì tải về. */
 export async function doExport(fname: string, opts: { onlyCurrentWeek?: boolean; appendOverrideNote?: boolean } = {}): Promise<Blob | null> {
@@ -89,6 +103,7 @@ export async function doExport(fname: string, opts: { onlyCurrentWeek?: boolean;
       version_id: last.id, file_name: fname, ex_cols: s.exCols, hidden: s.hidden as Record<string, boolean>,
       only_current_week: opts.onlyCurrentWeek ?? true, append_override_note: opts.appendOverrideNote ?? true
     });
+    if (inBrowser() && !(await download(res.fileName, res.blob))) return null;
     const rows = rowsOf(s), nf = Object.keys(s.fmt).length;
     mutate((d) => {
       d.exported = res.fileName;
@@ -98,7 +113,6 @@ export async function doExport(fname: string, opts: { onlyCurrentWeek?: boolean;
         + (nf ? ' · giữ định dạng ' + nf + ' ô' : '') + (d.exCols === 'all' ? ' · gồm cả cột đang ẩn' : ' · chỉ cột đang hiển thị'));
       if (inBrowser()) toast(d, 'Đã tải ' + res.fileName);
     });
-    if (inBrowser()) download(res.fileName, res.blob);
     return res.blob;
   } catch (e) { mutate((d) => toast(d, errMsg(e))); return null; }
 }
@@ -198,8 +212,8 @@ export async function reExport(k: string): Promise<void> {
   if (!v?.id) return mutate((d) => toast(d, 'Bản này chưa có trên máy chủ để tải lại'));
   try {
     const res = await api.downloadVersionExcel(v.id);
+    if (inBrowser() && !(await download(res.fileName, res.blob))) return;
     mutate((d) => { log(d, 'Tải lại file đã xuất', k.replace('|', ' · v'), 'Lấy đúng file của bản đã chốt'); toast(d, 'Đã tải ' + res.fileName); });
-    if (inBrowser()) download(res.fileName, res.blob);
   } catch (e) { mutate((d) => toast(d, errMsg(e))); }
 }
 

@@ -99,6 +99,55 @@ describe('Giai đoạn 3: chốt bản, xuất Excel và mở lại bản qua m�
     setCycle('2026-11-22', []);
   });
 
+  describe('cầu nối Lưu thành (pywebview save_excel)', () => {
+    const FN = '20261126_DAN_Bao-cao-PMO.xlsx', B64 = btoa('XLSX');
+    const setup = (res: unknown) => {
+      const save = vi.fn().mockResolvedValue(res);
+      vi.stubGlobal('window', { pywebview: { api: { save_excel: save } } });
+      vi.stubGlobal('document', {});
+      mutate((d) => { d.loaded = true; d.weeks = W4_WEEKS; d.activeToday = '2026-11-26'; d.versions = [VER]; });
+      vi.spyOn(api, 'exportExcel').mockResolvedValue({ blob: new Blob(['XLSX']), fileName: FN });
+      vi.spyOn(api, 'downloadVersionExcel').mockResolvedValue({ blob: new Blob(['XLSX']), fileName: FN });
+      return save;
+    };
+    afterEach(() => vi.unstubAllGlobals());
+    const acts = () => getState().log.map((l) => l.a);
+
+    it('huỷ hộp thoại: doExport và reExport không đổi exported, nhật ký, toast', async () => {
+      const save = setup({ saved: false, cancelled: true });
+      expect(await doExport(FN)).toBeNull();
+      expect(save).toHaveBeenCalledWith(FN, B64);
+      expect(getState().exported).toBeNull();
+      expect(getState().versions[0].exported).toBeNull();
+      expect(acts()).not.toContain('Xuất báo cáo');
+      expect(getState().toast).toBeNull();
+      await reExport('w4|1');
+      expect(save).toHaveBeenCalledTimes(2);
+      expect(acts()).not.toContain('Tải lại file đã xuất');
+      expect(getState().toast).toBeNull();
+    });
+
+    it('lưu xong: doExport ghi exported, nhật ký, toast; reExport ghi nhật ký', async () => {
+      const save = setup({ saved: true, path: 'C:\out.xlsx' });
+      const blob = await doExport(FN);
+      expect(blob?.size).toBe(4);
+      expect(save).toHaveBeenCalledWith(FN, B64);
+      expect(getState().versions[0].exported).toBe(FN);
+      expect(getState().toast).toContain(FN);
+      expect(acts()).toContain('Xuất báo cáo');
+      await reExport('w4|1');
+      expect(acts()).toContain('Tải lại file đã xuất');
+    });
+
+    it('save_excel trả error: doExport báo lỗi bằng toast, không ghi nhận đã xuất', async () => {
+      setup({ saved: false, error: 'Disk full' });
+      expect(await doExport(FN)).toBeNull();
+      expect(getState().toast).toBe('Có lỗi không mong đợi, thử lại sau.') // cùng lối báo lỗi với xuất thất bại khác;
+      expect(getState().versions[0].exported).toBeNull();
+      expect(acts()).not.toContain('Xuất báo cáo');
+    });
+  });
+
   describe('vlEdit / vlExitEdit không làm mất nháp tuần hiện tại', () => {
     const setup = () => {
       vi.useFakeTimers();

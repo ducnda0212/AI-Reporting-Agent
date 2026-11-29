@@ -546,8 +546,9 @@ const followHtml = (qs: string[]): string => qs.length
 /** Đổi câu trả lời của Agent thành HTML: câu dẫn ngắn, rồi danh sách dự án/thống kê/nguồn dựng từ số liệu (mã dự án là nút bấm tới dòng đó),
  *  cuối cùng là dòng nguồn nói rõ ai viết câu trả lời. Không có `facts` (backend cũ) thì chỉ hiện câu trả lời.
  *  `slot`: gắn thêm thẻ ẩn mang các khối insight (facts.hinh) cho panel bên phải của màn Trợ lý; khung chat hẹp bỏ qua thẻ này. */
-export function agentHtml(res: AgentAnswer, rows: Pick<Row, 'i' | 'ma'>[], slot = false): string {
+export function agentHtml(res: AgentAnswer, rows: (Pick<Row, 'i' | 'ma'> & { key?: string })[], slot = false): string {
   const byCode = new Map(rows.map((r) => [r.ma.toUpperCase(), r.i]));
+  for (const r of rows) if (r.key && !byCode.has(r.key.toUpperCase())) byCode.set(r.key.toUpperCase(), r.i);   // Issue key; mã DA ưu tiên khi trùng
   const ai = !!res.by && res.by !== 'rule' && res.by !== 'mock';
   const lead = ai ? res.answer : (res.lead ?? res.answer);
   const lines = textBlock((lead || '').trim(), byCode);
