@@ -11,7 +11,7 @@ const FRIENDLY: Record<string, string> = {
   E_FILE_UNSUPPORTED_FORMAT: 'Định dạng file chưa được hỗ trợ. Hãy dùng file .csv, .tsv, .txt, .xlsx hoặc .xlsm (file .xls cũ: mở bằng Excel rồi lưu thành .xlsx).',
   E_FILE_TOO_LARGE: 'File quá lớn (tối đa 50 MB). Hãy xuất ít cột hoặc ít dòng hơn từ Jira.',
   E_CYCLE_INVALID: 'Kỳ báo cáo không hợp lệ. Hãy tải lại trang rồi thử lại.',
-  E_NETWORK: 'Không kết nối được máy chủ. Kiểm tra server đang chạy rồi thử lại.',
+  E_NETWORK: 'Chưa kết nối được máy chủ. Kiểm tra server (FastAPI) đã chạy rồi tải lại trang.',
   E_SESSION_NOT_FOUND: 'Không tìm thấy lần nhập này, có thể đã bị xoá. Hãy nhập lại file.',
   E_SESSION_STALE: 'Lần nhập này được lưu theo định dạng cũ nên không mở lại được. Hãy nhập lại file.',
   E_FILE_NOT_FOUND: 'File gốc của lần nhập này không còn trên máy chủ. Hãy nhập lại file.',
@@ -45,6 +45,10 @@ async function rawRequest(path: string, init?: RequestInit): Promise<Response> {
     throw new ApiError('E_NETWORK', '', 0);
   }
   if (!res.ok) {
+    let text: string | null = null;
+    try { text = await res.clone().text(); } catch { /* phản hồi không đọc lại được: coi như có nội dung */ }
+    // Proxy của Vite trả 5xx thân rỗng khi không gọi được server FastAPI (server chưa chạy): báo mất kết nối, không phải lỗi xử lý.
+    if (text === '' && res.status >= 500) throw new ApiError('E_NETWORK', '', 0);
     const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
     const d = body?.detail as { code?: string; message?: string } | string | undefined;
     if (d && typeof d === 'object' && d.code) throw new ApiError(d.code, d.message || d.code, res.status);

@@ -210,7 +210,7 @@ export function wkOpen(k: WeekKey): void {
     const vv = d.versions.find((v) => v.wk === k);
     if (!vv) return toast(d, wkName(k, true) + ' chưa có bản chốt nào');
     d.view = 'ver'; d.verSel = vKey(vv); d.vlOpen = vKey(vv);
-    toast(d, 'Tuần đã chốt chỉ xem, không sửa — đang mở bản v' + vv.v);
+    toast(d, 'Đang mở bản v' + vv.v + ' của ' + wkName(k, true) + ' · bấm “Mở trên bảng” để xem trên bảng hoặc sửa tiếp');
   });
 }
 /** "Lịch sử phiên bản" trong menu tuần. */

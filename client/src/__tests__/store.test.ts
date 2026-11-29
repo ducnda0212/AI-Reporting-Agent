@@ -71,6 +71,21 @@ describe('Store · luồng 3 bước, nạp dữ liệu từ máy chủ', () => 
     for (let k = 0; k < 60; k++) F.setView(k % 2 ? 'grid' : 'log');
     expect(getState().nav.st.length).toBe(50);
   });
+
+  it('navGo bỏ qua màn không mở được: chưa nạp dữ liệu thì không có màn nào để quay lại', () => {
+    resetStore();
+    mutate((d) => { d.view = 'ai'; });
+    mutate((d) => { d.view = 'import'; });   // khôi phục phiên thất bại, về màn Nhập file
+    const before = getState().nav.ix;
+    F.navGo(-1);
+    expect([getState().view, getState().nav.ix]).toEqual(['import', before]);   // không lùi lịch sử khi không có gì đổi
+    loadFixture(GOLD_FILE);
+    F.setView('grid');
+    F.setView('grid');
+    F.setView('log');
+    F.navGo(-1);
+    expect(getState().view).toBe('grid');
+  });
 });
 
 describe('Store · Agent xem trước, hoàn tác 100 bước', () => {

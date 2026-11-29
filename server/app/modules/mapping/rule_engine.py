@@ -11,7 +11,8 @@ from server.app.modules.mapping.normalizer import (
 )
 from server.app.modules.mapping.resolved import resolve_mapping
 from server.app.modules.mapping.wiki_parser import (
-    parse_milestones, parse_progress_report, parse_risk_notes, progress_entries, sanitize_jira_markup,
+    free_milestones, free_progress, parse_milestones, parse_progress_report, parse_risk_notes, progress_entries,
+    sanitize_jira_markup,
 )
 from server.app.schemas.row import JiraPeople, ReportRow, WeekReportEntry
 
@@ -158,8 +159,11 @@ def map_jira_issue_to_row(
     ma = issue_code(issue, mp) or ""
     viec = extract_project_code_and_name(issue.get("Summary", ""))[1]
     _, milestone = parse_milestones(issue.get("Description"))
+    year = (due_year := parse_jira_date(_get(issue, "Due date"))) and due_year.year or (ref_date.year if ref_date else date.today().year)
+    comments_raw = _comments(issue)
     if not re.search(r"MILESTONES?", issue.get("Description") or "", re.I):
-        milestone = ""
+        # Không có "MILESTONES:": thử đoạn "Lịch trình/Thời gian triển khai" hoặc comment nêu mốc (chỉ khi có ngày cụ thể)
+        milestone = free_milestones(issue.get("Description"), comments_raw, year)
 
     raw_phase = _get(issue, *src("buocso", PHASE_COLUMNS))
     step = phase_number(raw_phase, mp.bucket)
@@ -177,6 +181,14 @@ def map_jira_issue_to_row(
         blocks[f"w{w}vd" if w != 3 else "vd"] = "\n".join(x for x in (p.get("blockers", ""), risks.get(w, "")) if x)
 
     entries = progress_entries(issue.get("Custom field (Progress Report)"), week_boundaries)
+    # Tiến độ tuần viết ngoài bảng (văn xuôi, hoặc "Cập nhật tiến độ tuần N" trong comment): chỉ điền tuần bảng chưa có
+    for w, e in free_progress(issue.get("Custom field (Progress Report)"), comments_raw, week_boundaries, set(weekly), year,
+                                 parse_jira_date(issue.get("Updated"))).items():
+        tag = f"[{e['date']}] " if e["date"] else ""
+        weekly[w] = {"completed": tag + e["done"], "plan": (tag + e["plan"]) if e["plan"] else "", "blockers": ""}
+        blocks[f"w{w}ht" if w != 3 else "ht"] = weekly[w]["completed"]
+        blocks[f"w{w}kh" if w != 3 else "kh"] = weekly[w]["plan"]
+        entries.append({"date": e["date"], "week": w, "done": e["done"], "plan": e["plan"], "blockers": ""})
     pr = [WeekReportEntry(date=e["date"], done=e["done"], plan=e["plan"]) for e in sorted(entries, key=lambda e: e["date"])]
     prw = {f"w{e['week']}": WeekReportEntry(date=e["date"], done=e["done"], plan=e["plan"])
            for e in sorted(entries, key=lambda e: e["date"]) if e["week"] in (1, 2, 3, 4)}

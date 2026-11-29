@@ -1,0 +1,16 @@
+/* Thanh trên (v2): giữ màu gốc. Nhãn bước hiện tới 961px; bước khoá mờ nhưng bấm được để được báo lý do;
+   đường nối giữa hai bước tô dần khi bước trước xong; dấu ✓ bật lên khi một bước vừa xong. */
+@media (min-width:961px){.tsteps .stp .lb{display:inline}}
+.tsteps .ln{position:relative;width:28px;height:2px;border-radius:2px;background:var(--line);overflow:hidden;flex:none}
+.tsteps .ln i{position:absolute;inset:0;width:0;background:var(--ok);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.tsteps .ln.done{background:var(--line)}
+.tsteps .ln.done i{width:100%}
+.tsteps .stp.done i{animation:tb-pop .32s cubic-bezier(.2,.7,.3,1.4)}
+.tsteps .stp.lock{opacity:.55;cursor:help}
+.tsteps .stp.lock:hover{background:none;opacity:.8}
+.tnav button{transition:background-color .14s ease,color .14s ease,transform .08s ease}
+.tnav button:active:not(:disabled){transform:scale(.94)}
+.tnav{animation:tb-in .18s ease}
+@keyframes tb-pop{0%{transform:scale(.55)}100%{transform:scale(1)}}
+@keyframes tb-in{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tsteps .ln i{transition:none}.tsteps .stp.done i,.tnav{animation:none}}

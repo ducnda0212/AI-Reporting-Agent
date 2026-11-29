@@ -1,6 +1,6 @@
 /* Bước 1 · Nhập file: dữ liệu thật từ máy chủ (upload, lịch sử, mở lại phiên) + cấu hình mapping (mpBar) và đổi nguồn cột (mapQuick).
    Ba trạng thái: trước khi nạp, đang đọc, đã nạp. */
-import { type ChangeEvent, type DragEvent } from 'react';
+import { type ChangeEvent, type DragEvent, useRef } from 'react';
 import { FIELDS } from '@/data/constants';
 import { displayText, fieldById } from '@/lib/cell';
 import { importFound, importResults } from '@/lib/importSteps';
@@ -14,6 +14,7 @@ import { verOpen, wkName } from '@/store/actions/versions';
 import type { AppState, Field, FieldId, PreviewFile, PreviewSheet, Row } from '@/types';
 import { FileIcon, IcExpand, IcStroke, IcUpload } from '@/components/common/Icons';
 import { FilePreviewModal } from './FilePreviewModal';
+import { Shimmer, SlidingNumber, useHighlight } from '@/components/common/Fx';
 
 const SYSTEM_MAPPING_ID = 'map_default_pmo_49col';
 const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xlsm,.xls';
@@ -48,27 +49,77 @@ const dz = {
 function Drop({ s }: { s: AppState }): JSX.Element {
   const f = s.pv;
   if (f && !f.done) {
-    const bad = !!f.err, busy = f.loading;
+    const bad = !!f.err;
     return (
-      <div className="drop imdrop pvstaged" id="dropzone" {...dz}>
-        <div className="pvfile"><FileIcon kind={fileKind(f)} /><div><b>{f.name}</b><small>{pvBytes(f.size)}</small></div></div>
-        {bad && <p className="pvsub pverr">{f.err}</p>}
-        {s.importErr && <p className="pvsub pverr" role="alert">{s.importErr}</p>}
-        <div className="imbtns">
-          <button className="btn pri imbig" onClick={pvGo} disabled={bad || busy || s.busy}>{busy ? 'Đang mở…' : s.busy ? 'Đang đọc…' : 'Đọc file này'}</button>
-          <label className="btn imbig2" htmlFor="csv">Chọn file khác</label><FileInput />
+      <div className="iv-drop iv-staged" id="dropzone" {...dz}>
+        <div className="iv-file">
+          <FileIcon kind={fileKind(f)} />
+          <div className="iv-fn"><b title={f.name}>{f.name}</b><small>{pvBytes(f.size)}</small></div>
+          <label className="iv-change" htmlFor="csv">Chọn file khác</label><FileInput />
         </div>
+        <PvCard s={s} embedded />
+        {bad && <p className="iv-err" role="alert">{f.err}</p>}
+        {s.importErr && <p className="iv-err" role="alert">{s.importErr}</p>}
       </div>
     );
   }
   return (
-    <div className="drop imdrop" id="dropzone" {...dz}>
-      <div className="imup2"><IcUpload /></div>
-      <div className="imdt">Kéo file CSV hoặc Excel export từ Jira vào đây</div>
-      <div className="imbtns">
-        <label className="btn pri imbig" htmlFor="csv">Chọn file CSV / Excel</label><FileInput />
-      </div>
+    <div className="iv-drop" id="dropzone" {...dz}>
+      <span className="iv-dropic" aria-hidden="true"><IcUpload /></span>
+      <p className="iv-droptx"><b className="iv-idle">Kéo file export từ Jira vào đây</b><b className="iv-overt">Thả để xem trước file</b><span>hoặc</span></p>
+      <label className="btn pri iv-pick" htmlFor="csv">Chọn file CSV / Excel</label><FileInput />
+      <small className="iv-fmt">.csv, .tsv, .xlsx, .xlsm · tối đa 50 MB</small>
     </div>
+  );
+}
+
+/** Thanh nổi ở đáy màn khi đã chọn file: nút chính luôn trong tầm mắt, không bị khung xem trước đẩy xuống. */
+function FloatBar({ s }: { s: AppState }): JSX.Element | null {
+  const f = s.pv;
+  if (!f || f.done) return null;
+  const bad = !!f.err, busy = f.loading, sh = f.sheets?.length ? f.sheets[Math.min(s.pvSheet, f.sheets.length - 1)] : null;
+  return (
+    <div className="iv-float" role="region" aria-label="File đã chọn">
+      <FileIcon kind={fileKind(f)} />
+      <div className="iv-fn"><b title={f.name}>{f.name}</b><small>{sh ? pvNum(sh.nData) + ' dòng · ' + pvNum(sh.nCols) + ' cột' : pvBytes(f.size)}</small></div>
+      <button className="btn pri iv-go" onClick={pvGo} disabled={bad || busy || s.busy}>{busy ? 'Đang mở…' : s.busy ? 'Đang đọc…' : 'Đọc file này'}</button>
+    </div>
+  );
+}
+
+/** "Lần nhập gần nhất": lịch sử thật từ máy chủ; mở lại một phiên không cần tải file lên lần nữa. */
+function Recent({ s }: { s: AppState }): JSX.Element {
+  const L = s.impHist[0], mine = s.versions.filter((v) => v.snap && v.mine).slice(0, 3);
+  const kind = (name: string): 'csv' | 'xls' => (/\.xls[xm]?$/i.test(name) ? 'xls' : 'csv');
+  return (
+    <>
+      <section className="iv-card" aria-labelledby="iv-recent-h">
+        <h2 id="iv-recent-h" className="iv-h2">Lần nhập gần nhất</h2>
+        {L ? (
+          <>
+            <div className="iv-last">
+              <FileIcon kind={kind(L.name)} />
+              <div className="iv-fn"><b title={L.name}>{L.name}</b><small>{[L.wk, L.at, L.prj ? L.prj + ' dự án' : ''].filter(Boolean).join(' · ')}</small></div>
+            </div>
+            <button className="btn iv-reopen" disabled={s.busy} onClick={() => void reopenSession(L.session_id)}>Nhập lại file này</button>
+          </>
+        ) : <p className="iv-empty">Chưa có lần nhập nào. File bạn nhập sẽ hiện ở đây để tuần sau mở lại nhanh.</p>}
+        {s.impHist.length > 1 && <button className="iv-more" onClick={histToggle} aria-expanded={s.histOpen}>{(s.histOpen ? 'Ẩn' : 'Xem') + ' ' + (s.impHist.length - 1) + ' file cũ hơn'}</button>}
+        {s.histOpen && (
+          <ul className="iv-old">{s.impHist.slice(1).map((x) => (
+            <li key={x.session_id}><button disabled={s.busy} onClick={() => void reopenSession(x.session_id)}><span title={x.name}>{x.name}</span><small>{x.at.split(' ')[0]}</small></button></li>
+          ))}</ul>
+        )}
+      </section>
+      {mine.length > 0 && (
+        <section className="iv-card" aria-labelledby="iv-saved-h">
+          <h2 id="iv-saved-h" className="iv-h2">Bản đã chốt trên hệ thống</h2>
+          <ul className="iv-old">{mine.map((v) => (
+            <li key={v.wk + v.v}><button onClick={() => verOpen(v.wk + '|' + v.v)}><span><b>{'v' + v.v}</b>{' ' + wkName(v.wk, true)}</span><small>{'chốt ' + v.at + ' · ' + v.by}</small></button></li>
+          ))}</ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -87,16 +138,17 @@ function PvMini({ sh }: { sh: PreviewSheet }): JSX.Element {
   );
 }
 
-/** Khung xem trước file đang chọn (pvCard 'pre'); chưa chọn file thì không hiện gì. */
-function PvCard({ s }: { s: AppState }): JSX.Element | null {
+/** Khung xem trước file đang chọn (pvCard 'pre'); chưa chọn file thì không hiện gì.
+ *  embedded: nằm trong thẻ file ở ô kéo thả, tên file đã hiện phía trên nên bỏ phần đầu. */
+function PvCard({ s, embedded = false }: { s: AppState; embedded?: boolean }): JSX.Element | null {
   const f = s.pv;
   if (!f) return null;
-  const head = (fs: boolean): JSX.Element => (
+  const head = (fs: boolean): JSX.Element | null => embedded ? null : (
     <div className="pvhd"><FileIcon kind={f.kind === 'csv' ? 'csv' : 'xls'} /><div className="pvfn"><b title={f.name}>{f.name}</b><small>{pvBytes(f.size)}</small></div>
       {fs && <button className="pvfsb" onClick={() => pvSetFs(true)} aria-label="Xem toàn màn hình" title="Xem toàn màn hình"><IcExpand /></button>}</div>
   );
   if (f.loading) return <section className="pvc" aria-label="Xem trước file">{head(false)}<div className="pvempty"><span className="spin" aria-hidden="true" /><p role="status">Đang đọc file để xem trước…</p></div></section>;
-  if (f.err || !f.sheets) return <section className="pvc" aria-label="Xem trước file">{head(false)}<div className="pvempty err"><p role="alert">{f.err}</p></div></section>;
+  if (f.err || !f.sheets) return embedded ? null : <section className="pvc" aria-label="Xem trước file">{head(false)}<div className="pvempty err"><p role="alert">{f.err}</p></div></section>;
   const k = Math.min(s.pvSheet, f.sheets.length - 1), sh = f.sheets[k];
   return (
     <section className="pvc" aria-label="Xem trước file">
@@ -118,42 +170,22 @@ function PvCard({ s }: { s: AppState }): JSX.Element | null {
   );
 }
 
-/** "Lần nhập gần nhất": lịch sử thật từ máy chủ; mở lại một phiên không cần tải file lên lần nữa. */
-function Recent({ s }: { s: AppState }): JSX.Element {
-  const L = s.impHist[0], mine = s.versions.filter((v) => v.snap && v.mine).slice(0, 3);
-  return (
-    <>
-      <h2 className="ah2">Lần nhập gần nhất</h2>
-      {L ? (
-        <>
-          <div className="alast"><FileIcon kind="csv" /><div><b title={L.name}>{L.name}</b></div></div>
-          <button className="alink" disabled={s.busy} onClick={() => void reopenSession(L.session_id)}>Nhập lại file này</button>
-        </>
-      ) : <p className="asub">Chưa có lần nhập nào.</p>}
-      {s.impHist.length > 1 && <button className="alink mut" onClick={histToggle} aria-expanded={s.histOpen}>{(s.histOpen ? 'Ẩn' : 'Xem') + ' ' + (s.impHist.length - 1) + ' file cũ hơn'}</button>}
-      {s.histOpen && s.impHist.slice(1).map((x) => <button key={x.session_id} className="anx" disabled={s.busy} onClick={() => void reopenSession(x.session_id)}><span title={x.name}>{x.name}</span><span className="an">{x.at.split(' ')[0]}</span></button>)}
-      {mine.length > 0 && (
-        <div className="imsaved"><span className="imsl">Bản đã lưu trên hệ thống</span>
-          {mine.map((v) => (
-            <button key={v.wk + v.v} className="imsv" onClick={() => verOpen(v.wk + '|' + v.v)}><b>{'v' + v.v}</b><span>{wkName(v.wk, true) + ' · chốt ' + v.at + ' · ' + v.by}</span><em>Mở →</em></button>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
 function PreLoad({ s }: { s: AppState }): JSX.Element {
   return (
-    <div className="gridwrap gut aimp"><div className="awrap"><div className="acols">
-      <div className="aleft">
-        <h1 className="ah1">{s.replaceFile ? 'Thay file Jira' : 'Nhập file Jira'}</h1>
-        <Drop s={s} />
-        {s.replaceFile && <button className="alink back" onClick={() => setReplaceFile(false)}>{'Giữ file đang dùng: ' + s.fileName}</button>}
-        <PvCard s={s} />
+    <div className="gridwrap gut iv"><div className="iv-wrap">
+      <header className="iv-head">
+        <h1 className="iv-h1">{s.replaceFile ? 'Thay file Jira' : 'Nhập file Jira'}</h1>
+      </header>
+      <div className="iv-cols">
+        <div className="iv-main">
+          <Drop s={s} />
+          {s.replaceFile && <button className="iv-more" onClick={() => setReplaceFile(false)}>{'Giữ file đang dùng: ' + s.fileName}</button>}
+          {s.pv?.done && <PvCard s={s} />}
+        </div>
+        <aside className="iv-side"><Recent s={s} /></aside>
       </div>
-      <aside className="aright"><Recent s={s} /></aside>
-    </div></div></div>
+      <FloatBar s={s} />
+    </div></div>
   );
 }
 
@@ -163,11 +195,11 @@ function Loading({ s }: { s: AppState }): JSX.Element {
   const pct = Math.min(100, Math.round(((st + 0.5) / IMPORT_STEPS.length) * 100));
   const res = found ? importResults(found) : null;
   return (
-    <div className="gridwrap gut aimp"><div className="awrap"><div className="acols">
-      <div className="aleft">
+    <div className="gridwrap gut ldv"><div className="ld-wrap"><div className="ld-cols">
+      <section className="ld-card ld-main">
         <div className="lfile"><FileIcon kind={/\.xls[xm]?$/i.test(name) ? 'xls' : 'csv'} /><div><b>{name}</b><small>{'Nhập lúc ' + p2(t.getHours()) + ':' + p2(t.getMinutes())}</small></div></div>
-        <h1 className="ah1">Đang đọc file Jira</h1>
-        <p className="asub">Chỉ mất vài giây. Xong sẽ tự chuyển sang phần tóm tắt.</p>
+        <h1 className="ld-h1">Đang đọc file Jira</h1>
+        <p className="ld-sub">Chỉ mất vài giây. Xong sẽ tự chuyển sang phần tóm tắt.</p>
         <div className="lbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Tiến độ đọc file"><i style={{ width: pct + '%' }} /></div>
         <ol className="lsteps" aria-live="polite">
           {IMPORT_STEPS.map((x, k) => (
@@ -175,18 +207,20 @@ function Loading({ s }: { s: AppState }): JSX.Element {
               <span className="ldot">{k < st
                 ? <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                 : k === st ? <span className="spin sm" aria-hidden="true" /> : k + 1}</span>
-              <div className="ltx"><b>{x}</b><small>{k < st ? (res ? res[k] : '') : k === st ? 'Đang xử lý…' : 'Chờ'}</small></div>
+              <div className="ltx"><b>{x}</b><small>{k < st ? (res ? res[k] : '') : k === st ? <Shimmer>Đang xử lý…</Shimmer> : 'Chờ'}</small></div>
             </li>
           ))}
         </ol>
-        {found && <button className="btn pri" onClick={skipImportWait}>Xem tóm tắt ngay</button>}
-        <button className="btn" onClick={impCancel}>Huỷ, chọn file khác</button>
-      </div>
-      <aside className="aright">
-        <h2 className="ah2">Đã tìm thấy</h2>
+        <div className="ld-act">
+          {found && <button className="btn pri" onClick={skipImportWait}>Xem tóm tắt ngay</button>}
+          <button className="btn" onClick={impCancel}>Huỷ, chọn file khác</button>
+        </div>
+      </section>
+      <aside className="ld-card ld-side">
+        <h2 className="ld-h2">Đã tìm thấy</h2>
         <ul className="lfound">{(found ? importFound(found) : []).map((r) => {
           const ok = st > r.step;
-          return <li key={r.label} className={'lf' + (ok ? ' in' : '')}><span>{r.label}</span>{ok ? <b className={r.cls}>{r.value}</b> : <i className="skel" aria-hidden="true" />}</li>;
+          return <li key={r.label} className={'lf' + (ok ? ' in' : '')}><span>{r.label}</span>{ok ? <b className={r.cls}><SlidingNumber value={r.value} from0 /></b> : <i className="skel" aria-hidden="true" />}</li>;
         })}{!found && ['Issue trong file', 'Cột Jira', 'Nhóm cột trùng đã gộp', 'Dự án ghép vào mẫu', 'Issue chưa có Mã DA', 'Mã mới so với tuần trước'].map((l) => <li key={l} className="lf"><span>{l}</span><i className="skel" aria-hidden="true" /></li>)}</ul>
         <p className="lnote">Phần tóm tắt và các việc cần xử lý sẽ hiện ngay sau khi đọc xong.</p>
       </aside>
@@ -197,13 +231,21 @@ function Loading({ s }: { s: AppState }): JSX.Element {
 /* ---------- đã nạp: tóm tắt file + bảng 49 cột (nguồn Jira đổi được ở các cột mappable) ---------- */
 const IS_SEM: Record<string, string> = { 'Đúng tiến độ': 'sg', 'Đã hoàn thành': 'sd', 'Đang thực hiện': 'sb', 'Chậm tiến độ': 'slt', 'Có rủi ro': 'slt', 'Tạm dừng': 'sa', 'Chưa thực hiện': 'sn', 'Hủy': 'sx', 'Huỷ': 'sx', '(trống)': 'sx' };
 const isc = (label: string, k: number): string => IS_SEM[label.normalize('NFC')] || 'c' + (k % 5);
+/** Hàng vừa đổi cột nguồn nháy sáng một nhịp để thấy chỗ vừa đổi. */
+function flashRow(el: HTMLElement): void {
+  const row = el.closest('.isr');
+  if (!row) return;
+  row.classList.remove('flash');
+  void (row as HTMLElement).offsetWidth;
+  row.classList.add('flash');
+}
 /** mapQuick: chọn cột Jira làm nguồn cho một cột báo cáo; chọn xong máy chủ tính lại ngay từ file gốc. */
 function SrcPick({ f, s }: { f: Field; s: AppState }): JSX.Element {
   const value = s.mpSrc[f.id] ?? srcBase(s, f.id), note = FIELD_NOTE[f.id];
   return (
     <>
       <span className="isk jira">Jira</span>
-      <select className="sel issel" value={value} disabled={s.busy} aria-label={'Chọn trường Jira cho cột ' + f.name} title={note} onChange={(e) => void mpQuickChange(f.id, e.target.value)}>
+      <select className="sel issel" value={value} disabled={s.busy} aria-label={'Chọn trường Jira cho cột ' + f.name} title={note} onChange={(e) => { flashRow(e.currentTarget); void mpQuickChange(f.id, e.target.value); }}>
         <option value="">Không lấy từ Jira</option>
         {s.fileCols.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
@@ -265,16 +307,18 @@ function ImpStats({ s }: { s: AppState }): JSX.Element {
   const pic = rows.filter((r) => displayText(r, fieldById('pic')!, s)).length;
   const pills: [AppState['impF'], string, number][] = [['all', 'Tất cả', FIELDS.length], ['full', 'Đủ dữ liệu', full], ['low', 'Thiếu dữ liệu', low]];
   const list = info.filter((x) => F === 'all' || (F === 'full' ? x.k === n : x.k < n));
+  const pillsRef = useRef<HTMLDivElement>(null);
+  useHighlight(pillsRef, '.ispill.on', [F]);
   return (
     <div className="isum">
       <div className="iscard is3">
-        <div className="is3n"><span className="is3l">Issue</span><b>{st?.total_rows ?? 0}</b><small>{'Dùng ' + (st?.used_cols ?? 0) + ' trong ' + (st?.total_cols ?? 0) + ' cột của file' + (s.orphans.length ? ' · ' + s.orphans.length + ' issue chưa ghép' : '')}</small></div>
-        <div className="is3n"><span className="is3l">Dự án</span><b>{n}</b><small>{new Set(rows.map((r) => r.g)).size + ' nhóm · ' + pic + ' có PIC'}</small></div>
+        <div className="is3n"><span className="is3l">Issue</span><b><SlidingNumber value={st?.total_rows ?? 0} from0 /></b><small>{'Dùng ' + (st?.used_cols ?? 0) + ' trong ' + (st?.total_cols ?? 0) + ' cột của file' + (s.orphans.length ? ' · ' + s.orphans.length + ' issue chưa ghép' : '')}</small></div>
+        <div className="is3n"><span className="is3l">Dự án</span><b><SlidingNumber value={n} from0 /></b><small>{new Set(rows.map((r) => r.g)).size + ' nhóm · ' + pic + ' có PIC'}</small></div>
         <Dist title="Trạng thái" fid="tt" rows={rows} s={s} /><Dist title="Tiến độ" fid="td" rows={rows} s={s} />
       </div>
       <div className="iscard">
         <div className="ish"><div><b>Các cột trong mẫu báo cáo</b><span>{FIELDS.length + ' cột · lấy từ đâu, kèm giá trị mẫu'}</span></div>
-          <div className="ispills">{pills.map(([k, l, c]) => <button key={k} className={'ispill' + (F === k ? ' on' : '')} onClick={() => setImpF(k)}>{l}<em>{c}</em></button>)}</div>
+          <div className="ispills fxhl" ref={pillsRef}>{pills.map(([k, l, c]) => <button key={k} className={'ispill' + (F === k ? ' on' : '')} onClick={() => setImpF(k)}>{l}<em>{c}</em></button>)}</div>
         </div>
         <MpBar s={s} />
         <div className="isr ishd"><span>Nguồn</span><span /><span>Cột trong báo cáo</span><span>Giá trị mẫu</span><span>Có giá trị</span></div>
@@ -298,7 +342,7 @@ function ImpStats({ s }: { s: AppState }): JSX.Element {
 function PostLoad({ s }: { s: AppState }): JSX.Element {
   const xl = /\.xls[xm]?$/i.test(s.fileName);
   return (
-    <div className="gridwrap gut aimp"><div className="awrap">
+    <div className="gridwrap gut aimp plv"><div className="awrap">
       <div className="ahead">
         <span className={'aico' + (xl ? ' xl' : '')} aria-hidden="true">{xl ? 'XLSX' : 'CSV'}</span>
         <div className="ahm"><h1 className="ah1">{s.fileName}</h1></div>

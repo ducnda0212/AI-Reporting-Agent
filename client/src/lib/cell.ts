@@ -61,8 +61,9 @@ export function grpName(g: FieldGroup, s?: WeeksCtx): string {
   return /^w[1-4]$/.test(g) ? (s?.weeks?.find((w) => w.k === g)?.name ?? GRP[g]).split(' · ')[0] : GRP[g];
 }
 
-export const locked = (f: Field, s?: WeeksCtx): boolean =>
-  !!f.key || ['cfg', 'future', 'none', 'past'].includes(effectiveKind(f, s)) || ((f.grp === 'w1' || f.grp === 'w2') && !weekState(f.grp, s));
+/** Ô không sửa trên bảng: cột khoá ghép dòng (Mã DA), cột lấy từ Dữ liệu hệ thống, cột X không dùng.
+ *  Khối tuần đã chốt hoặc chưa tới KHÔNG còn bị khoá: người dùng xem và sửa được như tuần đang làm. */
+export const locked = (f: Field, s?: WeeksCtx): boolean => !!f.key || ['cfg', 'none'].includes(effectiveKind(f, s));
 
 export function optsFor(f: Field): readonly string[] | null {
   if (f.opts) return f.opts;
@@ -141,7 +142,8 @@ export function sourceValue(r: Row, f: Field, ctx: CellCtx): string | null {
 /** Chữ hiển thị/tìm kiếm trong ô; nháp AI chưa duyệt vẫn đọc được. */
 export function displayText(r: Row, f: Field, ctx: CellCtx): string {
   const k = effectiveKind(f, ctx);
-  if (k === 'future' || k === 'none') return '';
+  if (k === 'none') return '';
+  if (k === 'future') return r.ovr?.[f.id] || '';   // tuần chưa tới: chỉ hiện chữ người dùng đã tự nhập
   let v = cellValue(r, f, ctx);
   if (v === null && f.kind === 'ai' && r.ai[f.id as 'rui']) v = r.ai[f.id as 'rui']!.text;
   return v === null ? '' : String(v);

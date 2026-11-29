@@ -353,6 +353,10 @@ export interface AppState {
   onlyFix: boolean;
   collapsed: Record<string, boolean>;
   rowSel: Record<string, boolean>;
+  /** Ô đang chọn lúc tick dòng (`''` = chưa chọn ô): còn khớp ô đang chọn thì định dạng áp cho cả các dòng đang tick; chọn ô khác thì về ô đó. */
+  rowSelAnchor: string;
+  /** Dự án vừa được "đi tới" từ mã trong câu trả lời: bảng / thẻ cuộn tới giữa màn hình và nháy nổi bật rồi tắt. */
+  goHit: { i: number; n: number } | null;
   hidden: Partial<Record<FieldId, boolean>>;
   pinViec: boolean;
   menu: string | null;

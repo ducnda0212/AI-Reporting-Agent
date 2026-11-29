@@ -504,7 +504,7 @@ def search(question: str, rows: list[dict], mask=lambda s: s, timing: dict | Non
             picked.append(i)
             have.add(passages[i]['code'])
     if timing is not None:
-        timing['ragTrace'] = [{'code': passages[i]['code'], 'truong': passages[i]['label'], 'diem': round(final[i], 4), 'hang': where.get(i, {}), **({'cos': round(sims[i], 3)} if i in sims else {}), **({'rr': round(rr[i], 3)} if i in rr else {})} for i in picked]
+        timing['ragTrace'] = [{'code': passages[i]['code'], 'truong': passages[i]['label'], 'diem': round(final.get(i, 0.0), 4), 'hang': where.get(i, {'thuat_ngu_hiem': 1}), **({'cos': round(sims[i], 3)} if i in sims else {}), **({'rr': round(rr[i], 3)} if i in rr else {})} for i in picked]
         if sims:
             timing['ragTop'] = {'cos_cao_nhat': round(max(sims.values()), 3), 'chắc_từ_khoá': conf}
     return {'passages': [passages[i] for i in picked], 'how': how, 'confident': conf}

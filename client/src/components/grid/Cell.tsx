@@ -82,7 +82,7 @@ function CellImpl(p: CellProps): JSX.Element {
   }
 
   let cls = 'cell', txt: string;
-  if (ek === 'future') { cls += ' fut'; txt = '—'; }
+  if (ek === 'future' && v === null) { cls += ' fut'; txt = '—'; }
   else if (ek === 'none') { cls += ' opt'; txt = ''; }
   else if (v === null && ek === 'ai') { cls += ' aitodo'; txt = 'Chờ AI soạn'; }
   else if (v === null && f.required) { cls += ' err'; txt = 'trống — bắt buộc'; }
@@ -106,8 +106,8 @@ function CellImpl(p: CellProps): JSX.Element {
   } else if (v === null && txt === 'trống — bắt buộc') {
     const pick = !!optsFor(f) && !locked(f);
     inner = (
-      <span className={'reqph' + (pick ? ' pick' : '')} title={'Bắt buộc · ' + (pick ? 'bấm để chọn' : 'nhấp đúp để nhập')}>
-        <i className="reqd" aria-hidden="true" />{(pick ? 'Chọn ' : locked(f) ? 'Thiếu ' : 'Nhập ') + phName(f)}{pick && <i className="reqv" aria-hidden="true">▾</i>}
+      <span className={'reqph' + (pick ? ' pick' : '') + (locked(f) ? ' lk' : '')} title={'Bắt buộc · ' + (pick ? 'bấm để chọn' : locked(f) ? 'chưa có dữ liệu' : 'bấm để nhập')}>
+        {(pick ? 'Chọn ' : locked(f) ? 'Thiếu ' : 'Nhập ') + phName(f)}{pick ? <i className="reqv" aria-hidden="true">▾</i> : !locked(f) && <i className="reqv" aria-hidden="true">✎</i>}
       </span>
     );
   } else {

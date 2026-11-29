@@ -30,6 +30,18 @@ export function gridOrder(s: AppState): number[] {
 const navFields = (s: AppState): FieldId[] => visibleFields(s.hidden).map((f) => f.id);
 const keysOf = (s: AppState): string[] => selKeys(s.sel, s.range, gridOrder(s), navFields(s));
 
+/** Các dòng đang tick còn là vùng chọn hiện hành? Hết khi chọn ô khác (bấm, mũi tên…) kể từ lúc tick. */
+export function rowsPicked(s: AppState): boolean {
+  return Object.keys(s.rowSel).length > 0 && s.rowSelAnchor === (s.sel ? ck(s.sel.i, s.sel.f) : '');
+}
+/** Ô được định dạng: mọi cột đang hiện của các dòng đang tick (tất cả / theo nhóm / từng dự án), không thì ô hay vùng đang chọn. */
+export function fmtKeys(s: AppState): string[] {
+  if (!rowsPicked(s)) return keysOf(s);
+  const vf = navFields(s), out: string[] = [];
+  rowsOf(s).forEach((r) => { if (s.rowSel[r.i]) vf.forEach((f) => out.push(ck(r.i, f))); });
+  return out;
+}
+
 /* ---------- sửa ô: một đường ghi duy nhất (sửa tay, nhập tay, AI) ---------- */
 /** Ghi giá trị vào ô trong recipe; `''` = về theo nguồn (cột Jira/rổ gom) hoặc xoá (cột nhập tay/AI). `true` nếu bảng đổi. */
 export function editCell(d: Draft<AppState>, i: number, fid: FieldId, v0: string | null | undefined): boolean {
@@ -111,7 +123,7 @@ function fillCells(d: Draft<AppState>, src: number[], dst: number[], cols: Field
     const f = fieldById(fid)!;
     dst.forEach((i, k) => {
       const v = displayText(d.allRows[src[k % src.length]], f, d);
-      if (locked(f, d) || ['calc', 'none', 'future', 'past'].includes(effectiveKind(f, d))) { skip++; return; }
+      if (locked(f, d) || ['calc', 'none'].includes(effectiveKind(f, d))) { skip++; return; }
       if (editCell(d, i, fid, v)) ok++; else if (displayText(d.allRows[i], f, d) !== v) skip++;
     });
   });
@@ -150,6 +162,7 @@ export function selectCell(i: number, f: FieldId, extend = false): void {
   mutate((d) => {
     if (extend && d.sel) d.range = { a: d.range ? d.range.a : { i: d.sel.i, f: d.sel.f }, b: { i, f } };
     else { d.sel = { i, f }; d.range = null; }
+    d.rowSelAnchor = '#'; // bấm ô: định dạng về ô này, không còn áp cho các dòng đang tick
     d.navScroll = true;
   });
 }
@@ -184,7 +197,7 @@ export function startEdit(i: number, fid: FieldId, val?: string): void {
     const f = fieldById(fid)!;
     d.sel = { i, f: fid }; d.range = null;
     if (f.key || f.kind === 'cfg') return;
-    if (locked(f, d)) return toast(d, effectiveKind(f, d) === 'future' ? 'Khối tuần chưa tới — để trống' : f.kind === 'none' ? 'Cột X trong mẫu không dùng' : 'Khối tuần đã chốt — không sửa');
+    if (locked(f, d)) return toast(d, f.kind === 'none' ? 'Cột X trong mẫu không dùng' : 'Cột này lấy từ hệ thống — không sửa trên bảng');
     if (optsFor(f)) { d.pk = { i, f: fid }; return; }
     const r = d.allRows[i], cur = f.kind === 'ai' ? r.ai[fid as AiFieldId]?.text || '' : cellValue(r, f, d) || '';
     d.pe = { i, f: fid, val: val ?? cur, raw: false, auto: d.peAuto };
@@ -198,7 +211,7 @@ const FMT_NAME: Record<FmtProp, string> = { b: 'In đậm', i: 'In nghiêng', u:
 
 /** B/I/U/S bật tắt; màu chữ/nền/căn lề đặt giá trị (`null` = bỏ); `clear` xoá hết. */
 export function setFmt(prop: FmtProp, val: string | null = null): boolean {
-  const s = getState(), ks = keysOf(s);
+  const s = getState(), ks = fmtKeys(s);
   if (!ks.length) { mutate((d) => toast(d, 'Chọn ô trước khi định dạng')); return false; }
   const toggle = ['b', 'i', 'u', 's'].includes(prop);
   const on: boolean | string | null = toggle ? !ks.every((x) => (s.fmt[x] as Record<string, unknown> | undefined)?.[prop]) : val;
@@ -209,7 +222,7 @@ export function setFmt(prop: FmtProp, val: string | null = null): boolean {
       else if (on) o[prop] = on; else delete o[prop];
       if (Object.keys(o).length) d.fmt[x] = o as CellFormat; else delete d.fmt[x];
     });
-    log(d, 'Định dạng ô', ks.length + ' ô', FMT_NAME[prop] + (toggle ? (on ? ' · bật' : ' · tắt') : val ? ' · ' + val : ''));
+    log(d, 'Định dạng ô', ks.length + ' ô' + (rowsPicked(s) ? ' của ' + Object.keys(s.rowSel).length + ' dự án' : ''), FMT_NAME[prop] + (toggle ? (on ? ' · bật' : ' · tắt') : val ? ' · ' + val : ''));
   });
   return true;
 }
@@ -221,9 +234,10 @@ export function setAlign(p: 'ha' | 'va', v: string): boolean {
 
 /** ↵ Xuống dòng cho các ô đang chọn (hoặc ô của menu chuột phải). */
 export function toggleWrap(keys?: string[]): void {
-  const s = getState(), ks = keys || (s.sel ? keysOf(s) : []);
+  const s = getState(), ks = keys || fmtKeys(s);
   if (!ks.length) return;
-  const on = !ks.every((x) => s.wrap[x]);
+  /* đang có ô xuống dòng (kể cả chỉ một phần) thì bấm là TẮT cho cả vùng; chưa ô nào xuống dòng thì bật cho cả vùng */
+  const on = !ks.some((x) => s.wrap[x]);
   mutate((d) => { ks.forEach((x) => { if (on) d.wrap[x] = true; else delete d.wrap[x]; }); d.ctx = null; });
 }
 
@@ -306,8 +320,19 @@ export function tvSetWeeks(n: 1 | 2 | 3): void {
 }
 
 /* ---------- dòng, nhóm, tìm nhanh, menu ---------- */
+/** Bấm tiêu đề cột: chọn cả cột (mọi dòng đang hiện); Shift+bấm: mở rộng sang các cột kế (như Excel). */
+export function selectCol(f: FieldId, extend = false): void {
+  mutate((d) => {
+    const O = gridOrder(d);
+    if (!O.length) return;
+    const from = extend && d.sel ? (d.range ? d.range.a.f : d.sel.f) : f;
+    d.sel = { i: O[0], f: from }; d.range = { a: { i: O[0], f: from }, b: { i: O[O.length - 1], f } };
+    d.rowSelAnchor = '#'; d.navScroll = false;
+  });
+}
 export function toggleGroup(g: string): void { mutate((d) => { d.collapsed[g] = !d.collapsed[g]; }); }
-export function toggleRowSel(i: number): void { mutate((d) => { if (d.rowSel[i]) delete d.rowSel[i]; else d.rowSel[i] = true; }); }
+const anchorOf = (d: Draft<AppState>): string => (d.sel ? ck(d.sel.i, d.sel.f) : '');
+export function toggleRowSel(i: number): void { mutate((d) => { if (d.rowSel[i]) delete d.rowSel[i]; else d.rowSel[i] = true; d.rowSelAnchor = anchorOf(d); }); }
 export function setSearch(q: string): void { mutate((d) => { d.search = q; }); }
 export function toggleOnlyFix(): void { mutate((d) => { d.onlyFix = !d.onlyFix; }); }
 /** Mở/đóng menu (cùng tên thì đóng); `null` đóng mọi menu. */
@@ -503,7 +528,7 @@ export function clearCell(): boolean {
 export function typeKey(k: string): void {
   const s = getState(), c = s.sel; if (!c || s.range) return;
   const f = fieldById(c.f)!, opts = optsFor(f);
-  if (locked(f, s) || ['calc', 'none', 'future', 'past'].includes(effectiveKind(f, s))) {
+  if (locked(f, s) || ['calc', 'none'].includes(effectiveKind(f, s))) {
     return mutate((d) => toast(d, f.kind === 'cfg' ? 'Cột ' + f.col + ' lấy từ Dữ liệu hệ thống — nhấp đúp để gửi yêu cầu sửa' : 'Ô ' + f.col + ' không sửa trên bảng'));
   }
   if (!opts) return startEdit(c.i, c.f, k);
@@ -513,6 +538,8 @@ export function typeKey(k: string): void {
   mutate((d) => { editCell(d, c.i, c.f, hit); toast(d, f.col + ' = ' + hit + ' · gõ tiếp chữ đó để đổi giá trị khác'); });
 }
 /** Đã cuộn tới ô (tìm / di chuyển / "N ô cần sửa"): hạ cờ cuộn. */
+/** Tắt dấu nổi bật "đi tới dự án" (chỉ khi chưa có lần bấm mới hơn). */
+export function goHitClear(h: AppState['goHit']): void { mutate((d) => { if (d.goHit === h || (d.goHit && h && d.goHit.n === h.n)) d.goHit = null; }); }
 export function scrollDone(): void { mutate((d) => { d.findScroll = false; d.navScroll = false; d.scrollSel = false; }); }
 
 /* khung soạn ô #pe */
@@ -551,11 +578,11 @@ export function autofitCol(fid: FieldId, measure: (t: string) => number): void {
 /* tick chọn dòng (thanh SelBar) */
 export function rowSelAll(): void {
   const s = getState(), vis = rowsOf(s).filter((r) => !s.collapsed[r.g]), allOn = vis.every((r) => s.rowSel[r.i]);
-  mutate((d) => { d.rowSel = {}; if (!allOn) vis.forEach((r) => { d.rowSel[r.i] = true; }); });
+  mutate((d) => { d.rowSel = {}; if (!allOn) vis.forEach((r) => { d.rowSel[r.i] = true; }); d.rowSelAnchor = anchorOf(d); });
 }
 export function grpSel(g: string): void {
   const s = getState(), gl = rowsOf(s).filter((r) => r.g === g), on = gl.every((r) => s.rowSel[r.i]);
-  mutate((d) => { gl.forEach((r) => { if (on) delete d.rowSel[r.i]; else d.rowSel[r.i] = true; }); });
+  mutate((d) => { gl.forEach((r) => { if (on) delete d.rowSel[r.i]; else d.rowSel[r.i] = true; }); d.rowSelAnchor = anchorOf(d); });
 }
 export function clearRowSel(): void { mutate((d) => { d.rowSel = {}; }); }
 /** "✓ Duyệt N ô của M dự án": duyệt mọi nháp AI của các dòng đang tick. */

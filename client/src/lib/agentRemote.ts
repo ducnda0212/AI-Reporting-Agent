@@ -71,25 +71,66 @@ function codeLink(code: string, byCode: Map<string, number>): string {
   return i === undefined ? '<span class="cdn">' + esc(code) + '</span>' : '<button class="cd" data-act="exGo" data-i="' + i + '">' + esc(code) + '</button>';
 }
 
-/** Một đoạn văn: escape, mã dự án thành nút, bỏ ký hiệu markdown AI lỡ viết. */
-function linkCodes(text: string, byCode: Map<string, number>): string {
-  return esc(text.replace(/\*\*/g, '')).replace(CODE, (m) => {
-    const i = byCode.get(m.toUpperCase());
-    return i === undefined ? m : '<button class="cd" data-act="exGo" data-i="' + i + '">' + m + '</button>';
-  });
+/** Con số kèm đơn vị trong câu ("13 dự án", "35%") in đậm để mắt bắt ngay; không đụng ngày tháng hay mã dự án. */
+const NUM_UNIT = /(?<![\d/.,])(\d+(?:[.,/]\d+)?)(\s*(?:%|dự án|issue|ô trống|ô|ngày|tuần|nhóm|người|cột|dòng|thay đổi))(?![\p{L}\d])/gu;
+function emph(text: string, byCode: Map<string, number>): string {
+  return text.replace(/\*\*/g, '').split(CODE).map((part, k) => {
+    if (k % 2) {   // phần khớp mã dự án (nhóm bắt của CODE)
+      const i = byCode.get(part.toUpperCase());
+      return i === undefined ? esc(part) : '<button class="cd" data-act="exGo" data-i="' + i + '">' + esc(part) + '</button>';   // mã lạ để nguyên chữ
+    }
+    return esc(part).replace(NUM_UNIT, '<b class="num">$1$2</b>');
+  }).join('');
 }
 
-/** Văn bản nhiều dòng: dòng bắt đầu bằng "- " thành gạch đầu dòng, còn lại là đoạn ngắn. */
+/** Màu chấm của một dòng theo ý nghĩa: chậm / quá hạn / cao = đỏ, rủi ro / sắp hạn / trung bình = vàng, đúng / xong / thấp = xanh. */
+function lineTone(t: string): Tone {
+  const x = t.toLowerCase();
+  if (/quá hạn|chậm|trễ|late|rủi ro cao|mức cao/.test(x)) return 'e';
+  if (/rủi ro|nguy cơ|sắp|trung bình|chưa có|còn trống|thiếu/.test(x)) return 'w';
+  if (/đúng tiến độ|hoàn thành|đã xong|thấp/.test(x)) return 'o';
+  return '';
+}
+
+/** Dòng liệt kê dạng "- MÃ (tên ngắn): nội dung" → hàng dự án: chấm màu, mã bấm được, tên, nội dung. */
+const PROJ_LINE = /^((?:[IVX]+)\.[A-Z0-9]+\.\d+\.\d+)\s*(?:\(([^)]*)\))?\s*[:\-–]\s*(.*)$/;
+const NOTE_LINE = /^(lưu ý|nhận xét|gợi ý|đề xuất|cần chú ý)\s*[:：]\s*(.*)$/i;
+const SHOW_LINES = 6;
+
+/** Văn bản trả lời: câu đầu là kết luận (in to), danh sách dự án thành hàng có chấm màu,
+    dòng "Lưu ý: …" thành ô nhận xét, các dòng gạch đầu khác giữ là danh sách gọn. */
 function textBlock(text: string, byCode: Map<string, number>): string {
   const out: string[] = [];
-  let list: string[] = [];
-  const flush = (): void => { if (list.length) { out.push('<ul class="bl">' + list.join('') + '</ul>'); list = []; } };
+  let projs: string[] = [], bul: string[] = [], lead = true;
+  const flush = (): void => {
+    if (projs.length) {
+      const head = projs.slice(0, SHOW_LINES), rest = projs.slice(SHOW_LINES);
+      out.push('<ul class="prl">' + head.join('') + '</ul>' + (rest.length ? '<details class="more"><summary>Xem thêm ' + rest.length + ' dự án</summary><ul class="prl">' + rest.join('') + '</ul></details>' : ''));
+      projs = [];
+    }
+    if (bul.length) { out.push('<ul class="bl">' + bul.join('') + '</ul>'); bul = []; }
+  };
   for (const raw of text.split('\n')) {
-    const line = raw.trim();
+    const line = raw.trim().replace(/\*\*/g, '');
     if (!line) continue;
-    const m = /^[-•*]\s+(.*)$/.exec(line);
-    if (m) list.push('<li>' + linkCodes(m[1], byCode) + '</li>');
-    else { flush(); out.push('<p>' + linkCodes(line, byCode) + '</p>'); }
+    const m = /^(?:[-•*]|\d+[.)])\s+(.*)$/.exec(line), body = m ? m[1] : line;
+    const pj = PROJ_LINE.exec(body), note = NOTE_LINE.exec(line);
+    if (pj && (m || projs.length)) {
+      if (bul.length) flush();
+      const i = projs.length, tone = lineTone(body);
+      projs.push('<li class="pr' + (tone ? ' t-' + tone : '') + '" style="--i:' + Math.min(i, 9) + '"><i aria-hidden="true"></i>' + emph(pj[1], byCode)
+        + '<span class="prb">' + (pj[2] ? '<b class="prn">' + esc(pj[2]) + '</b>' : '') + '<span class="prx">' + emph(pj[3], byCode) + '</span></span></li>');
+    } else if (m) {
+      if (projs.length) flush();
+      bul.push('<li>' + emph(body, byCode) + '</li>');
+    } else if (note) {
+      flush();
+      out.push('<div class="ins"><span aria-hidden="true">✦</span><p><b>' + esc(note[1].charAt(0).toUpperCase() + note[1].slice(1)) + '</b> ' + emph(note[2], byCode) + '</p></div>');
+    } else {
+      flush();
+      out.push('<p' + (lead ? ' class="lead"' : '') + '>' + emph(line, byCode) + '</p>');
+    }
+    lead = false;
   }
   flush();
   return out.join('');

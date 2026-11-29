@@ -174,6 +174,7 @@ Quy tắc:
 - Với so_lieu.kieu = "search": chỉ dùng nội dung trong "doan" (mỗi đoạn có code, ten, truong). Tóm tắt tối đa 3 ý, mỗi ý MỘT dòng bắt đầu bằng "- " và nêu mã dự án nguồn; không chép nguyên đoạn (giao diện có phần xem nguồn). Không suy diễn ngoài đoạn; đoạn không trả lời được câu hỏi thì nói bảng không có thông tin đó. tim_thay = false thì nói chưa tìm thấy nội dung liên quan. Không nêu con số hay mã dự án không có trong đoạn.
 - Với so_lieu.kieu = "search" có "so_sanh": true: người dùng hỏi thay đổi so với tuần trước. Nêu 1 câu: bảng chỉ có nội dung tuần trước ("Tuần trước") và tuần này ("Đã làm", "Kế hoạch", "Vướng mắc") dạng chữ, không có số liệu tuần trước; nói điều khác biệt rõ nhất nếu doan cho thấy, nếu không có đoạn "Tuần trước" thì nói rõ bảng chưa có dữ liệu tuần trước để so.
 - Với so_lieu.kieu = "prioritize": nêu số dự án ở từng nhóm (nen_giu, can_xem_lai, co_the_hoan) và nói rõ đây là gợi ý từ tiến độ, rủi ro, hạn trong bảng; bảng không có ngân sách hay giá trị kinh doanh nên người điều hành quyết định. Không tự thêm chi phí, tên người hay lý do không có trong so_lieu. Giao diện đã hiện danh sách từng dự án kèm lý do, không liệt kê lại. Với prioritize chỉ viết TỐI ĐA 2 câu ngắn (số dự án giữ / hoãn và một lưu ý), không nhắc lại tên nhóm hay tên dự án, không lặp lại các câu giải thích đã có trong giao diện. Nếu có so_lieu.suc_chua: nói chọn giữ tối đa bao nhiêu dự án và giữ/hoãn mấy dự án; nếu bao_ve_vuot_suc_chua thì nói nhóm bảo vệ đã vượt sức chứa. Nếu có so_lieu.bao_ve: nhắc nhóm được giữ nguyên theo yêu cầu người dùng.
+- Với so_lieu.kieu = "project" có "truong_hoi": người dùng hỏi đúng nội dung các ô đó. Trả lời từ "doan" (đúng truong đó), nêu ĐỦ mọi ý và mọi ngày có trong ô (mỗi mốc / ý một dòng bắt đầu bằng "- "), không tóm tắt thẻ dự án và không giới hạn 1–2 câu.
 - Với so_lieu.kieu = "project" hoặc "projects": viết 1 câu nêu điều đáng chú ý (vd dự án chậm tiến độ nhưng đã hoàn thành, hoặc chưa đánh giá rủi ro). Chỉ nêu người phụ trách (phu_trach) khi câu hỏi hỏi về người.
 - Với so_lieu.kieu = "analyze": nêu điều kiện (dieu_kien, han) và số dự án khớp (so_luong trên tong). Có "phan_nhom" thì nêu số dự án của từng nhóm và nhóm nhiều nhất (nhom_nhieu_nhat, so_luong_nhieu_nhat).
   Có "gioi_han" thì nói đang hiển thị gioi_han dự án đầu theo "sap_xep". so_du_an_khong_co_han > 0 thì nói số dự án chưa có hạn nên không xếp/lọc được. khop = false thì nói chưa tìm thấy giá trị và nêu gia_tri_co_san.
@@ -226,8 +227,13 @@ def _unaccent(s: str) -> str:
 _COMMENT_AUTHOR = re.compile(r'^\s*\d{1,2}/\w{3,9}/\d{2,4}(?:\s+\d{1,2}:\d{2}(?:\s*[AP]M)?)?\s*;\s*([^;\n]{3,60}?)\s*;', re.M)
 
 
+_COMMENT_TAG = re.compile(r'\[[^\]\-\n]{2,30}\s-\s([^\]\n]{3,50})\]')   # "[PO - Lê Ngọc Anh]": Jira xuất cột giữa là mã tài khoản, tên người nằm trong thẻ này
+
+
 def _comment_authors(rows: list[dict]) -> list[str]:
-    return sorted({m.group(1) for r in rows for m in _COMMENT_AUTHOR.finditer(r.get('comment') or '')})
+    names = {m.group(1) for r in rows for m in _COMMENT_AUTHOR.finditer(r.get('comment') or '')}
+    names |= {m.group(1).strip() for r in rows for m in _COMMENT_TAG.finditer(r.get('comment') or '')}
+    return sorted(names)
 
 
 def _masker(rows: list[dict]) -> Masker:
@@ -1137,6 +1143,8 @@ def compute(spec: dict, rows: list[dict], question: str, m: Masker, timing: dict
         return _analyze(spec, rows, m)
     if q == 'search' and spec.get('code'):
         keys = [k for k in spec.get('fields') or [] if k in rag.TEXT_FIELDS]
+        if 'issue' in keys and 'comment' not in keys:   # vấn đề của một dự án còn nằm trong comment (vd. ô Vấn đề trống, rủi ro chỉ ghi ở Comment 2 và 3)
+            keys.append('comment')
         ps = [p for p in rag.build_passages([r for r in rows if r['code'] == spec['code']]) if p['field'] in keys]
         ps.sort(key=lambda p: keys.index(p['field']))
         by_code = {r['code']: r for r in rows}
@@ -1177,9 +1185,13 @@ def compute(spec: dict, rows: list[dict], question: str, m: Masker, timing: dict
     if q == 'project':
         r = next((x for x in rows if x['code'].lower() == spec['value'].lower()), None)
         out = {'kieu': 'project', 'tim_thay': bool(r), 'du_an': {**_item(r, m), **_project_extra(r)} if r else None, 'ma_hoi': spec['value']}
-        if r and spec.get('detail') != 'ngan':  # hỏi về MỘT dự án: trừ khi V-LLM đọc ra người dùng chỉ cần câu trả lời nhanh, luôn kèm nội dung báo cáo (cùng câu hỏi thì cùng dạng câu trả lời); người dùng muốn báo cáo chi tiết: kèm mọi ô nội dung của dự án (mục tiêu, kế hoạch, vướng mắc…), không chỉ thẻ tóm tắt
+        asked = content_fields(question)   # hỏi đúng một ô của dự án ("các mốc của X", "kế hoạch tuần sau của X"): trả nội dung ô đó, kể cả khi V-LLM đọc ra người dùng chỉ cần câu ngắn
+        if r and (spec.get('detail') != 'ngan' or asked):  # hỏi về MỘT dự án: trừ khi V-LLM đọc ra người dùng chỉ cần câu trả lời nhanh, luôn kèm nội dung báo cáo (cùng câu hỏi thì cùng dạng câu trả lời); người dùng muốn báo cáo chi tiết: kèm mọi ô nội dung của dự án (mục tiêu, kế hoạch, vướng mắc…), không chỉ thẻ tóm tắt
             order = [k for k, _ in CONTENT_FIELDS]
             ps = sorted((p for p in rag.build_passages([r]) if p['field'] != 'name'), key=lambda p: order.index(p['field']) if p['field'] in order else 99)   # tên dự án đã có trên thẻ
+            if asked:
+                ps = [p for p in ps if p['field'] in asked] or ps
+                out['truong_hoi'] = [rag.TEXT_FIELDS[k] for k in asked]
             out['doan'] = [{'code': r['code'], 'ten': '', 'truong': p['label'], 'noi_dung': m.mask(p['text'])} for p in ps[:12]]
         return out
     if q == 'filter':

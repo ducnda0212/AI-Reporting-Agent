@@ -30,6 +30,13 @@ describe('friendlyError', () => {
     expect(friendlyError('E_WHATEVER', 'x', 503)).toBe(generic);
   });
 
+  it('proxy trả 500 thân rỗng (server FastAPI chưa chạy) thành câu mất kết nối', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 500, clone: () => ({ text: async () => '' }), json: async () => { throw new Error('empty'); } } as unknown as Response);
+    const e = await api.getActiveCycle().catch((x: unknown) => x);
+    expect((e as ApiError).code).toBe('E_NETWORK');
+    expect((e as ApiError).message).toBe(friendlyError('E_NETWORK', ''));
+  });
+
   it('phản hồi 500 không phải JSON thành câu lỗi máy chủ', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 500, json: async () => { throw new Error('not json'); } } as unknown as Response);
     const e = await api.getActiveCycle().catch((x: unknown) => x);

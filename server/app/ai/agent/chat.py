@@ -4,9 +4,10 @@ Khác chế độ tools (18 công cụ có khuôn sẵn): ở đây V-LLM
   - THẤY bảng: mỗi dự án một dòng gọn (mã, tên, nhóm, trạng thái, tiến độ, rủi ro, hạn, bước, ưu tiên, người phụ trách đã che tên,
     trích đoạn vấn đề và kế hoạch tuần này);
   - THẤY cả cuộc trò chuyện dưới dạng các tin nhắn thật;
-  - có 3 công cụ TỔNG QUÁT để tự ghép, giống ChatGPT tự viết pandas:
+  - có 4 công cụ TỔNG QUÁT để tự ghép, giống ChatGPT tự viết pandas:
       truy_van_bang  lọc theo cột bất kỳ, chọn cột muốn xem, đếm, nhóm, sắp xếp;
       tim_noi_dung   tìm theo nghĩa trong nội dung chữ (RAG);
+      ra_soat_van_de rà từng dự án (vấn đề, mức độ, nguyên nhân gốc, gom nhóm) cho các câu hỏi về nhiều dự án;
       doc_du_an      đọc đầy đủ một dự án.
   - việc làm thay đổi bảng (sửa, soạn nháp, duyệt, đổi cách xem, chốt, hoàn tác) vẫn qua công cụ cũ, có bước xem trước.
 Code vẫn giữ quyền tính và kiểm: mọi con số trong câu trả lời phải có trong kết quả công cụ (hoặc trong câu hỏi / ô chữ của dự án được nêu),
@@ -20,11 +21,11 @@ from datetime import date, timedelta
 
 from ..llm import VllmError, client
 from ..settings import settings
-from . import qa
+from . import insight, qa
 
 MAX_STEPS = 6            # số lần V-LLM gọi công cụ trong một câu
 TABLE_MAX_CHARS = 45000  # bảng gửi kèm; bảng lớn hơn thì bỏ trích đoạn chữ, rồi bớt dòng (vẫn tra được bằng công cụ)
-SNIP_ISSUE, SNIP_PLAN = 160, 110
+SNIP_ISSUE, SNIP_PLAN, SNIP_DONE, SNIP_COMMENT = 160, 110, 130, 450
 RESULT_MAX_ROWS = 60     # số dự án tối đa một lần truy_van_bang trả về
 RESULT_TEXT = 500        # mỗi ô chữ trong kết quả truy vấn
 HIST_TURNS = 8
@@ -65,6 +66,12 @@ TOOLS = [
          'chu_de': {'type': 'string'}, 'cach_noi_khac': {'type': 'array', 'maxItems': 2, 'items': {'type': 'string'}},
          'cot': {'type': 'array', 'items': {'type': 'string', 'enum': sorted(TEXT_COLS)}, 'description': 'chỉ tìm trong các cột này; bỏ trống = mọi cột chữ'}},
          'required': ['chu_de']}},
+    {'name': 'ra_soat_van_de', 'description': 'Rà soát TỪNG dự án (mỗi dự án một lần đọc riêng, code gom lại) xem dự án nào có vấn đề / rủi ro trong tuần, nghiêm trọng hay nhỏ, nguyên nhân gốc, '
+     'và (khi cần) gom nhóm theo nguyên nhân chung đã xếp hạng. BẮT BUỘC dùng cho các câu "những dự án nào có vấn đề / rủi ro", "nghiêm trọng", "chỉ vấn đề nhỏ", '
+     '"phân loại theo mức độ", "nhóm vấn đề chung / xếp hạng mức độ ảnh hưởng" — đọc cả bảng một lượt rất dễ sót dự án. Kết quả đã đủ mọi dự án: dùng nguyên danh sách và số đếm của nó.',
+     'parameters': {'type': 'object', 'properties': {
+         'gom_nhom': {'type': 'boolean', 'description': 'true khi người dùng hỏi nhóm vấn đề chung / nguyên nhân chung / xếp hạng ảnh hưởng'},
+         'ma': {'type': 'array', 'items': {'type': 'string'}, 'description': 'chỉ rà các dự án này; bỏ trống = cả bảng'}}}},
     {'name': 'doc_du_an', 'description': 'Đọc đầy đủ một dự án: mọi cột, nội dung chữ đầy đủ, các tuần trước, subtask, comment.',
      'parameters': {'type': 'object', 'properties': {'ma': {'type': 'string'}}, 'required': ['ma']}},
 ]
@@ -78,6 +85,7 @@ Cách làm việc:
 - Đọc ý người dùng như một trợ lý giỏi, dựa vào cả cuộc trò chuyện: "ý tôi là…", "còn cái kia", "cô ấy", "trong số đó" là nói tiếp câu trước.
 - MỌI con số (bao nhiêu, mấy, tổng, tỉ lệ, nhiều nhất) phải lấy từ kết quả truy_van_bang. Không tự đếm trên bảng, kể cả khi thấy dễ.
 - Danh sách theo điều kiện: dùng truy_van_bang. Hỏi về một chủ đề trong nội dung chữ: tim_noi_dung. Cần nội dung đầy đủ của một dự án: doc_du_an.
+- Câu hỏi về vấn đề / rủi ro của NHIỀU dự án ("dự án nào có vấn đề", "nghiêm trọng", "chỉ vấn đề nhỏ", phân loại theo mức độ, nhóm vấn đề chung, xếp hạng ảnh hưởng): gọi ra_soat_van_de một lần (gom_nhom=true nếu hỏi nhóm / nguyên nhân chung), không tự đọc bảng để chọn dự án, không dùng tim_noi_dung cho loại câu này.
 - Hạn: "đến hạn trong N ngày tới" = so_ngay_den_han >= 0 và <= N; "quá hạn" = so_ngay_den_han < 0. Cột này đã bỏ sẵn dự án đã xong / huỷ; đừng lọc theo cột han cho các câu này.
 - Nếu kết quả công cụ rỗng hoặc lạ, tự thử cách khác (điều kiện khác, cột khác, tìm theo nghĩa) trước khi kết luận là không có.
 - Người dùng muốn THAY ĐỔI bảng (sửa / gán / ghi giá trị, soạn nháp ô trống, duyệt nháp, ẩn hiện cột, chốt xuất, hoàn tác) hoặc nhờ viết nhận xét tuần,
@@ -85,10 +93,19 @@ Cách làm việc:
 - Câu thật sự mơ hồ (không đoán được người dùng muốn gì kể cả khi đọc cả cuộc trò chuyện): gọi hoi_lai.
 
 Cách trả lời (khi đã đủ thông tin, trả lời bằng chữ, không gọi công cụ):
-- Tiếng Việt, thẳng vào điều được hỏi, ngắn gọn, chữ thường (không dùng ** hay # của markdown). Liệt kê thì mỗi dòng "- MÃ (tên ngắn): nội dung". Nêu mã dự án và giá trị ô đúng như trong bảng.
+- Tiếng Việt, thẳng vào điều được hỏi, ngắn gọn, chữ thường (không dùng ** hay # của markdown). Nêu mã dự án và giá trị ô đúng như trong bảng.
+- Câu đầu tiên là kết luận trả lời thẳng câu hỏi (có con số nếu câu hỏi về số lượng), rồi mới đến chi tiết. Liệt kê thì mỗi dòng "- MÃ (tên ngắn): nội dung".
 - Gọi công cụ bằng chức năng gọi công cụ, không viết lệnh gọi công cụ thành chữ trong câu trả lời.
-- Danh sách dài thì nêu những dự án đáng chú ý nhất trước (chậm, rủi ro cao, sắp hạn) rồi nói còn bao nhiêu dự án khác.
-- Chỉ nói điều có trong dữ liệu; không có thì nói rõ là không có. Có thể nêu một nhận xét ngắn nếu dữ liệu cho thấy điều đáng chú ý.
+- Câu hỏi có/không về một tập dự án ("cô ấy có dự án nào ưu tiên High không?", "có dự án nào chậm không?"): nếu có, nêu luôn số lượng VÀ mã của từng dự án khớp, không chỉ nói "có N dự án".
+- Câu hỏi dạng "những dự án nào…" thì liệt kê ĐỦ mọi dự án khớp, mỗi dự án một dòng (có thể ngắn); chỉ khi người dùng không cần danh sách đầy đủ (tóm tắt chung) mới nêu những dự án đáng chú ý nhất trước (chậm, rủi ro cao, sắp hạn) rồi nói còn bao nhiêu dự án khác.
+- Vấn đề, rủi ro, vướng mắc của một dự án có thể nằm ở BA nơi: cột vấn đề, comment, và phần đã làm tuần này — kể cả khi cột rủi ro trống hoặc tiến độ ghi "Đúng tiến độ". Câu hỏi dự án nào có vấn đề / rủi ro phải xét cả ba nơi cho MỌI dự án trong bảng. Dự án mà các nơi đó chỉ ghi "không có vấn đề" thì không tính. Chưa chắc về một dự án thì đọc bằng doc_du_an trước khi loại. Không nêu tổng số dự án có vấn đề nếu không có công cụ đếm được: chỉ liệt kê.
+- Mức độ: nghiêm trọng = có thể làm trễ hoặc mất mốc, dừng / đóng băng công việc, vượt ngân sách, sự cố hệ thống hay dữ liệu, thiếu người chủ chốt, hoặc đang chờ bên ngoài mà chưa có ngày xử lý (kể cả khi bài viết không dùng chữ "nghiêm trọng"); không nghiêm trọng = ảnh hưởng nhỏ, không đổi mốc, đã tự xử lý được.
+- Gom nhóm vấn đề chung: gom các dự án cùng một nguyên nhân gốc (cùng sự kiện, cùng phụ thuộc, cùng thiếu nguồn lực) thành một nhóm, ghi đủ mã của mọi dự án trong nhóm; xếp hạng nhóm theo số dự án bị ảnh hưởng, rồi mức nghiêm trọng; dự án có vấn đề riêng không thuộc nhóm nào thì nêu riêng ở cuối.
+- Tuần: người dùng nêu tuần nào (tuần 3, tuần trước, tuần này…) thì trả lời đúng tuần đó. Các cột đã làm / kế hoạch / vấn đề trong bảng là tuần đang xem; tuần khác nằm trong "Các tuần trước" (doc_du_an). Người dùng không nêu tuần thì lấy tuần đang xem.
+- Comment có ngày [ngày/tháng]. Comment cũ hơn tuần đang xem là bối cảnh của tuần trước: chỉ coi là vấn đề của tuần này khi nội dung cho thấy điều đó vẫn còn mở, và nói rõ ngày của nó.
+- Khi nói về vấn đề của một dự án (nhất là người dùng không nói rõ tuần hay loại): ĐỌC HIỂU rồi tách rõ từng loại, đừng gộp chung: vấn đề (đang xảy ra, đang cản trở), rủi ro (có thể xảy ra), giải pháp / việc đang làm, đề xuất hoặc yêu cầu trong comment, thông tin tiến độ bình thường. Nhắc việc, đề xuất, giải pháp không phải là vấn đề; chỉ nêu mục nào có trong dữ liệu.
+- Hỏi riêng một ô của một dự án (mốc, milestone, kế hoạch, đã làm, vấn đề…): đọc ô đó bằng doc_du_an và nêu ĐỦ các ý và các ngày có trong ô, không tóm tắt chung.
+- Chỉ nói điều có trong dữ liệu; không có thì nói rõ là không có. Nếu dữ liệu cho thấy điều đáng chú ý (nhiều dự án cùng nhóm chậm, sắp hạn dồn, cùng một người phụ trách…), thêm một dòng cuối bắt đầu bằng "Lưu ý: ".
 - Câu ngoài phạm vi báo cáo dự án: trả lời một câu lịch sự rằng bạn chỉ hỗ trợ về báo cáo này.
 """
 
@@ -121,17 +138,42 @@ def _val(r: dict, col: str, m) -> object:
 
 
 # ---------- bảng gửi kèm ----------
+_CMT_HEAD = re.compile(r'(?m)^\s*(\d{1,2})/(\w{3})/\d{2,4}\s+\d{1,2}:\d{2}(?:\s*[AP]M)?;[^;\n]*;')   # "29/Nov/26 1:07 AM;712020:abc;" đầu mỗi comment
+_MON = {m: i + 1 for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'))}
+
+
+def _cmt_date(x) -> str:
+    mo = _MON.get(x.group(2).lower()[:3])
+    return f'[{int(x.group(1))}/{mo}] ' if mo else ''
+_CMT_TAG = re.compile(r'\[([^\]\-\n]{2,30})\s-\s[^\]\n]{3,50}\]')                                # "[PO - Tên người]" -> "PO:"
+
+
+def comment_text(raw: str) -> str:
+    """Chữ của các comment, giữ ngày [ngày/tháng], bỏ giờ, mã tài khoản và tên người (chỉ giữ vai trò): để AI thấy được nội dung mà không tốn chỗ vào phần đầu thô."""
+    t = _CMT_TAG.sub(lambda x: x.group(1).strip() + ':', _CMT_HEAD.sub(_cmt_date, str(raw or '')))
+    return re.sub(r'\s*\n\s*', ' / ', t.strip())
+
+
 def table_text(rows: list[dict], m) -> str:
-    head = 'mã | tên | nhóm | trạng thái | tiến độ | rủi ro | hạn | bước | ưu tiên | phụ trách | vấn đề (trích) | kế hoạch (trích)'
-    def line(r, snip=True):
-        parts = [r['code'], _clip(r['name'], 70), r['group'], r['status'], r['progress'], r['risk'], r['end'], _clip(r.get('step'), 40),
-                 r.get('priority', ''), m.mask(r['pic'])]
-        if snip:
-            parts += [_clip(m.mask(r.get('issue', '')), SNIP_ISSUE), _clip(m.mask(r.get('plan', '')), SNIP_PLAN)]
+    """Mỗi dự án một dòng. Vấn đề của dự án có thể nằm ở cột vấn đề, ở comment hoặc ở phần đã làm tuần này (cột rủi ro trống vẫn có thể có sự cố),
+    nên bảng kèm trích đoạn cả ba nơi. Bảng lớn thì rút ngắn dần (vẫn giữ comment và đã làm), cuối cùng mới bỏ hết trích đoạn."""
+    base = 'mã | tên | nhóm | trạng thái | tiến độ | rủi ro | hạn | bước | ưu tiên | phụ trách'
+    cols = (('vấn đề', 'issue'), ('kế hoạch', 'plan'), ('đã làm', 'done'), ('comment', 'comment'))
+    levels = [(SNIP_ISSUE, SNIP_PLAN, SNIP_DONE, SNIP_COMMENT), (110, 0, 80, 220), (SNIP_ISSUE, SNIP_PLAN, 0, 0), (0, 0, 0, 0)]
+    def text(r: dict, key: str, n: int) -> str:
+        v = comment_text(r.get('comment', '')) if key == 'comment' else r.get(key, '')
+        s = re.sub(r'\s+', ' ', m.mask(str(v or ''))).strip()
+        if key == 'comment' and len(s) > n:   # comment mới nhất thường mang cập nhật rủi ro: khi phải cắt thì giữ phần cuối
+            return '…' + s[-(n - 1):]
+        return _clip(s, n)
+    def line(r: dict, lv: tuple) -> str:
+        parts = [r['code'], _clip(r['name'], 70), r['group'], r['status'], r['progress'], r['risk'], r['end'], _clip(r.get('step'), 40), r.get('priority', ''), m.mask(r['pic'])]
+        parts += [text(r, k, n) for (_, k), n in zip(cols, lv) if n]
         return ' | '.join(str(p or '-') for p in parts)
-    for snip in (True, False):
-        body = [line(r, snip) for r in rows]
-        txt = '\n'.join([head if snip else head.rsplit(' | vấn đề', 1)[0], *body])
+    for lv in levels:
+        head = ' | '.join([base, *[f'{h} (trích)' for (h, _), n in zip(cols, lv) if n]])
+        body = [line(r, lv) for r in rows]
+        txt = '\n'.join([head, *body])
         if len(txt) <= TABLE_MAX_CHARS:
             return f'Bảng có {len(rows)} dự án.\n' + txt
     keep, size = [], 0
@@ -140,7 +182,7 @@ def table_text(rows: list[dict], m) -> str:
             break
         keep.append(b)
         size += len(b) + 1
-    return f'Bảng có {len(rows)} dự án, dưới đây chỉ hiện {len(keep)} dự án đầu; dùng truy_van_bang để tra phần còn lại.\n' + '\n'.join([head.rsplit(' | vấn đề', 1)[0], *keep])
+    return f'Bảng có {len(rows)} dự án, dưới đây chỉ hiện {len(keep)} dự án đầu; dùng truy_van_bang để tra phần còn lại.\n' + '\n'.join([head, *keep])
 
 
 # ---------- truy_van_bang ----------
@@ -357,6 +399,11 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
             spec = {'query': 'search', 'field': '', 'value': str(args.get('chu_de') or ''), 'fields': fields,
                     'queries': qa._search_queries([args.get('chu_de'), *(args.get('cach_noi_khac') or [])], question)}
             res = qa.compute(spec, rows, str(args.get('chu_de') or question), m, timing)
+        elif name == 'ra_soat_van_de':
+            res = insight.review(rows, m, client, settings.agent_model, [str(x) for x in (args.get('ma') or []) if isinstance(x, str)], bool(args.get('gom_nhom')))
+            if len(json.dumps(res, ensure_ascii=False, default=str)) > 11500:   # bảng rất lớn: rút tóm tắt để kết quả không bị cắt giữa chừng
+                for x in res['co_van_de']:
+                    x['tom_tat'] = x['tom_tat'][:90]
         elif name == 'doc_du_an':
             code = str(args.get('ma') or '').strip()
             hit = qa._find_codes(code, rows) or ([qa._project_by_name(code, rows)] if qa._project_by_name(code, rows) else [])

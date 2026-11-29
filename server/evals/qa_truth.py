@@ -222,7 +222,8 @@ def build_cases(rows: list, arows: list[dict], today: date, wk: str) -> list[dic
     # Cách hỏi tự nhiên, nói tiếp câu trước, gọi tên tắt: đo xem chatbot có hiểu ý như người thật không (không có luật riêng cho từng câu)
     issue_codes = sorted(a['code'] for a in arows if a['issue'].strip())
     cases.append(_case('C28', 'ý tôi là liệt kê ra mỗi dự án đang gặp vấn đề gì', 'ma_mot_phan', issue_codes,
-                       f'{len(issue_codes)} dự án có ô vấn đề tuần này; cần nêu ít nhất 5, không nêu dự án không có vấn đề', ai_only=True))
+                       f'{len(issue_codes)} dự án có ô vấn đề tuần này; cần nêu ít nhất 5, không nêu dự án không có vấn đề (dự án có comment mà nêu thêm cũng được: AI đọc cả comment của tuần trước)', ai_only=True,
+                       ok_extra=sorted(a['code'] for a in arows if a['comment'].strip() and a['code'] not in issue_codes)))
     pic1_codes = sorted(r.ma for r in rows if r.pic == pic1)
     hi = sorted(r.ma for r in rows if r.pic == pic1 and r.prio == 'High')
     cases.append(_case('C29', 'cô ấy có dự án nào ưu tiên High không?', 'ma', hi, f'nói tiếp câu hỏi về {pic1}',
@@ -266,7 +267,7 @@ def score(case: dict, resp: dict) -> tuple[bool | None, str]:
         return ok, ('' if ok else f'thiếu {len(miss)}/{len(exp)}: {miss[:6]}') + (f' | thừa {extra[:6]}' if extra else '')
     if kind == 'ma_mot_phan':   # danh sách dài: nêu đủ một phần là được, nhưng không được nêu dự án ngoài đáp án
         got = _codes_in(resp)
-        hit, extra = [c for c in exp if c in got], sorted(got - set(exp))
+        hit, extra = [c for c in exp if c in got], sorted(got - set(exp) - set(case.get('ok_extra') or []))
         need = min(5, len(exp))
         ok = len(hit) >= need and not extra
         return ok, ('' if ok else f'nêu {len(hit)}/{need} mã cần có') + (f' | thừa {extra[:6]}' if extra else '')

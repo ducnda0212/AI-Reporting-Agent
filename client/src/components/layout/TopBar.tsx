@@ -1,15 +1,16 @@
 /* Thanh trên (prototype topBar L3702 + navBtns L10695 + weekPicker L7857 + testMenu L6943 + themeBtn L7797), bản gọn 3 bước. */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { activeWkOf } from '@/lib/cell';
 import { diffSnap, snapshot } from '@/lib/versions';
 import { currentTheme } from '@/lib/theme';
-import { rowsOf, useAppState } from '@/store';
+import { navTarget, rowsOf, useAppState } from '@/store';
 import { curStep, fillCount, goStep, navGo, setModal, themeToggle, type Step } from '@/store/actions/flow';
 import { setMenu } from '@/store/actions/grid';
 import { helpOpenPanel } from '@/store/actions/help';
 import { wkHist, wkOpen } from '@/store/actions/versions';
 import type { AppState, NavSnap, WeekKey } from '@/types';
 import { IcCal, IcChevDown, IcHelp, IcNav, IcTheme, IcWkChev } from '@/components/common/Icons';
+import { SlidingNumber, useHighlight } from '@/components/common/Fx';
 
 const NAV_NAME: Record<string, string> = { import: 'Nhập file', grid: 'Bảng', ai: 'Trợ lý AI', log: 'Nhật ký' };
 function navName(sn: NavSnap): string {
@@ -17,8 +18,10 @@ function navName(sn: NavSnap): string {
   return NAV_NAME[sn.view] || 'màn trước';
 }
 
-function NavBtns({ nav }: { nav: AppState['nav'] }): JSX.Element {
-  const b = nav.st[nav.ix - 1], f = nav.st[nav.ix + 1];
+/** ‹ › chỉ hiện khi có màn mở được thật (navTarget); chưa có thì ẩn cả cụm thay vì để hai nút mờ. */
+function NavBtns({ s }: { s: AppState }): JSX.Element | null {
+  const b = s.nav.st[navTarget(s, -1)], f = s.nav.st[navTarget(s, 1)];
+  if (!b && !f) return null;
   return (
     <div className="tnav">
       <button onClick={() => navGo(-1)} disabled={!b} title={b ? 'Quay lại: ' + navName(b) + ' (Alt+←)' : 'Chưa có màn trước'} aria-label="Quay lại"><IcNav d={-1} /></button>
@@ -62,7 +65,7 @@ function WeekPicker({ s }: { s: AppState }): JSX.Element | null {
                 );
               })}
             </div>
-            <div className="wkf"><span>Tuần đã chốt chỉ để xem</span><button className="alink" onClick={wkHist}>Lịch sử phiên bản</button></div>
+            <div className="wkf"><span>Bấm một tuần đã chốt để xem lại hoặc sửa tiếp</span><button className="alink" onClick={wkHist}>Lịch sử phiên bản</button></div>
           </div>
         )}
       </span>
@@ -87,23 +90,25 @@ export function TopBar(): JSX.Element {
     [L, allRows, newCodes, dupMerged, realOnly, phaseBucket, versions]);
   const d1 = L, d3 = L && c3 === 0, d4 = !!(lc && lc.exported && chg && !chg.length);
   const now: Step = !d1 ? 1 : !d3 ? 3 : 4, cs = curStep(s);
+  const stepsRef = useRef<HTMLElement>(null);
+  useHighlight(stepsRef, '.stp.cur', [cs, L, c3]);
   const onImp = !L || s.view === 'import' || !!s.importing;
   const stp = (n: Step, label: string, done: boolean, cnt: number): JSX.Element => {
-    const off = n > 1 && !L && !s.impHist.length; // chưa có file nào để mở: khoá bước 2, 3
+    const off = n > 1 && !L && !s.impHist.length; // chưa có file nào để mở: bước 2, 3 khoá nhưng vẫn bấm được để được báo lý do (goStep hiện thông báo)
     return (
-    <button className={'stp' + (done ? ' done' : now === n ? ' now' : '') + (cs === n ? ' cur' : '')} onClick={() => goStep(n)} aria-current={cs === n ? 'step' : undefined}
-      disabled={off} title={off ? 'Nhập file ở Bước 1 trước' : undefined}>
-      <i>{done ? '✓' : n > 2 ? n - 1 : n}</i><span className="lb">{label}</span>{cnt ? <b>{cnt}</b> : null}
+    <button className={'stp' + (done ? ' done' : now === n ? ' now' : '') + (cs === n ? ' cur' : '') + (off ? ' lock' : '')} onClick={() => goStep(n)} aria-current={cs === n ? 'step' : undefined}
+      aria-disabled={off || undefined} title={off ? label + ': nhập file ở Bước 1 trước' : label}>
+      <i>{done ? '✓' : n > 2 ? n - 1 : n}</i><span className="lb">{label}</span>{cnt ? <b><SlidingNumber value={cnt} /></b> : null}
     </button>
     );
   };
-  const lnk = (done: boolean): JSX.Element => <span className={'ln' + (done ? ' done' : '')} aria-hidden="true" />;
+  const lnk = (done: boolean): JSX.Element => <span className={'ln' + (done ? ' done' : '')} aria-hidden="true"><i /></span>;
   return (
     <header className="top gut">
       <div className="tbrand"><img src="/logo.png" alt="" width="28" height="28" /><span>PMO Reporting</span></div>
-      <NavBtns nav={s.nav} /><span className="tdiv" />
+      <NavBtns s={s} /><span className="tdiv" />
       {!onImp && <WeekPicker s={s} />}
-      <nav className="tsteps" aria-label="Các bước">
+      <nav className="tsteps fxhl" aria-label="Các bước" ref={stepsRef}>
         {stp(1, 'Nhập file', d1, 0)}{lnk(d1)}
         {stp(3, 'Bảng · điền & duyệt', d3, L ? c3 : 0)}{lnk(d3)}
         {stp(4, 'Chốt & xuất', d4, 0)}

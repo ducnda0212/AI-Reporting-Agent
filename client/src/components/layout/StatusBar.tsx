@@ -8,6 +8,7 @@ import { trOpen } from '@/store/actions/ai';
 import { gridOrder, setMenu, setZoom } from '@/store/actions/grid';
 import type { AppState, Field } from '@/types';
 import { SrcIcon } from '@/components/common/Icons';
+import { SlidingNumber } from '@/components/common/Fx';
 
 /* Một ô AI đang chọn (không vùng): lối vào khung "AI soạn ra sao" (prototype cellInfo L9978). */
 function AiTraceLink({ s }: { s: AppState }): JSX.Element | null {
@@ -20,7 +21,7 @@ function SelInfo({ s }: { s: AppState }): JSX.Element | null {
   if (!s.sel || !s.range) return null;
   const ks = selKeys(s.sel, s.range, gridOrder(s), visibleFields(s.hidden).map((f) => f.id));
   const n = ks.filter((x) => { const [i, f] = x.split('|'); return displayText(s.allRows[+i], fieldById(f)!, s).trim(); }).length;
-  return <span className="selinfo">Đã chọn <b>{ks.length}</b>{' ô · ' + n + ' có nội dung · ' + (ks.length - n) + ' trống'}</span>;
+  return <span className="selinfo">Đã chọn <b><SlidingNumber value={ks.length} /></b>{' ô · ' + n + ' có nội dung · ' + (ks.length - n) + ' trống'}</span>;
 }
 
 const LG_SRC: [f: Pick<Field, 'key' | 'kind' | 'opts'>, t: string][] = [

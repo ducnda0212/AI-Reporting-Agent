@@ -12,7 +12,7 @@ import { activeWkOf, ck, displayText, fieldById } from '@/lib/cell';
 import { groupedRows } from '@/lib/grid';
 import type { AgStageItem, AiFieldId, AppState, ChatRec, FieldId, Row, TraceTarget } from '@/types';
 import { getState, inBrowser, log, mutate, now, rowsOf, toast } from '@/store';
-import { editCell } from './grid';
+import { editCell, gridRows } from './grid';
 import { goStep } from './flow';
 
 /* ---------- con trỏ ✦ Agent: UI đọc `walk` (đổi `seq` mỗi lần) để cuộn bảng và nháy ô ---------- */
@@ -516,9 +516,19 @@ export function reviewTrace(): void {
 }
 
 /* ---------- nút trong câu trả lời / modal "AI đã soạn xong" ---------- */
-/** Mã DA trong câu trả lời (`data-act="exGo"`): tới ô Mã DA của dự án trên bảng. */
+let goSeq = 0;
+/** Mã DA trong câu trả lời (`data-act="exGo"`): tới dự án trên bảng (hoặc thẻ), cuộn vào giữa màn hình và nháy nổi bật.
+ *  Dòng đang bị gập nhóm hay bị lọc che thì mở ra / bỏ lọc trước, để luôn thấy được dự án. */
 export function exGo(i: number): void {
-  mutate((d) => { d.view = 'grid'; d.sel = { i, f: 'ma' }; d.range = null; d.scrollSel = true; });
+  mutate((d) => {
+    d.view = 'grid'; d.sel = { i, f: 'ma' }; d.range = null;
+    const r = d.allRows[i]; if (!r) return;
+    let msg = '';
+    if (d.collapsed[r.g]) d.collapsed[r.g] = false;
+    if (!gridRows(d).some((x) => x.i === i)) { d.search = ''; d.onlyFix = false; d.colFilter = {}; d.find.filter = false; msg = 'Đã bỏ bộ lọc để hiện dự án ' + r.ma; }
+    d.goHit = { i, n: ++goSeq };
+    if (msg) toast(d, msg);
+  });
 }
 /** "Duyệt theo dự án trên bảng". */
 export function byProject(): void {

@@ -1,0 +1,83 @@
+/* Hiệu ứng v2 dùng chung cho cả 3 màn, giữ bảng màu gốc. Dựng lại theo cách Animate UI / Pin UI chuyển động:
+   Sliding Number, Highlight, Shimmering Text, Progress, Liquid Button, Switch, Dialog, Toast, Dynamic Drop Zone. */
+
+/* Sliding Number: mỗi chữ số là một cột 0-9 trượt dọc */
+.fxn{position:relative;display:inline-flex;font-variant-numeric:tabular-nums;line-height:1;vertical-align:baseline}
+.fxn-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fxn-d{position:relative;display:inline-block;height:1em;overflow:hidden}
+.fxn-d::after{content:attr(data-d);display:block;visibility:hidden;line-height:1}
+.fxn-col{position:absolute;left:0;right:0;top:0;text-align:center;display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.fxn-col::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";display:block;white-space:pre;line-height:1}
+
+/* Highlight: nền trượt theo mục đang chọn; khung có class .fxhl và biến --hl-* do useHighlight đặt */
+.fxhl{position:relative;isolation:isolate}
+.fxhl::before{content:"";position:absolute;z-index:-1;left:0;top:0;width:var(--hl-w,0);height:var(--hl-h,0);transform:translate(var(--hl-x,0),var(--hl-y,0));
+  border-radius:var(--hl-r,8px);background:var(--hl-bg,var(--row));opacity:0;pointer-events:none}
+.fxhl.hl-on::before{opacity:1}
+.fxhl.hl-ready::before{transition:transform .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),height .32s ease,opacity .2s ease}
+/* thanh bước: nền nhạt trượt tới bước đang xem */
+.tsteps.fxhl{--hl-bg:var(--accentSoft)}
+.tsteps.hl-on .stp.cur{background:transparent}
+/* bộ lọc cột ở màn Nhập file: viên thuốc trượt */
+.ispills.fxhl{--hl-bg:var(--accentSoft);--hl-r:999px}
+.ispills.hl-on .ispill.on{background:transparent;border-color:var(--accent)}
+/* lựa chọn cột xuất ở hộp thoại Chốt & xuất */
+.exseg.fxhl{--hl-bg:var(--accentSoft);--hl-r:8px}
+.exseg.hl-on button.on{background:transparent}
+/* thanh trái: vạch chỉ mục đang mở trượt dọc theo mép trái */
+.rail.fxhl::before{width:3px;left:0;border-radius:0 3px 3px 0;background:var(--accent);transform:translate(0,calc(var(--hl-y,0) + 14px));height:calc(var(--hl-h,0) - 28px)}
+
+/* Shimmering Text: chữ "đang xử lý" có vệt sáng chạy */
+.shimmer{background:linear-gradient(90deg,var(--mut) 0%,var(--mut) 40%,var(--ink) 50%,var(--mut) 60%,var(--mut) 100%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:fx-shim 1.6s linear infinite}
+@keyframes fx-shim{from{background-position:100% 0}to{background-position:-150% 0}}
+
+/* Progress: thanh tiến độ có vệt sáng chạy khi đang chạy */
+.lbar i,.xbar.airunbar i,.xbar.improcbar i{position:relative;overflow:hidden}
+.lbar i::after,.xbar.airunbar i::after,.xbar.improcbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-100%);animation:fx-shine 1.4s ease-in-out infinite}
+@keyframes fx-shine{to{transform:translateX(100%)}}
+
+/* Liquid Button: nút chính đổ màu đậm từ dưới lên khi rê chuột */
+.btn.pri{position:relative;isolation:isolate;overflow:hidden}
+.btn.pri::before{content:"";position:absolute;z-index:-1;left:-10%;right:-10%;bottom:0;height:0;background:var(--accentDk);border-radius:50% 50% 0 0/14px 14px 0 0;transition:height .32s cubic-bezier(.2,.8,.2,1),border-radius .32s ease}
+.btn.pri:hover:not(:disabled)::before{height:140%;border-radius:0}
+.btn.pri:hover:not(:disabled){background:var(--accent)}
+.btn.pri:active:not(:disabled){transform:scale(.97)}
+
+/* Switch: núm nảy nhẹ */
+.sw i{transition:left .32s cubic-bezier(.3,1.4,.5,1),width .2s ease}
+.sw:active i{width:19px}
+.sw.on:active i{left:11px}
+
+/* Dialog: nền mờ dần, hộp phóng nhẹ và nảy */
+.ov{animation:fx-fade .18s ease both}
+.ov>.modal{animation:fx-pop .26s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes fx-fade{from{opacity:0}to{opacity:1}}
+@keyframes fx-pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+/* hộp "Đã tạo file": dấu ✓ bật lên kèm vòng lan */
+.xdone{position:relative;animation:fx-check .42s cubic-bezier(.2,.9,.3,1.4) .08s both}
+.xdone::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--ok);animation:fx-ring .7s ease-out .2s both}
+@keyframes fx-check{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes fx-ring{from{transform:scale(1);opacity:.6}to{transform:scale(1.9);opacity:0}}
+/* bước trong hộp Chốt & xuất: đường nối tô dần như thanh bước trên cùng */
+.xstp .ln{position:relative;overflow:hidden}
+.xstp .ln.done{background:var(--line)}
+.xstp .ln.done::after{content:"";position:absolute;inset:0;background:var(--ok);transform-origin:left;animation:fx-grow .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes fx-grow{from{transform:scaleX(0)}to{transform:none}}
+
+/* Toast: trượt lên và nảy */
+.toast.tin{animation:fx-toast .3s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes fx-toast{from{opacity:0;transform:translate(-50%,14px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+
+/* Dynamic Drop Zone (Pin UI): kéo file qua thì các khung đồng tâm lan ra như sóng */
+.iv-drop::before,.iv-drop::after{content:"";position:absolute;inset:10px;border-radius:12px;border:1.5px solid var(--accentLine);opacity:0;pointer-events:none}
+.iv-drop.over::before{animation:fx-wave 1.4s ease-out infinite}
+.iv-drop.over::after{animation:fx-wave 1.4s ease-out .7s infinite}
+@keyframes fx-wave{from{transform:scale(.86);opacity:.9}to{transform:scale(1.02);opacity:0}}
+
+@media (max-width:720px){.rail.fxhl::before{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .fxn-col,.fxhl.hl-ready::before,.btn.pri::before,.sw i{transition:none}
+  .shimmer{animation:none;color:var(--mut);background:none}
+  .lbar i::after,.xbar.airunbar i::after,.xbar.improcbar i::after,.ov,.ov>.modal,.xdone,.xdone::after,.xstp .ln.done::after,.toast.tin,.iv-drop.over::before,.iv-drop.over::after{animation:none}
+}

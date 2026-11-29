@@ -11,7 +11,7 @@ import type {
   AiFieldId, AppState, IngestResponse, MappingColumnDef, MappingConfigOut, ModalType, PanelType, PreviewFile, ValueMappings, ViewType
 } from '@/types';
 import {
-  cancelPendingDraftSave, dropRowSession, getActiveSessionStorage, getState, hydrateDraft, inBrowser, log, lsGet, lsSet, LS, mutate, rowsOf,
+  cancelPendingDraftSave, dropRowSession, getActiveSessionStorage, getState, hydrateDraft, inBrowser, log, lsGet, lsSet, LS, mutate, navTarget, rowsOf,
   setActiveSessionStorage, sortVersions, toast, withSuppressedDraftSync
 } from '@/store';
 import { startTour } from './help';
@@ -305,9 +305,9 @@ export function setModal(m: ModalType): void {
 /** Nút ‹ › (Alt+← / →): về màn trước / tới màn kế trong 50 màn gần nhất. */
 export function navGo(dir: -1 | 1): void {
   mutate((d) => {
-    const t = d.nav.st[d.nav.ix + dir];
+    const i = navTarget(d, dir), t = d.nav.st[i];
     if (!t) return;
-    d.nav.ix += dir;
+    d.nav.ix = i;
     d.view = t.view; d.vlView = t.vlView; d.verSel = t.verSel; d.vlA = t.vlA; d.vlB = t.vlB; d.panel = t.panel;
     d.modal = null; d.menu = null; d.pop = null;
   }, { track: false });

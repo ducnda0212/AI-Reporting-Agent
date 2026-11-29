@@ -99,7 +99,7 @@ export function History({ s, busy }: { s: AppState; busy: boolean }): JSX.Elemen
     <div className="hbd chh">
       <div className="chhtop">
         <label className="chhs">{SEARCH_I}<input className="chhq" type="search" value={s.chatQ} placeholder="Tìm trong lịch sử" aria-label="Tìm trong lịch sử trò chuyện" onChange={(e: React.ChangeEvent<HTMLInputElement>) => chatSearch(e.target.value)} /></label>
-        <button className="btn sm pri" disabled={busy} onClick={() => chatNew()}>{PLUS_I} Chat mới</button>
+        <button type="button" className="chnew" disabled={busy} onClick={() => chatNew()}>{PLUS_I}<span>Chat mới</span></button>
       </div>
       {n > 0 && (askAll
         ? <div className="chhcf" role="alertdialog" aria-label="Xoá toàn bộ lịch sử">

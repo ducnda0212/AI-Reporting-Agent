@@ -1,7 +1,7 @@
 /* Thanh định dạng kiểu Excel .fbar (prototype fbar L3994 sau các vòng góp ý: R3 L11376 bỏ câu gợi ý, ô hệ thống chỉ xem
    "col · Jira"; R6 L11670 "hệ thống" → "Jira"; R7 L11690 dải Khối cột chuyển vào menu Cột; lite: không có nút Rổ gom),
    căn lề alignBtn L10261, chip ✦ AI agChip L11398, chip ⚠ Dòng cần sửa fixChip L9565 + R34 L11393, menu Cột. */
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useRef } from 'react';
 import { FIELDS } from '@/data/constants';
 import { cellValue, ck, effectiveKind, fieldById, grpName, isSrc, locked, refOf, wkShort } from '@/lib/cell';
 import { needsFix, selKeys, tplColor, visibleFields } from '@/lib/grid';
@@ -9,11 +9,13 @@ import { rowsOf, useAppState } from '@/store';
 import { setPanel } from '@/store/actions/flow';
 import { pendingList, startReview } from '@/store/actions/ai';
 import {
-  approveSel, colPreset, findOpen, fltClearAll, gotoRef, gridOrder, grpTog, revertCell, setAlign, setFmt, setMenu, sortClear, toggleCol,
+  approveSel, colPreset, findOpen, fltClearAll, fmtKeys, gotoRef, gridOrder, grpTog, revertCell, rowsPicked, setAlign, setFmt, setMenu, sortClear, toggleCol,
   toggleOnlyFix, togglePin, toggleWrap
 } from '@/store/actions/grid';
 import type { AiFieldId, AppState, CellFormat, FieldGroup } from '@/types';
 import { CellEditor } from './CellEditor';
+import { useHighlight } from '@/components/common/Fx';
+import { setGridMode, useGridMode } from '@/store/gridMode';
 
 const TEXT_COLORS = [null, '#B91C1C', '#C2410C', '#A16207', '#15803D', '#1D4ED8', '#6D28D9', '#C9276D'];
 const FILL_COLORS = [null, '#FEF3C7', '#FEE2E2', '#FFEDD5', '#DCFCE7', '#DBEAFE', '#EDE9FE', '#FCE7F3'];
@@ -42,8 +44,8 @@ const ALG: Record<string, string> = {
 };
 const AlgIc = ({ k }: { k: string }): JSX.Element => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ALG[k]} /></svg>;
 
-function AlignBtn({ s, dis }: { s: AppState; dis: boolean }): JSX.Element {
-  const open = s.menu === 'align', cur: CellFormat = s.sel ? s.fmt[ck(s.sel.i, s.sel.f)] || {} : {};
+function AlignBtn({ s, dis, cur }: { s: AppState; dis: boolean; cur: CellFormat }): JSX.Element {
+  const open = s.menu === 'align';
   const it = (p: 'ha' | 'va', v: string, k: string, t: string): JSX.Element => {
     const on = (p === 'ha' ? cur.ha || 'left' : cur.va || 'middle') === v;
     return <button key={v} className={'albtn' + (on ? ' on' : '')} data-act="fmtAlign" data-p={p} data-v={v} title={t} aria-label={t} onClick={() => setAlign(p, v)}><AlgIc k={k} /></button>;
@@ -126,14 +128,15 @@ function ColsMenu({ s }: { s: AppState }): JSX.Element {
 }
 
 /** Nội dung ô .fxval theo ô đang chọn. */
-function FxVal({ s, keys }: { s: AppState; keys: string[] }): JSX.Element | null {
+function FxVal({ s, keys, rows }: { s: AppState; keys: string[]; rows: number }): JSX.Element | null {
+  if (rows) return <span style={MUT}>{'Đang chọn ' + rows + ' dự án — định dạng (B, I, U, màu, căn lề, xuống dòng) áp cho mọi cột đang hiện của các dự án này.'}</span>;
   const c = s.sel; if (!c) return null;
   if (s.range) {
     const pend = keys.some((x) => { const [i, f] = x.split('|'), a = s.allRows[+i].ai[f as AiFieldId]; return a && !a.ok; });
     return <><span style={MUT}>Đang chọn nhiều ô — định dạng sẽ áp cho cả vùng.</span>{pend && <button className="btn sm" data-act="reviewRange" onClick={() => startReview(keys)}>Duyệt từng ô trong vùng →</button>}</>;
   }
   const f = fieldById(c.f)!, r = s.allRows[c.i];
-  if (effectiveKind(f, s) === 'future') return <span style={MUT}>{f.col + ' · khối tuần chưa tới — để trống khi xuất.'}</span>;
+  if (effectiveKind(f, s) === 'future' && !r.ovr[f.id]) return <span style={MUT}>{f.col + ' · tuần chưa tới — đang để trống, nhấp đúp để nhập.'}</span>;
   if (f.kind === 'none') return <span style={MUT}>Cột X trong mẫu không có tên — giữ trống.</span>;
   const val = (t: string): JSX.Element => <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t}</span>;
   if (f.kind === 'cfg') return <><span className="lbl" style={{ flex: 'none' }}>{f.col + ' · Jira'}</span>{val(cellValue(r, f, s) || '')}</>;
@@ -157,17 +160,29 @@ function FxVal({ s, keys }: { s: AppState; keys: string[] }): JSX.Element | null
   );
 }
 
+/** Chuyển giữa dạng Bảng (đủ 49 cột, để điền) và dạng Thẻ (xem nhanh theo Tiến độ). */
+function ModeSwitch(): JSX.Element {
+  const m = useGridMode((x) => x.m), ref = useRef<HTMLDivElement>(null);
+  useHighlight(ref, 'button.on', [m]);
+  return (
+    <div className="gmode fxhl" role="group" aria-label="Kiểu xem" ref={ref}>
+      <button className={m === 'bang' ? 'on' : undefined} aria-pressed={m === 'bang'} onClick={() => setGridMode('bang')}>Bảng</button>
+      <button className={m === 'the' ? 'on' : undefined} aria-pressed={m === 'the'} onClick={() => setGridMode('the')}>Thẻ</button>
+    </div>
+  );
+}
+
 export function FormatBar(): JSX.Element {
-  const s = useAppState((x) => x), c = s.sel, dis = !c;
-  const vf = visibleFields(s.hidden), order = gridOrder(s), keys = selKeys(c, s.range, order, vf.map((f) => f.id));
+  const s = useAppState((x) => x), c = s.sel, byRows = rowsPicked(s), nRows = byRows ? Object.keys(s.rowSel).length : 0, dis = !c && !byRows;
+  const vf = visibleFields(s.hidden), order = gridOrder(s), keys = byRows ? fmtKeys(s) : selKeys(c, s.range, order, vf.map((f) => f.id));
   const f = c ? fieldById(c.f)! : null, r = c ? s.allRows[c.i] : null;
   const at = (x: { i: number; f: string }): string => fieldById(x.f)!.col + (order.indexOf(x.i) + 3);
-  const ref = !c || !f || !r ? '—' : s.range ? at(s.range.a) + ':' + at(s.range.b) + ' · ' + keys.length + ' ô' : refOf(r, f);
+  const ref = byRows ? nRows + ' dự án · ' + keys.length + ' ô' : !c || !f || !r ? '—' : s.range ? at(s.range.a) + ':' + at(s.range.b) + ' · ' + keys.length + ' ô' : refOf(r, f);
   const allHave = (p: keyof CellFormat): boolean => !!keys.length && keys.every((x) => s.fmt[x]?.[p]);
   const tb = (p: 'b' | 'i' | 'u' | 's', label: string, aria: string, style: CSSProperties): JSX.Element => (
-    <button className={'tbtn' + (c && allHave(p) ? ' on' : '')} data-act="fmt" data-p={p} title={aria} aria-label={aria} disabled={dis} style={style} onClick={() => setFmt(p)}>{label}</button>
+    <button className={'tbtn' + (!dis && allHave(p) ? ' on' : '')} data-act="fmt" data-p={p} title={aria} aria-label={aria} disabled={dis} style={style} onClick={() => setFmt(p)}>{label}</button>
   );
-  const cur: CellFormat = c ? s.fmt[ck(c.i, c.f)] || {} : {};
+  const cur: CellFormat = byRows ? s.fmt[keys[0]] || {} : c ? s.fmt[ck(c.i, c.f)] || {} : {};
   const rows = rowsOf(s), nFix = rows.filter((x) => needsFix(x, s)).length, nPend = pendingList(s).length, aiOn = s.panel === 'ai';
   const nFilters = Object.keys(s.colFilter).length, nHidden = FIELDS.length - vf.length;
 
@@ -198,11 +213,12 @@ export function FormatBar(): JSX.Element {
         </button>
         {s.menu === 'fill' && <div className="menu" data-stop="1"><div className="lbl">Màu nền ô</div><Swatches list={FILL_COLORS} prop="fill" /></div>}
       </span>
-      <button className={'tbtn' + (c && keys.every((x) => s.wrap[x]) ? ' on' : '')} data-act="wrapCol" title="Xuống dòng (wrap text) — chỉ áp cho ô đang chọn" aria-label="Xuống dòng trong ô" disabled={dis} style={{ fontSize: 15 }} onClick={() => toggleWrap()}>↵</button>
-      <AlignBtn s={s} dis={dis} />
+      <button className={'tbtn' + (!dis && keys.some((x) => s.wrap[x]) ? ' on' : '')} data-act="wrapCol" title="Xuống dòng (wrap text) — áp cho ô hoặc các dự án đang chọn" aria-label="Xuống dòng trong ô" disabled={dis} style={{ fontSize: 15 }} onClick={() => toggleWrap()}>↵</button>
+      <AlignBtn s={s} dis={dis} cur={cur} />
       <span className="vsep" />
-      <div className="fxval"><FxVal s={s} keys={keys} /></div>
+      <div className="fxval"><FxVal s={s} keys={keys} rows={nRows} /></div>
       <div className="gtools">
+        <ModeSwitch />
         <button className={'gfind' + (s.find.open ? ' on' : '')} data-act="findOpen" title="Tìm trong bảng (Ctrl+F)" onClick={findOpen}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           {s.find.q || 'Tìm trong bảng'}<kbd>Ctrl F</kbd>

@@ -1,0 +1,87 @@
+/* Màn Nhập file (v2), trạng thái trước khi nạp. Class riêng tiền tố iv- để không đụng các lớp ghi đè cũ trong pmo-prototype.css. */
+.iv{background:var(--paper)}
+.iv-wrap{max-width:1120px;margin:0 auto;padding:40px 0 56px}
+.iv-head{max-width:640px;margin-bottom:20px}
+.iv-h1{margin:0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.015em;color:var(--ink)}
+.iv-lead{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--mut)}
+.iv-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.iv-main{display:flex;flex-direction:column;gap:20px;min-width:0}
+.iv-side{display:flex;flex-direction:column;gap:16px}
+.iv-h2{margin:0 0 12px;font-size:14px;line-height:1.4;font-weight:600;color:var(--ink)}
+
+/* ô kéo thả */
+.iv-drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:236px;padding:32px 24px;
+  border:1.5px dashed var(--accentLine);border-radius:16px;background:var(--card);box-shadow:var(--shadow-sm);text-align:center;
+  transition:border-color var(--t2) var(--ease),background-color var(--t2) var(--ease),box-shadow var(--t2) var(--ease)}
+.iv-drop:hover{border-color:var(--accent)}
+.iv-drop.over{border-style:solid;border-color:var(--accent);background:var(--accentSoft);box-shadow:0 0 0 4px var(--accentSoft)}
+.iv-dropic{display:grid;place-items:center;transition:transform var(--t2) var(--ease)}
+.iv-drop.over .iv-dropic{transform:translateY(-4px)}
+.iv-droptx{margin:4px 0 0;display:flex;flex-direction:column;gap:2px}
+.iv-droptx b{font-size:16px;font-weight:600;color:var(--ink)}
+.iv-droptx span{font-size:13px;color:var(--mut)}
+.iv-pick{height:40px;padding:0 20px;font-size:14px;font-weight:600;border-radius:10px;cursor:pointer}
+.iv-fmt{font-size:12px;color:var(--mut2)}
+.iv-drop label:focus-within,.iv-pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* đã chọn file: thẻ file + nút đọc */
+.iv-staged{min-height:0;align-items:stretch;text-align:left;gap:14px;padding:20px;border-style:solid;border-color:var(--line);animation:iv-in var(--t2) var(--ease)}
+.iv-file{display:flex;align-items:center;gap:12px;min-width:0}
+.iv-fn{min-width:0;flex:1}
+.iv-fn b{display:block;font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iv-fn small{display:block;margin-top:2px;font-size:12px;color:var(--mut)}
+.iv-change{flex:none;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;padding:6px 8px;border-radius:8px}
+.iv-change:hover{background:var(--accentSoft)}
+.iv-go{align-self:flex-start;height:40px;padding:0 22px;font-size:14px;font-weight:600;border-radius:10px}
+.iv-err{margin:0;padding:10px 12px;border-radius:10px;background:var(--errBg);border:1px solid var(--errLine);color:var(--err);font-size:13px;line-height:1.5}
+
+/* sau khi chọn file: ba bước nối tiếp */
+.iv-next ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:iv}
+.iv-next li{counter-increment:iv;display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line2)}
+.iv-next li::before{content:counter(iv);display:grid;place-items:center;width:22px;height:22px;margin-bottom:6px;border-radius:999px;background:var(--accentSoft);color:var(--accent);font-size:12px;font-weight:700}
+.iv-next b{font-size:13px;font-weight:600;color:var(--ink)}
+.iv-next span{font-size:12.5px;line-height:1.5;color:var(--mut)}
+
+/* cột phải */
+.iv-card{padding:18px;border-radius:14px;background:var(--card);border:1px solid var(--line2);box-shadow:var(--shadow-sm)}
+.iv-last{display:flex;align-items:center;gap:12px;min-width:0}
+.iv-reopen{width:100%;margin-top:14px;height:36px;border-radius:9px;font-size:13px;font-weight:600}
+.iv-empty{margin:0;font-size:13px;line-height:1.55;color:var(--mut)}
+.iv-more{display:block;margin-top:12px;border:0;background:none;padding:0;font:600 13px var(--font);color:var(--accent);cursor:pointer;text-align:left}
+.iv-more:hover{text-decoration:underline}
+.iv-old{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}
+.iv-old button{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 8px;margin:0 -8px;width:calc(100% + 16px);border:0;border-radius:8px;background:none;cursor:pointer;text-align:left;font:400 13px var(--font);color:var(--ink)}
+.iv-old button:hover{background:var(--accentSoft)}
+.iv-old button:disabled{opacity:.5;cursor:not-allowed}
+.iv-old span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iv-old small{flex:none;font-size:12px;color:var(--mut)}
+.iv-main .pvc{margin:0}
+.iv-staged .pvc{margin:0;border:1px solid var(--line2);border-radius:12px;box-shadow:none;overflow:hidden;background:var(--card)}
+
+@keyframes iv-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.iv-drop,.iv-dropic,.iv-staged{transition:none;animation:none}.iv-drop.over .iv-dropic{transform:none}}
+@media (max-width:900px){.iv-cols{grid-template-columns:1fr}.iv-wrap{padding:24px 0 40px}.iv-next ol{grid-template-columns:1fr}}
+
+/* kéo file qua ô: đổi chữ thành lời mời thả, ẩn nút chọn để ô chỉ nói một việc */
+.iv-overt{display:none}
+.iv-drop.over .iv-overt{display:block}
+.iv-drop.over .iv-idle,.iv-drop.over .iv-droptx span{display:none}
+.iv-drop.over .iv-pick,.iv-drop.over .iv-fmt{visibility:hidden}
+
+/* thanh nổi ở đáy màn khi đã chọn file */
+.iv-float{position:fixed;left:50%;bottom:24px;z-index:30;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);
+  padding:8px 8px 8px 14px;border-radius:999px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--shadow);
+  transform:translateX(-50%);animation:iv-up var(--t3) var(--ease)}
+.iv-float .iv-fn{min-width:0;max-width:320px}
+.iv-float .iv-go{flex:none;height:38px;padding:0 20px;border-radius:999px;font-size:13.5px;font-weight:600}
+.iv-wrap:has(.iv-float){padding-bottom:120px}
+body:has(.iv-float) .toast{bottom:92px}
+@keyframes iv-up{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* màn Đang đọc: dấu ✓ bật lên khi một bước xong, số trong cột Đã tìm thấy hiện dần */
+.aimp .lst.ok .ldot{animation:iv-pop .32s cubic-bezier(.2,.7,.3,1.4)}
+.aimp .lf.in b{animation:iv-fade .3s ease}
+@keyframes iv-pop{0%{transform:scale(.55)}100%{transform:scale(1)}}
+@keyframes iv-fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.iv-float,.aimp .lst.ok .ldot,.aimp .lf.in b{animation:none}}
+@media (max-width:600px){.iv-float{left:16px;right:16px;width:auto;transform:none;border-radius:16px}@keyframes iv-up{from{opacity:0}to{opacity:1}}}

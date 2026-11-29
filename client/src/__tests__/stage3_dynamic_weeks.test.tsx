@@ -34,12 +34,13 @@ describe('Giai đoạn 3 phương án 1A: tuần động w1..w4', () => {
     expect(effectiveKind(fW3, s)).toBe('past');
     expect(effectiveKind(fieldById('kh')!, s)).toBe('past');
     expect(locked(fW4, s)).toBe(false);
-    expect(locked(fW3, s)).toBe(true);
+    expect(locked(fW3, s)).toBe(false);   // tuần đã chốt vẫn sửa được
     expect(cellValue(s.allRows[0], fW4, s)).toBe('Done W4');
     expect(displayText(s.allRows[0], fW4, s)).toBe('Done W4');
     mutate((d) => { expect(editCell(d, 0, 'w4ht', 'Updated W4')).toBe(true); });
     expect(getState().allRows[0].ovr.w4ht).toBe('Updated W4');
-    mutate((d) => { expect(editCell(d, 0, 'ht', 'x')).toBe(false); });
+    mutate((d) => { expect(editCell(d, 0, 'ht', 'x')).toBe(true); });
+    expect(getState().allRows[0].ovr.ht).toBe('x');
   });
 
   it('mở khoá w1 và w2..w4 thành "tương lai" khi kỳ là 2026_12_w1', () => {
@@ -49,7 +50,7 @@ describe('Giai đoạn 3 phương án 1A: tuần động w1..w4', () => {
     expect(locked(fieldById('w1ht')!, s)).toBe(false);
     expect(effectiveKind(fieldById('w2ht')!, s)).toBe('future');
     expect(effectiveKind(fieldById('w4vd')!, s)).toBe('future');
-    expect(locked(fieldById('w2ht')!, s)).toBe(true);
+    expect(locked(fieldById('w2ht')!, s)).toBe(false);   // tuần chưa tới cũng không bị khoá
     expect(displayText({ w2ht: 'x', ovr: {}, ai: {}, reasons: {} } as never, fieldById('w2ht')!, s as never)).toBe('');
   });
 
@@ -57,7 +58,7 @@ describe('Giai đoạn 3 phương án 1A: tuần động w1..w4', () => {
     setCycle('2026-11-22', []);
     expect(activeWkOf()).toBe('w3');
     expect(effectiveKind(fieldById('w4ht')!)).toBe('future');
-    expect(locked(fieldById('w1ht')!)).toBe(true);
+    expect(locked(fieldById('w1ht')!)).toBe(false);   // tuần đã qua vẫn sửa được
     expect(locked(fieldById('ht')!)).toBe(false);
   });
 

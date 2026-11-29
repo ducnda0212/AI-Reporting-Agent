@@ -1,0 +1,9 @@
+/* Biến phụ cho các màn làm lại (v2). Giữ nguyên bảng màu gốc của ứng dụng (hồng --accent, tím --ai):
+   các biến dưới đây chỉ dựng từ màu gốc, không đổi màu nào. */
+:root{
+  --paper:var(--panel); --card:var(--bg);
+  --shadow-sm:0 1px 2px rgba(20,20,20,.05),0 2px 8px rgba(20,20,20,.04);
+  --ease:cubic-bezier(.2,.7,.2,1); --t1:120ms; --t2:180ms; --t3:240ms;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--shadow-sm:0 1px 2px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--shadow-sm:0 1px 2px rgba(0,0,0,.4)}

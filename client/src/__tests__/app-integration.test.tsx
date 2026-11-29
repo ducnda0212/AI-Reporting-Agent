@@ -15,13 +15,13 @@ describe('Full App Integration SSR', () => {
   it('import -> grid -> panel/popout -> ver -> log, không có màn ẩn', () => {
     resetStore();
     const imp = renderToString(<App />);
-    expect(imp).toContain('Kéo file CSV hoặc Excel export từ Jira vào đây');
-    expect(imp).not.toContain('class="rail"');
+    expect(imp).toContain('Kéo file export từ Jira vào đây');
+    expect(imp).not.toContain('class="rail');
 
     loadFixture(GOLD_FILE);
     setView('grid');
     const grid = renderToString(<App />);
-    expect(grid).toContain('class="rail"');
+    expect(grid).toContain('class="rail fxhl"');
     expect(grid).toContain('gridwrap');
     const chrome = renderToString(<><TopBar /><Rail /></>); // tên cột bảng có chữ 'Rủi ro' nên chỉ kiểm khung điều hướng
     for (const hidden of ['Điều hành', 'Rủi ro', 'Mẫu BC', 'Cảnh báo']) expect(chrome).not.toContain(hidden);
