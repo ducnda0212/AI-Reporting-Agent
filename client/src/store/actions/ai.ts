@@ -104,6 +104,13 @@ function answer(q: string, replaceBusy: boolean, cmd?: string | string[]): strin
   return id;
 }
 
+/** Ghi một lượt hỏi - đáp có sẵn vào cuộc trò chuyện, không gọi AI (vd "đổi sang dạng cột" chỉ đổi cách vẽ ở panel Insight). */
+export function askNote(q: string, html: string): void {
+  const L = getState().askLog;
+  if (!q.trim() || (L.length && L[L.length - 1].busy)) return;
+  mutate((d) => { d.askLog.push({ q: q.trim(), a: { html, act: [] } }); syncChat(d); });
+}
+
 /** Hỏi ngay (không hiệu ứng gõ). Lệnh sửa bảng chỉ tạo bản xem trước trong `stages`; trả id bản đó, hoặc `null`. */
 export function askSubmit(q: string): string | null {
   const t = q.trim();
@@ -244,7 +251,7 @@ async function decide(q: string): Promise<Decision> {
     const cmd = intentCommand(res);
     return cmd ? { kind: 'local', cmd } : { kind: 'say', html: 'Mình hiểu bạn muốn đổi cách xem bảng nhưng chưa rõ cột nào. Bạn nói tên hoặc ký hiệu cột nhé, ví dụ: <i>Ẩn cột Note</i>.' };
   }
-  return { kind: 'html', html: agentHtml(res, rowsOf(getState())), scope: res.scope ?? [] };
+  return { kind: 'html', html: agentHtml(res, rowsOf(getState()), true), scope: res.scope ?? [] };
 }
 
 /** Hiện câu trả lời sau tối thiểu 650ms + 8ms/ký tự (như hiệu ứng gõ cũ); backend tắt/lỗi thì rơi về luật tại chỗ. */

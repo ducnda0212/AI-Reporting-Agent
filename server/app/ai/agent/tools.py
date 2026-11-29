@@ -14,9 +14,17 @@ _choice = {'v': 'required'}   # ép V-LLM luôn chọn một công cụ (không 
 RESULT_CHARS = 2500   # phần số liệu trả lại cho V-LLM đọc (đủ để tự đánh giá kết quả rỗng / sai hướng)
 
 _COT = {'type': 'string', 'enum': list(qa.FIELDS)}
+_HIEN_THI = {'type': 'string', 'enum': ['', *qa.VIEW_AS], 'description': 'CHỈ điền khi người dùng nói rõ muốn xem dạng nào: the = thẻ số tổng quan, tron = biểu đồ tròn / vành khuyên, cot = biểu đồ cột / thanh, nhom = so theo nhóm, han = theo hạn / lịch, ma_tran = ma trận, bang = bảng. Không nói thì bỏ trống.'}
+
+
+def _va(a: dict) -> dict:
+    v = a.get('hien_thi')
+    return {'view_as': v} if v in qa.VIEW_AS else {}
+
+
 TOOLS = [
     {'name': 'tong_quan', 'description': 'Số liệu tổng quan cả bảng tuần này: số dự án, chậm tiến độ, có nguy cơ chậm, đến hạn. Dùng khi hỏi chung về tình hình cả báo cáo (tuần này thế nào, có ổn không, tóm tắt), không nhắc dự án hay chủ đề nào. KHÔNG dùng khi người dùng nhờ SOẠN / VIẾT văn bản (dùng hoi_lai). KHÔNG dùng khi người dùng muốn NHÌN / XEM LẠI bảng (xem lại toàn bộ bảng, hiện hết các dòng): đó là đổi cách xem, dùng doi_cach_xem.',
-     'parameters': {'type': 'object', 'properties': {}}},
+     'parameters': {'type': 'object', 'properties': {'hien_thi': _HIEN_THI}}},
     {'name': 'loc_du_an', 'description': 'Liệt kê / đếm / thống kê dự án theo điều kiện trên các cột Tiến độ, Trạng thái, Mức độ rủi ro, Nhóm, Bước (giai đoạn vòng đời AI, chỉ khi hỏi "đang ở bước / giai đoạn nào"), Ưu tiên, theo hạn, hoặc đếm theo từng giá trị của một cột. '
      'Chỉ dùng khi người dùng HỎI / XEM danh sách hoặc số liệu. Giá trị phải là giá trị CÓ SẴN trong cột đó. KHÔNG dùng để tìm theo nội dung chữ (mục tiêu, KPI, vướng mắc): dùng tim_noi_dung. '
      'KHÔNG dùng khi người dùng đang GÁN / ĐỔI một giá trị cho các dự án đó (dùng sua_bang). Đếm theo từng giá trị của một cột (nhóm, tiến độ, người phụ trách…): dùng dem_theo; dem_theo = phu_trach chỉ khi hỏi về nhiều dự án / cả bảng. Hỏi về MỘT dự án cụ thể (kể cả "ai phụ trách I.A.1.1") thì dùng xem_du_an.',
@@ -25,7 +33,8 @@ TOOLS = [
          'han': {'type': 'string', 'enum': ['', 'da_qua_han', '7_ngay', '14_ngay', '30_ngay']},
          'sap_xep': {'type': 'string', 'enum': ['', *qa.SORTS]},
          'gioi_han': {'type': 'integer', 'description': 'số dự án muốn xem, 0 nếu không nêu'},
-         'dem_theo': {'type': 'string', 'enum': ['', *qa.GROUP_BY[1:]], 'description': 'đếm theo từng giá trị của cột này'}}}},
+         'dem_theo': {'type': 'string', 'enum': ['', *qa.GROUP_BY[1:]], 'description': 'đếm theo từng giá trị của cột này'},
+         'hien_thi': _HIEN_THI}}},
     {'name': 'xem_du_an', 'description': 'Xem thông tin MỘT dự án cụ thể, theo mã hoặc theo tên (tên có thể viết thiếu, không dấu hoặc nói lái). Dùng khi người dùng HỎI / MUỐN XEM một dự án; '
      'xem danh sách "Dự án có tên gần nghĩa nhất với câu" để biết mã. KHÔNG dùng khi người dùng đang GÁN / ĐỔI giá trị cho dự án đó (dùng sua_bang).',
      'parameters': {'type': 'object', 'properties': {'ma_hoac_ten': {'type': 'string'}, 'muc_chi_tiet': {'type': 'string', 'enum': ['ngan', 'vua', 'day_du']}}, 'required': ['ma_hoac_ten']}},
@@ -97,7 +106,7 @@ def _empty(facts: dict) -> bool:
 def _to_d(name: str, a: dict, rows: list[dict], question: str, cands: list[dict]) -> tuple[dict | None, str]:
     """Đổi lời gọi công cụ thành dạng V-LLM-router đã có (để dùng lại toàn bộ bước kiểm tra). Trả (d, lỗi); lỗi viết để V-LLM đọc và tự sửa."""
     if name == 'tong_quan':
-        return {'query': 'summary'}, ''
+        return {'query': 'summary', **_va(a)}, ''
     if name == 'soan_nhan_xet':
         return {'query': 'nhan_xet'}, ''
     if name == 'kiem_tra_du_lieu':
@@ -128,9 +137,9 @@ def _to_d(name: str, a: dict, rows: list[dict], question: str, cands: list[dict]
                               'thì dùng tim_noi_dung; nếu nói về một dự án cụ thể thì dùng xem_du_an.')
             conds.append({'field': c['cot'], 'value': val, **({'negate': True} if c.get('phu_dinh') is True else {})})
         d = {'query': 'analyze', 'filters': conds, 'group_by': a.get('dem_theo') or '', 'sort': a.get('sap_xep') or '', 'limit': a.get('gioi_han') if isinstance(a.get('gioi_han'), int) else 0,
-             'due': a.get('han') or '', 'list_each': False}
+             'due': a.get('han') or '', 'list_each': False, **_va(a)}
         if len(conds) == 1 and not conds[0].get('negate') and not (d['group_by'] or d['sort'] or d['limit'] or d['due']):
-            d = {'query': 'filter', 'field': conds[0]['field'], 'value': conds[0]['value']}
+            d = {'query': 'filter', 'field': conds[0]['field'], 'value': conds[0]['value'], **_va(a)}
         return d, ''
     if name == 'xem_du_an':
         ref = str(a.get('ma_hoac_ten') or '').strip()

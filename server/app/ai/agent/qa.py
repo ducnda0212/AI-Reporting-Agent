@@ -35,6 +35,7 @@ GROUP_BY = ['', *FIELDS, 'phu_trach']
 QUERIES = ['summary', 'filter', 'analyze', 'search', 'project', 'pending', 'edit', 'draft', 'view', 'approve', 'help', 'prioritize', 'unknown']  # 'projects' (nhiều mã vừa nêu ở câu trước) chỉ do luật nối tiếp tạo ra, AI không chọn
 TOOL_QUERIES = ['nhan_xet', 'kiem_tra', 'giai_thich_cot', 'export', 'undo']  # chỉ chế độ công cụ tạo ra (router không có trong enum)
 MAX_HISTORY = 8  # số câu gần nhất giữ làm ngữ cảnh hội thoại
+VIEW_AS = ('the', 'tron', 'cot', 'nhom', 'han', 'ma_tran', 'bang')  # dạng hiển thị người dùng nói rõ (the = thẻ số tổng quan, tron = vành khuyên, cot = cột ngang, nhom = theo nhóm, han = theo hạn, ma_tran, bang)
 VIEW_ACTIONS = ['hide', 'show', 'only_fix', 'show_all']  # ẩn cột, hiện cột, chỉ xem dòng cần sửa, bỏ lọc
 SORTS = {'han_gan_nhat': 'hạn sớm nhất', 'han_xa_nhat': 'hạn xa nhất'}
 DUE_RE = re.compile(r'^(?:da_qua_han|\d{1,3}_ngay)$')
@@ -1575,6 +1576,8 @@ def _ask(question: str, raw_rows: list, fields: list | None = None, history: lis
         facts = _explain_col(spec.get('column') or '', columns)
     else:
         facts = pre if pre is not None else compute(spec, rows, question, m, timing)
+    if spec.get('view_as') in VIEW_AS and isinstance(facts, dict):
+        facts['hien_thi'] = spec['view_as']   # giao diện mở đúng dạng người dùng yêu cầu; không nói thì giao diện tự chọn
     if facts.get('phan_tich'):
         facts['muc_chi_tiet'] = spec.get('detail') or 'vua'   # giao diện vẽ nhiều hay ít theo mức này
     answer, codes, by, problems = _write(question, facts, rows, m, timing)
