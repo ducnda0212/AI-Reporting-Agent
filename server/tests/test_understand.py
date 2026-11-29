@@ -51,3 +51,13 @@ def test_ask_prefixes_what_was_understood():
     got = qa.ask('Hằng phụ trách những dự án nào', [dict(x) for x in ROWS])
     assert got['answer'].startswith('Mình hiểu "Hằng" là Bùi Thanh Hằng.') and got['codes'] == ['I.A.1.1']
     assert got['understood'][0]['gia_tri'] == 'Bùi Thanh Hằng'
+
+
+def test_chu_y_is_not_a_pronoun_for_the_previous_person():
+    """"chú ý" nghĩa là lưu ý, không phải "chú ấy": không được lấy tên người của câu trước."""
+    hist = [{'q': 'Hằng phụ trách những dự án nào?', 'codes': [], 'a': ''}]
+    for q in ('Tóm tắt tuần này: dự án nào cần PMO chú ý nhất?', 'chú ý dự án nào đến hạn', 'có gì cần chú ý không', 'lưu ý gì tuần này'):
+        r = _q(q, hist)
+        assert r['question'] == q and not r['notes'], q
+    r = _q('chú ấy làm gì', hist)
+    assert r['question'] == 'Bùi Thanh Hằng làm gì'

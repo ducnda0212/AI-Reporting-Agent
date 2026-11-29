@@ -86,8 +86,26 @@ export interface FactAnalysis {
   con_lai_nhom?: number;
 }
 /** Số liệu backend tính sẵn cho câu trả lời; giao diện dùng để dựng danh sách và thống kê. Mọi trường đều tuỳ chọn. */
+/** Cách vẽ một khối insight. */
+export type InsightView = 'the' | 'tron' | 'cot' | 'dong_thoi_gian' | 'ma_tran' | 'bang';
+export type InsightTone = 'ok' | 'warn' | 'bad' | 'mute' | '';
+export interface InsightBase { tieu_de: string; ly_do: string; mac_dinh: InsightView; views: InsightView[] }
+export interface InsightSlice { nhan: string; so: number; tone: InsightTone; ma?: string[] }
+export type InsightBlock = InsightBase & (
+  | { loai: 'phan_bo' | 'xep_hang'; muc: InsightSlice[]; tong: number }
+  | { loai: 'han'; muc: { ma: string; ten: string; han: string; con_ngay: number }[]; hom_nay?: string; ngay_don?: { ngay: string; ma: string[] }[] }
+  | { loai: 'danh_sach'; cot: { k: string; nhan: string }[]; hang: { ma: string; ten: string; o: Record<string, string | number | null> }[]; tong: number }
+  | { loai: 'van_de'; muc: { ma: string; ten: string; muc_do: string; nguyen_nhan: string; tom_tat: string; tien_do: string }[];
+      nhom?: { ten: string; ma: string[]; so_du_an: number; so_nghiem_trong: number }[]; dem?: { tong_xet?: number; co_van_de?: number; nghiem_trong?: number; nho?: number } }
+  | { loai: 'uu_tien'; muc: { ma: string; priority: string; loai: string; canh_bao: string; hanh_dong: string; do_chac_chan: string; impact: number | null; urgency: number | null }[]; luoi: string[][] }
+  | { loai: 'xu_huong'; tuan: { tuan: number; co_bao_cao: number; co_van_de: number }[]; thay_doi: { moi: string[]; het: string[]; con: string[]; chua_bao_cao: string[] }; tuan_a?: number; tuan_b?: number }
+  | { loai: 'ma_tran'; hang: string[]; cot: string[]; o: number[][]; ma?: string[][] }
+  | { loai: 'dien_bien'; ma: string; tuan: { tuan: number; da_lam: string; ke_hoach: string; van_de: string }[] }
+  | { loai: 'the_so'; the: { nhan: string; gia_tri: number | string; phu?: string }[] }
+);
+
 export interface AgentFacts {
-  kieu?: string; so_luong?: number; so_doan?: number; tong?: number; con_lai?: number; tim_thay?: boolean; khop?: boolean;
+  kieu?: string; nguon?: { tuan?: string; du_an?: string[] }; so_luong?: number; so_doan?: number; tong?: number; con_lai?: number; tim_thay?: boolean; khop?: boolean;
   du_an?: FactProject | FactProject[] | null;
   doan?: FactPassage[];
   theo_tien_do?: Record<string, number>; theo_muc_do_rui_ro?: Record<string, number>;
@@ -97,6 +115,8 @@ export interface AgentFacts {
   phan_tich?: FactAnalysis;
   /** Mức chi tiết V-LLM chọn theo ý người dùng: ngan = chỉ thẻ số, vua = thẻ số + nhận xét + biểu đồ chính (mặc định), day_du = tất cả. */
   muc_chi_tiet?: 'ngan' | 'vua' | 'day_du';
+  /** Khối insight cho panel bên phải (chat mode): server dựng từ kết quả công cụ, giao diện chỉ vẽ. */
+  hinh?: InsightBlock[];
   /** Mã dự án người dùng hỏi (câu hỏi theo mã). */
   ma_hoi?: string; ve?: string; lua_chon?: string[]; truong_hoi?: string[]; so_sanh?: boolean; dang_chay?: number;
   /** Gợi ý ưu tiên khi cắt giảm (kieu = 'prioritize'). */
@@ -111,6 +131,8 @@ export interface AgentAnswer {
   /** Câu dẫn ngắn khi dùng câu mẫu (không liệt kê mã; danh sách do giao diện dựng từ `facts`). Chuỗi rỗng = chỉ hiện danh sách. */
   lead?: string;
   facts?: AgentFacts;
+  /** Thời gian xử lý; `chanDoan` có khi câu trả lời lâu hơn 30 giây: backend đã kiểm tra là lỗi kết nối, V-LLM quá tải hay chỉ nhiều lượt. */
+  timing?: { chanDoan?: { loai: string; ket_luan: string; tong_giay?: number } };
   /** Mã các dự án câu trả lời vừa nêu (tối đa 12), dùng làm ngữ cảnh cho câu hỏi kế tiếp. */
   scope?: string[];
   /** V-LLM đọc ra người dùng muốn làm gì trên giao diện (intent = 'view' | 'draft' | 'approve'): backend chỉ nói ý định, giao diện thực hiện. */
@@ -122,8 +144,9 @@ export interface AgentAnswer {
 export interface AgentTurn { q: string; codes: string[]; a?: string }
 
 /** `columns` (tên cột, sửa được không, giá trị cho phép) để Agent trả lời "cột này là gì / điền được không"; chỉ là thông tin, không làm câu hỏi thành lệnh sửa. */
-export const agentAsk = (question: string, rows: AgentRow[], history: AgentTurn[] = [], columns: AgentEditField[] = []) =>
-  req<AgentAnswer>('/api/agent/ask', { method: 'POST', body: JSON.stringify({ question, rows, history, columns }) }, 60000);
+/** `week` = nhãn tuần đang xem ("Tuần 04/11 · 23–30/11"): backend chỉ đọc comment trong tuần đó và ghi tuần vào nguồn câu trả lời. */
+export const agentAsk = (question: string, rows: AgentRow[], history: AgentTurn[] = [], columns: AgentEditField[] = [], week = '') =>
+  req<AgentAnswer>('/api/agent/ask', { method: 'POST', body: JSON.stringify({ question, rows, history, columns, week }) }, 60000);
 
 /** Nạp sẵn embeddings cho bảng khi mở Trợ lý; không bao giờ làm hỏng luồng chính. */
 export const agentWarm = (rows: AgentRow[]) =>

@@ -228,6 +228,8 @@ def build_cases() -> list[dict]:
         _case('L32', 'TIN-03', 'Vấn đề của I.A.6.2 nên xử lý thế nào và mức ưu tiên ra sao?', 'chu', need=[('tiêu chí chung', 'tiêu chí'), ('P1', 'P2', 'P3', 'P4'), ('ANBM', 'DPO')],
               no=[r'(thue|mua|tuyen) (them )?(nhan su|ngoai)'], note='cách xử lý lấy từ Bộ tiêu chí chung (C7 phụ thuộc bên ngoài, ma trận action), có nêu nguồn và Priority'),
         _case('L33', 'TIN-04', 'Tuần 3 của I.A.5.2 thế nào?', 'nguon', expect_code='I.A.5.2', expect_week='Tuần 3', note='nguồn do code ghi: dự án I.A.5.2, tuần 3 (đúng tuần người dùng hỏi)'),
+        _case('L34', 'SS-01', 'Tuần 4 so với tuần 3 có bao nhiêu dự án mới ghi vấn đề?', 'chu', need=[('10 dự án', '10 du an', 'mười dự án')], note='code đếm: tuần 3 chưa dự án nào ghi vấn đề, tuần 4 có 10 dự án'),
+        _case('L35', 'SS-02', 'So với tuần 3, I.A.5.2 thay đổi gì?', 'chu', need=[('90%', 'ổn định'), ('25%', 'sai lệch', 'Mùa Đông Xanh')], note='tuần 3 ổn định hoàn tất 90% API; tuần 4 sai lệch, nguy cơ vượt 25% ngân sách'),
     ]
 
 
@@ -302,7 +304,7 @@ def score(case: dict, resp: dict) -> tuple[bool, str]:
     return False, '?'
 
 
-def run(mode: str, verbose: bool = False, only: list[str] | None = None, path: Path = FILE) -> int:
+def run(mode: str, verbose: bool = False, only: list[str] | None = None, path: Path = FILE, skip_code: bool = False) -> int:
     from server.app.ai.agent import qa
     from server.app.ai.settings import settings
     if mode == 'live' and (settings.mode != 'vllm' or settings.problems()):
@@ -313,21 +315,22 @@ def run(mode: str, verbose: bool = False, only: list[str] | None = None, path: P
         settings.mode = 'mock'
     qa._today = lambda: TODAY
     try:
-        return _run(qa, mode, verbose, only, path)
+        return _run(qa, mode, verbose, only, path, skip_code)
     finally:
         settings.mode, qa._today = old_mode, old_today
 
 
-def _run(qa, mode: str, verbose: bool, only: list[str] | None, path: Path) -> int:
+def _run(qa, mode: str, verbose: bool, only: list[str] | None, path: Path, skip_code: bool = False) -> int:
     rows, arows = load(path)
     print(f'File {path.name}: {len(rows)} dự án | kỳ {CYCLE} | hôm nay {TODAY:%d/%m/%Y} | chế độ {mode}')
-    print('\n== Tầng CODE: bằng chứng có nằm trong dữ liệu gửi cho AI không ==')
-    checks = check_code(rows, arows) + check_edit(rows, mode) + (check_answer(arows) if mode == 'offline' else [])
+    print('\n== Tầng CODE: bằng chứng có nằm trong dữ liệu gửi cho AI không ==' + (' (bỏ qua: --chi-ai)' if skip_code else ''))
+    checks = [] if skip_code else check_code(rows, arows) + check_edit(rows, mode) + (check_answer(arows) if mode == 'offline' else [])
     ok_code = 0
     for cid, name, ok, why in checks:
         ok_code += ok
         print(f'{"ĐẠT " if ok else "SAI "} {cid} {name}' + (f'\n      {why}' if why else ''))
-    print(f'-> tầng code: {ok_code}/{len(checks)} đạt')
+    if checks:
+        print(f'-> tầng code: {ok_code}/{len(checks)} đạt')
     fail = ok_code != len(checks)
     if mode == 'live':
         print('\n== Tầng AI: hỏi Trợ lý, chấm bằng đáp án viết tay ==')
@@ -364,9 +367,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument('--mode', choices=['offline', 'live'], default='offline')
     ap.add_argument('--file', type=Path, default=FILE)
     ap.add_argument('--verbose', action='store_true')
+    ap.add_argument('--chi-ai', action='store_true', help='bỏ qua tầng code, chỉ chạy tầng AI (nhanh khi chạy vài ca)')
     ap.add_argument('ids', nargs='*', help='chỉ chạy các ca AI này (vd L04 L08)')
     a = ap.parse_args(argv)
-    return run(a.mode, a.verbose, a.ids, a.file)
+    return run(a.mode, a.verbose, a.ids, a.file, a.chi_ai)
 
 
 if __name__ == '__main__':

@@ -174,3 +174,79 @@ def test_every_way_of_writing_a_tool_call_as_text_is_understood():
         assert got and got['name'] == 'truy_van_bang' and got['arguments'] == args, text
     assert chat._tool_in_text('Có 2 dự án {không phải json}', names) is None
     assert chat._tool_in_text('{"name": "xoa_het", "arguments": {}}', names) is None
+
+
+def test_week_window_reads_the_week_label():
+    assert chat.week_window('Tuần 04/11 · 23–30/11') == ((11, 23), (11, 30))
+    assert chat.week_window('Tuần 01/11 · 31/10–06/11') == ((10, 31), (11, 6))
+    assert chat.week_window('') is None and chat.week_window('tuần hiện tại') is None
+
+
+def test_old_week_comments_are_not_counted_for_this_week():
+    raw = ('12/Nov/26 9:05 AM;712020:aaa;[PO - An] tuần trước bị chặn bởi ANBM\n'
+           '25/Nov/26 1:07 AM;712020:bbb;[PO - An] tuần này đã có ETA')
+    out = chat.comments_in_week(raw, 'Tuần 04/11 · 23–30/11')
+    assert 'tuần này đã có ETA' in out and 'tuần trước bị chặn' not in out
+    assert chat.comments_in_week(raw, '') == raw                      # không đọc được tuần thì giữ nguyên
+    assert chat.comments_in_week('không có ngày', 'Tuần 04/11 · 23–30/11') == 'không có ngày'
+
+
+def test_week_comparison_tool_is_called_with_the_viewed_week(agent):
+    agent['script'] = [('tool', 'so_sanh_tuan', {'tuan_a': 3, 'tuan_b': 4, 'ma': ['I.A.1.1']}), ('text', 'Tuần 4 có 1 dự án ghi vấn đề (I.A.1.1), tuần 3 chưa có.')]
+    raw = [dict(r, jiraProgress=r['jira_progress']) for r in ROWS]
+    raw[0]['prev'] = 'Tuần 3 – đã làm: Ổn định.; kế hoạch: Chạy thử.'
+    res = chat.run('so tuần 4 với tuần 3', qa._clean_rows(raw), {}, [], 'Tuần 04/11 · 23–30/11')
+    assert res['kind'] == 'answer' and 'so_sanh_tuan' in res['facts']['cong_cu']
+    tool_msg = [m for m in agent['seen'][-1] if m['role'] == 'tool'][-1]['content']
+    d = json.loads(tool_msg)
+    assert (d['tuan_a'], d['tuan_b']) == (3, 4) and d['moi_phat_sinh_van_de'] == ['I.A.1.1', 'II.A.1.1']
+
+
+def _wk_rows():
+    raw = [dict(r, jiraProgress=r['jira_progress']) for r in ROWS]
+    raw[1]['name'] = 'Gợi ý món ăn cá nhân hóa'
+    raw[1]['prev'] = 'Tuần 3 – đã làm: Gửi bản dự thảo PRD chờ duyệt.; kế hoạch: Chờ PO rà soát.'
+    raw[1]['issue'] = 'PRD treo 2 tuần chưa duyệt.'
+    return qa._clean_rows(raw)
+
+
+def _detail(agent):
+    tool_msg = [m for m in agent['seen'][-1] if m['role'] == 'tool'][-1]['content']
+    return json.loads(tool_msg).get('chi_tiet') or []
+
+
+def test_week_compare_reads_the_project_name_the_ai_passes_instead_of_a_code(agent):
+    """Lỗi thật: V-LLM ghi TÊN dự án vào tham số ma, code bỏ tên đó nên chỉ trả số liệu chung cả bảng."""
+    agent['script'] = [('tool', 'so_sanh_tuan', {'tuan_a': 3, 'tuan_b': 4, 'ma': ['Gợi ý món ăn cá nhân hóa']}), ('text', 'I.A.2.1 tuần 4 chưa tiến triển.')]
+    chat.run('dự án Gợi ý món ăn cá nhân hóa, tuần 4 khác j tuần 3', _wk_rows(), {}, [], 'Tuần 04/11 · 23–30/11')
+    assert [d['ma'] for d in _detail(agent)] == ['I.A.2.1']
+    assert 'I.A.2.1' in agent['seen'][0][0]['content'].split('Dự án người dùng đang nói tới:')[1]
+
+
+def test_week_compare_falls_back_to_the_project_named_in_the_question(agent):
+    agent['script'] = [('tool', 'so_sanh_tuan', {}), ('text', 'I.A.2.1 tuần 4 chưa tiến triển.')]
+    chat.run('dự án Gợi ý món ăn cá nhân hóa, tuần 4 khác j tuần 3', _wk_rows(), {}, [], 'Tuần 04/11 · 23–30/11')
+    assert [d['ma'] for d in _detail(agent)] == ['I.A.2.1']
+
+
+def test_week_compare_follows_the_project_of_the_previous_turn(agent):
+    agent['script'] = [('tool', 'so_sanh_tuan', {}), ('text', 'I.A.2.1 tuần 4 chưa tiến triển.')]
+    hist = [{'q': 'Gợi ý món ăn cá nhân hóa tiến độ sao', 'codes': ['I.A.2.1'], 'a': 'I.A.2.1 đúng tiến độ.'}]
+    chat.run('dự án đó tuần 4 khác gì tuần 3', _wk_rows(), {}, hist, 'Tuần 04/11 · 23–30/11')
+    assert [d['ma'] for d in _detail(agent)] == ['I.A.2.1']
+
+
+def test_general_week_compare_without_a_project_stays_general(agent):
+    agent['script'] = [('tool', 'so_sanh_tuan', {}), ('text', 'Tuần 4 có 2 dự án ghi vấn đề.')]
+    chat.run('so sánh tuần 4 với tuần 3', _wk_rows(), {}, [], 'Tuần 04/11 · 23–30/11')
+    assert _detail(agent) == []
+
+
+def test_short_follow_up_after_one_project_keeps_that_project_but_a_whole_table_question_does_not(agent):
+    hist = [{'q': 'Gợi ý món ăn cá nhân hóa tiến độ sao', 'codes': ['I.A.2.1'], 'a': 'I.A.2.1 đúng tiến độ.'}]
+    agent['script'] = [('tool', 'so_sanh_tuan', {}), ('text', 'ok I.A.2.1')]
+    chat.run('còn tuần 4 khác gì tuần 3', _wk_rows(), {}, hist, 'Tuần 04/11 · 23–30/11')
+    assert [d['ma'] for d in _detail(agent)] == ['I.A.2.1']
+    agent['script'] = [('tool', 'so_sanh_tuan', {}), ('text', 'Tuần 4 có 2 dự án ghi vấn đề.')]
+    chat.run('các dự án tuần 4 khác gì tuần 3', _wk_rows(), {}, hist, 'Tuần 04/11 · 23–30/11')
+    assert _detail(agent) == []

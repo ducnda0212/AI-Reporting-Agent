@@ -1,6 +1,7 @@
 /* Trợ lý AI: hỏi đáp + Agent sửa bảng qua BẢN XEM TRƯỚC (chỉ áp dụng khi duyệt), khung "AI soạn nháp", Gọi AI soạn ô trống,
    con trỏ ✦ Agent. Port từ prototype v4 (askSend R8f, stgAdd/stgHtml R8, panelTrace/trSet, aiStart, agWalk). */
 import type { Draft } from 'immer';
+import { WEEKS } from '@/data/constants';
 import { aiDrafts, askAnswer, exTT, isLate, trDraft, trInputs, trText, type TrVariant } from '@/lib/ai';
 import { agentAsk, agentEdit, agentWarm, aiStatus, draftRemote, type AgentAnswer, type AgentRow, type AgentTurn, type AiStatus } from '@/lib/api';
 import { editFields, editHtml, editRows, looksLikeEdit, toStageItems } from '@/lib/agentEdit';
@@ -103,6 +104,13 @@ function answer(q: string, replaceBusy: boolean, cmd?: string | string[]): strin
   return id;
 }
 
+/** Ghi một lượt hỏi - đáp có sẵn vào cuộc trò chuyện, không gọi AI (vd "đổi sang dạng cột" chỉ đổi cách vẽ ở panel Insight). */
+export function askNote(q: string, html: string): void {
+  const L = getState().askLog;
+  if (!q.trim() || (L.length && L[L.length - 1].busy)) return;
+  mutate((d) => { d.askLog.push({ q: q.trim(), a: { html, act: [] } }); syncChat(d); });
+}
+
 /** Hỏi ngay (không hiệu ứng gõ). Lệnh sửa bảng chỉ tạo bản xem trước trong `stages`; trả id bản đó, hoặc `null`. */
 export function askSubmit(q: string): string | null {
   const t = q.trim();
@@ -161,7 +169,8 @@ async function remoteAsk(q: string): Promise<AgentAnswer | null> {
   const sel = s.sel ? s.allRows[s.sel.i] : null;
   const hist = memoryOf(s);
   const history = sel && rows.some((r) => r.ma === sel.ma) ? [{ q: '(dòng đang chọn trên bảng)', codes: [sel.ma] }, ...hist] : hist;
-  try { return await agentAsk(q, rows.map((r) => agentRow(r, s)), history, editFields()); } catch { return null; }
+  const wk = activeWkOf(s), week = (s.weeks?.find((w) => w.k === wk) ?? WEEKS.find((w) => w.k === wk))?.name ?? '';
+  try { return await agentAsk(q, rows.map((r) => agentRow(r, s)), history, editFields(), week); } catch { return null; }
 }
 
 /** Nạp sẵn embeddings cho bảng khi mở Trợ lý, để câu hỏi đầu tiên không phải chờ. Chạy ngầm, lỗi thì bỏ qua (câu hỏi tự nạp lúc cần); nội dung bảng không đổi thì không gửi lại. */
@@ -242,7 +251,7 @@ async function decide(q: string): Promise<Decision> {
     const cmd = intentCommand(res);
     return cmd ? { kind: 'local', cmd } : { kind: 'say', html: 'Mình hiểu bạn muốn đổi cách xem bảng nhưng chưa rõ cột nào. Bạn nói tên hoặc ký hiệu cột nhé, ví dụ: <i>Ẩn cột Note</i>.' };
   }
-  return { kind: 'html', html: agentHtml(res, rowsOf(getState())), scope: res.scope ?? [] };
+  return { kind: 'html', html: agentHtml(res, rowsOf(getState()), true), scope: res.scope ?? [] };
 }
 
 /** Hiện câu trả lời sau tối thiểu 650ms + 8ms/ký tự (như hiệu ứng gõ cũ); backend tắt/lỗi thì rơi về luật tại chỗ. */
