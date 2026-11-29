@@ -118,14 +118,16 @@ def _group(items: list[dict], client, model: str | None) -> tuple[list[dict], li
             continue
         seen.update(ma)
         groups.append({'ten': re.sub(r'\s+', ' ', str(g.get('ten') or '')).strip()[:100] or 'Nhóm vấn đề chung', 'ma': ma,
-                       'so_du_an': len(ma), 'so_nghiem_trong': sum(sev[c] for c in ma)})
+                       'so_du_an': len(ma), 'so_nghiem_trong': sum(sev[c] for c in ma),
+                       'nghiem_trong_ma': [c for c in ma if sev[c]], 'nho_ma': [c for c in ma if not sev[c]]})   # dự án nhỏ nằm chung nhóm vẫn là NHỎ
     groups.sort(key=lambda g: (-g['so_du_an'], -g['so_nghiem_trong']))
     for i, g in enumerate(groups, 1):
         g['hang'] = i
     return groups, [c for c in codes if c not in seen]
 
 
-def review(rows: list[dict], m, client, model: str | None = None, codes: list[str] | None = None, group: bool = False) -> dict:
+def review(rows: list[dict], m, client, model: str | None = None, codes: list[str] | None = None, group: bool = False,
+           muc_do: str = 'tat_ca', liet_ke_sach: bool = True) -> dict:
     """Rà từng dự án (song song), rồi code gom kết quả. `codes`: chỉ rà các dự án này; bỏ trống = cả bảng."""
     pick = [r for r in rows if not codes or r['code'] in set(codes)]
     verdict: dict[str, dict | None] = {}
@@ -145,7 +147,16 @@ def review(rows: list[dict], m, client, model: str | None = None, codes: list[st
     items.sort(key=lambda x: 0 if x['muc_do'] == 'nghiêm trọng' else 1)   # sort ổn định: giữ thứ tự bảng trong cùng mức
     out: dict = {'so_du_an_xet': len(pick), 'so_co_van_de': len(items),
                  'so_nghiem_trong': sum(x['muc_do'] == 'nghiêm trọng' for x in items), 'so_nho': sum(x['muc_do'] == 'nhỏ' for x in items),
+                 'nghiem_trong_ma': [x['ma'] for x in items if x['muc_do'] == 'nghiêm trọng'], 'nho_ma': [x['ma'] for x in items if x['muc_do'] != 'nghiêm trọng'],
                  'co_van_de': items, 'khong_co_van_de': [r['code'] for r in pick if verdict[r['code']] and not verdict[r['code']]['co_van_de']]}
+    if muc_do in ('nghiem_trong', 'nho'):   # hỏi riêng một mức: chỉ trả đúng các dự án ở mức đó (số đếm các mức khác vẫn có), để lời viết không lẫn dự án khác
+        want = muc_do == 'nghiem_trong'
+        items = [x for x in items if (x['muc_do'] == 'nghiêm trọng') == want]
+        out['co_van_de'] = items
+        out.pop('nho_ma' if want else 'nghiem_trong_ma', None)
+        out['ghi_chu_loc'] = 'Đã lọc theo mức ' + ('NGHIÊM TRỌNG' if want else 'NHỎ') + ': chỉ nêu các dự án trong co_van_de; số dự án ở mức còn lại chỉ có thể nói bằng số, không nêu mã.'
+    if not liet_ke_sach:   # không đưa mã các dự án sạch ra nếu người dùng không hỏi tới chúng
+        out['so_khong_co_van_de'] = len(out.pop('khong_co_van_de'))
     if bad:
         out['khong_ro'] = bad
         out['ghi_chu'] = 'Các dự án trong khong_ro chưa rà được (V-LLM lỗi): đọc từng dự án bằng doc_du_an trước khi kết luận.'

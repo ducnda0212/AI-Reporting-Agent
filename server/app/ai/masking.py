@@ -38,5 +38,5 @@ class Masker:
         if isinstance(value, list):
             return [self.unmask(v) for v in value]
         if isinstance(value, dict):
-            return {k: self.unmask(v) for k, v in value.items()}
+            return {(self.unmask(k) if isinstance(k, str) else k): self.unmask(v) for k, v in value.items()}   # khoá cũng có thể là tên người (đếm theo người phụ trách)
         return value

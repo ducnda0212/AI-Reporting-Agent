@@ -128,12 +128,26 @@ async function backendReady(): Promise<boolean> {
   return !!st && st.mode === 'vllm' && st.problems.length === 0;
 }
 
+/** Người theo từng vai trò của một dự án (các cột nhóm tổ chức: PO, AI Engineer, AI researcher, MLOps…), để Trợ lý trả lời "ai làm vai gì". */
+const TEAM_IDS = ['gdk', 'tp', 'bo', 'po', 'aieng', 'airs', 'mlops', 'swe'] as const;
+function teamText(show: (id: string) => string): string {
+  return TEAM_IDS.map((id) => { const v = show(id).trim(); return v ? fieldById(id)!.name.split(' (')[0] + ': ' + v : ''; }).filter(Boolean).join('; ');
+}
+
+const OTHER_IDS = ['output', 'caitien', 'giatri', 'tt1', 'action', 'nextstep', 'loai', 'link', 'domain', 'market', 'uoctinh'] as const;
+/** Các cột còn lại chưa có chỗ riêng trong dòng gửi Trợ lý: để hỏi gì về một dự án cũng có dữ liệu để trả lời. */
+function otherCells(show: (id: string) => string): Record<string, string> {
+  const out: Record<string, string> = {};
+  OTHER_IDS.forEach((id) => { const v = show(id).trim(); if (v) out[fieldById(id)!.name] = v.slice(0, 300); });
+  return out;
+}
+
 /** Một dòng bảng theo đúng giá trị đang hiển thị; "Tiến độ" dùng cùng quy tắc với câu trả lời tại chỗ. */
 function agentRow(r: Row, s: AppState): AgentRow {
   const show = (id: string): string => displayText(r, fieldById(id)!, s) || '';
   return {
     code: r.ma, name: r.viec, group: show('mang'), status: show('tt'), progress: exTT(r, s), risk: r.ai.rui?.text || show('rui'),
-    pic: show('pic'), start: show('start'), end: show('end'), pending: (['rui', 'kh', 'vd'] as const).some((k) => !!r.ai[k] && !r.ai[k]!.ok),
+    pic: show('pic'), team: teamText(show), cells: otherCells(show), start: show('start'), end: show('end'), pending: (['rui', 'kh', 'vd'] as const).some((k) => !!r.ai[k] && !r.ai[k]!.ok),
     ...textColumns(show, r.comment, activeWkOf(s)),
     step: show('buoc'), priority: show('prio'), jiraProgress: (r.rawProgress || '').trim(), subtasks: subtaskText(r.subtasks),
   };

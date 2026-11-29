@@ -240,6 +240,7 @@ def _masker(rows: list[dict]) -> Masker:
     """Che tên người phụ trách, cả bản có dấu lẫn bản gõ không dấu (câu hỏi hay viết "Nguyen Van An")."""
     m = Masker(settings.mask_names)
     m.add(*(r['pic'] for r in rows))
+    m.add(*(p.split(':', 1)[-1] for r in rows for p in re.split(r'[;\n]', str(r.get('team') or '')) if p.strip()))   # tên trong cột đội ngũ ("Vai trò: Họ tên")
     m.add(*_comment_authors(rows))   # tác giả comment (dạng "ngày;Họ tên;nội dung") thường không phải người phụ trách nhưng cũng là tên người
     for name in list(m.fwd):
         alias = _unaccent(name)
@@ -255,7 +256,8 @@ def _clean_rows(rows: list) -> list[dict]:
             continue
         out.append({'code': str(r['code']).strip(), 'name': str(r.get('name') or '')[:200], 'group': str(r.get('group') or '').strip(),
                     'status': str(r.get('status') or '').strip(), 'progress': str(r.get('progress') or '').strip(),
-                    'risk': str(r.get('risk') or '').strip(), 'pic': str(r.get('pic') or '').strip(),
+                    'risk': str(r.get('risk') or '').strip(), 'pic': str(r.get('pic') or '').strip(), 'team': str(r.get('team') or '')[:500],
+                    'cells': {str(k)[:60]: str(v)[:300] for k, v in list((r.get('cells') or {}).items())[:30] if str(v or '').strip()} if isinstance(r.get('cells'), dict) else {},
                     'start': str(r.get('start') or ''), 'end': str(r.get('end') or ''), 'pending': bool(r.get('pending')),
                     'step': str(r.get('step') or '').strip(), 'priority': str(r.get('priority') or '').strip(), 'jira_progress': str(r.get('jiraProgress') or '').strip(),
                     **{k: str(r.get(k) or '')[:rag.MAX_FIELD_CHARS] for k in rag.TEXT_FIELDS if k != 'name'}})
@@ -752,10 +754,13 @@ def _item(r: dict, m: Masker) -> dict:
             'han': r['end'], 'phu_trach': m.mask(r['pic']), 'co_o_nhap_ai_cho_duyet': r['pending']}
 
 
-def _project_extra(r: dict) -> dict:
+def _project_extra(r: dict, m: Masker | None = None) -> dict:
     """Thông tin thêm khi hỏi về MỘT dự án: bước, ưu tiên, tiến độ gốc trên Jira (trước khi quy đổi). Ô trống thì bỏ."""
     extra = {'buoc': r.get('step', ''), 'uu_tien': r.get('priority', ''), 'tien_do_jira': r.get('jira_progress', ''),
              'subtask': (r.get('subtasks') or '').split('\n', 1)[0]}   # "3/5 subtask đã xong, còn 2 chưa xong"
+    if m is not None:   # đội ngũ theo vai trò và các cột còn lại của bảng (Domain, Market, Loại dự án, Next Step…): để trả lời được mọi ô của dự án
+        extra['doi_ngu'] = m.mask(r.get('team', ''))
+        extra['cot_khac'] = {k: m.mask(v) for k, v in (r.get('cells') or {}).items()}
     return {k: v for k, v in extra.items() if v}
 
 
@@ -1184,7 +1189,7 @@ def compute(spec: dict, rows: list[dict], question: str, m: Masker, timing: dict
         return _prioritize(rows, m, spec)
     if q == 'project':
         r = next((x for x in rows if x['code'].lower() == spec['value'].lower()), None)
-        out = {'kieu': 'project', 'tim_thay': bool(r), 'du_an': {**_item(r, m), **_project_extra(r)} if r else None, 'ma_hoi': spec['value']}
+        out = {'kieu': 'project', 'tim_thay': bool(r), 'du_an': {**_item(r, m), **_project_extra(r, m)} if r else None, 'ma_hoi': spec['value']}
         asked = content_fields(question)   # hỏi đúng một ô của dự án ("các mốc của X", "kế hoạch tuần sau của X"): trả nội dung ô đó, kể cả khi V-LLM đọc ra người dùng chỉ cần câu ngắn
         if r and (spec.get('detail') != 'ngan' or asked):  # hỏi về MỘT dự án: trừ khi V-LLM đọc ra người dùng chỉ cần câu trả lời nhanh, luôn kèm nội dung báo cáo (cùng câu hỏi thì cùng dạng câu trả lời); người dùng muốn báo cáo chi tiết: kèm mọi ô nội dung của dự án (mục tiêu, kế hoạch, vướng mắc…), không chỉ thẻ tóm tắt
             order = [k for k, _ in CONTENT_FIELDS]
