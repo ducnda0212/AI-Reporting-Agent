@@ -21,7 +21,7 @@ from datetime import date, timedelta
 
 from ..llm import VllmError, client
 from ..settings import settings
-from . import insight, pmo_insight, qa
+from . import insight, pmo_insight, qa, visual
 
 MAX_STEPS = 6            # số lần V-LLM gọi công cụ trong một câu
 TABLE_MAX_CHARS = 45000  # bảng gửi kèm; bảng lớn hơn thì bỏ trích đoạn chữ, rồi bớt dòng (vẫn tra được bằng công cụ)
@@ -80,9 +80,18 @@ TOOLS = [
     {'name': 'xu_ly_theo_tieu_chi', 'description': 'Với dự án có vấn đề: phân loại theo Bộ tiêu chí chung của công ty (C1–C10), tính Priority (P1–P4), cảnh báo và lấy hành động xử lý chuẩn từ Ma trận action. '
      'BẮT BUỘC dùng cho câu "xử lý thế nào", "nên làm gì với vấn đề này", "đề xuất hướng xử lý", "mức ưu tiên", "có cần báo lãnh đạo không". Tối đa 5 dự án một lần. Không tự bịa cách xử lý ngoài kết quả này và ô Đề xuất / Todo trong báo cáo.',
      'parameters': {'type': 'object', 'properties': {'ma': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 5}}, 'required': ['ma']}},
+    {'name': 'so_sanh_tuan', 'description': 'So sánh báo cáo các tuần trong cùng file (tối đa 4 tuần), do code đếm: xu hướng từng tuần (số dự án có báo cáo / có ghi vấn đề), dự án MỚI có vấn đề, đã HẾT vấn đề, VẪN còn vấn đề, tuần này chưa báo cáo; '
+     'kèm nội dung hai tuần của các dự án được hỏi. Dùng cho "so với tuần trước", "tuần 4 so với tuần 3 / 2 / 1", "có gì thay đổi", "vấn đề mới / đã hết", "xu hướng các tuần". Mặc định so tuần đang xem với tuần liền trước.',
+     'parameters': {'type': 'object', 'properties': {'ma': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 5, 'description': 'dự án cần xem nội dung hai tuần; bỏ trống nếu hỏi chung'},
+                                                    'tuan_a': {'type': 'integer', 'description': 'tuần cũ hơn (1–4), mặc định tuần liền trước'}, 'tuan_b': {'type': 'integer', 'description': 'tuần mới hơn, mặc định tuần đang xem'}}}},
     {'name': 'doc_du_an', 'description': 'Đọc đầy đủ một dự án: mọi cột, nội dung chữ đầy đủ, các tuần trước, subtask, comment.',
      'parameters': {'type': 'object', 'properties': {'ma': {'type': 'string'}}, 'required': ['ma']}},
 ]
+HIEN_THI = {'type': 'string', 'enum': ['', *qa.VIEW_AS], 'description': 'CHỈ điền khi người dùng nói rõ muốn xem dạng nào ("biểu đồ tròn", "dạng cột", "bảng", "thẻ", "dòng thời gian", "ma trận"); '
+            'bình thường để trống, giao diện tự chọn dạng hợp với dữ liệu. the = thẻ, tron = biểu đồ tròn, cot = biểu đồ cột, han = dòng thời gian, ma_tran = ma trận, bang = bảng'}
+for _t in TOOLS:   # các công cụ trả số liệu: giao diện dựng hình từ kết quả của chúng; V-LLM chỉ chọn dạng khi người dùng nêu rõ
+    if _t['name'] in ('truy_van_bang', 'phan_tich_pmo', 'ra_soat_van_de', 'xu_ly_theo_tieu_chi', 'so_sanh_tuan'):
+        _t['parameters']['properties']['hien_thi'] = HIEN_THI
 ACTION_TOOLS = ('sua_bang', 'soan_nhap', 'duyet_nhap', 'doi_cach_xem', 'chot_xuat', 'hoan_tac', 'soan_nhan_xet', 'kiem_tra_du_lieu',
                 'giai_thich_cot', 'xep_uu_tien', 'du_an_cho_duyet', 'hoi_lai')
 
@@ -99,6 +108,7 @@ Cách làm việc:
 - Người dùng muốn THAY ĐỔI bảng (sửa / gán / ghi giá trị, soạn nháp ô trống, duyệt nháp, ẩn hiện cột, chốt xuất, hoàn tác) hoặc nhờ viết nhận xét tuần,
   kiểm tra dữ liệu, giải thích cột, xếp ưu tiên khi thiếu nguồn lực: gọi đúng công cụ đó, không tự trả lời bằng chữ.
 - Câu thật sự mơ hồ (không đoán được người dùng muốn gì kể cả khi đọc cả cuộc trò chuyện): gọi hoi_lai.
+- Biểu đồ, thẻ và bảng do giao diện tự vẽ từ kết quả công cụ (panel Insight bên phải): bạn KHÔNG vẽ, không tả biểu đồ, không viết bảng; chỉ điền hien_thi khi người dùng nói rõ muốn xem dạng nào. Câu trả lời chữ vẫn ngắn như cũ.
 
 Cách trả lời (khi đã đủ thông tin, trả lời bằng chữ, không gọi công cụ):
 - Tiếng Việt, thẳng vào điều được hỏi, ngắn gọn, chữ thường (không dùng ** hay # của markdown). Nêu mã dự án và giá trị ô đúng như trong bảng.
@@ -132,7 +142,7 @@ NHẬN XÉT PMO (khi hỏi tình hình chung, điểm cần chú ý, nên làm g
 - Trả lời kiểu người điều hành: kết luận một câu, 2–4 điểm đáng chú ý xếp theo mức khẩn (quá hạn / sắp đến hạn / nhiều dự án cùng một nguyên nhân / một người gánh nhiều dự án chậm), mỗi điểm kèm mã dự án và con số.
 - Cách xử lý vấn đề: gọi xu_ly_theo_tieu_chi (Bộ tiêu chí chung của công ty) và nêu loại vấn đề, Priority, hành động chuẩn kèm nguồn "theo Bộ tiêu chí chung"; không tự lấy cách xử lý từ nơi khác.
 - Gợi ý hành động chỉ dựa trên điều có trong báo cáo (đề xuất, giải pháp, Todo đã ghi); không bịa quy định, tiêu chuẩn hay giải pháp ngoài báo cáo. Gợi ý nào là suy luận của bạn thì mở đầu bằng "Gợi ý:" và nói rõ dựa trên điều gì.
-- So với tuần trước: đọc cột "Các tuần trước" bằng doc_du_an; nêu cái gì đổi (tiến độ, vấn đề mới, vấn đề đã hết), không nói chung chung.
+- So với tuần trước / so các tuần: gọi so_sanh_tuan (code đếm, kèm ma của dự án được hỏi để đọc nội dung hai tuần); nêu cái gì đổi (vấn đề mới, vấn đề đã hết, vẫn còn, chưa báo cáo), kèm mã dự án và tuần. "Có ghi vấn đề" chỉ là ô vấn đề không trống, muốn nói mức nghiêm trọng thì gọi thêm ra_soat_van_de. Tuần nào không có số liệu thì nói rõ.
 
 ĐỘ TIN CẬY:
 - Mỗi ý có số liệu, phần trăm hoặc ngày phải kèm mã dự án (và tuần nếu khác tuần đang xem); hệ thống sẽ bắt lại câu trả lời thiếu mã dự án. Không có trong báo cáo thì nói thẳng "báo cáo chưa ghi", không đoán.
@@ -485,6 +495,7 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
     system = SYSTEM.format(today=_today().strftime('%d/%m/%Y'), week=week or 'tuần hiện tại') + '\n' + table_text(rows, m) + full_text(rows, m) + past_week_context(question, rows, history, week, m)
     msgs = [{'role': 'system', 'content': system}, *_history_msgs(history, m), {'role': 'user', 'content': m.mask(question)[:800]}]
     results: list = []
+    calls: list = []   # (công cụ, tham số, kết quả): nguồn dựng hình cho panel Insight
     steps: list = []
     retried = False
     timing['routeMs'] = 0
@@ -511,10 +522,14 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
                 continue
             if retried and problems and len(first[1]) < len(problems):
                 ans, problems = first
+            if re.match(r'\s*[\[{]', ans):   # sau khi thử lại vẫn là JSON: không bao giờ đưa nguyên cấu trúc đó cho người dùng
+                ans, problems = ('Mình chưa rõ bạn muốn xem gì. Bạn thử hỏi cụ thể hơn, ví dụ "dự án nào chậm tiến độ", "hạn chót tuần này" hoặc "tuần này có vấn đề gì". '
+                                 'Muốn đổi cách vẽ ở panel Insight thì gõ "dạng cột", "dạng bảng", "ma trận".'), []
             timing['cong_cu'] = steps
             codes = [c for c in dict.fromkeys(re.findall(r'(?<![\w.])(?:[IVX]+|x)\.[\w.]*\d', ans)) if c in {x['code'] for x in rows}]
             return {'kind': 'answer', 'answer': ans, 'codes': codes, 'by': r.get('model') or settings.agent_model, 'warnings': problems,
-                    'facts': {'kieu': 'chat', 'cong_cu': [s['cong_cu'] for s in steps], 'nguon': source_of(question, week, codes)}}
+                    'facts': {'kieu': 'chat', 'cong_cu': [s['cong_cu'] for s in steps], 'nguon': source_of(question, week, codes),
+                              **({'hinh': hv} if (hv := visual.hinh(calls, question, m.unmask)) else {})}}
         call = r['tool_calls'][0]
         name, args = call['name'], call['arguments'] or {}
         msgs.append({'role': 'assistant', 'content': r['content'] or None, 'tool_calls': [{'id': call['id'], 'type': 'function',
@@ -554,6 +569,11 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
             res = pmo_insight.overview(rows, m, _today())
         elif name == 'xu_ly_theo_tieu_chi':
             res = pmo_insight.xu_ly_theo_tieu_chi(rows, m, _today(), [c for x in (args.get('ma') or []) if isinstance(x, str) for c in (qa._find_codes(x, rows) or [x])][:5])
+        elif name == 'so_sanh_tuan':
+            def _wk(x):
+                return x if isinstance(x, int) and 1 <= x <= 12 else None
+            res = pmo_insight.so_sanh_tuan(rows, m, week, _wk(args.get('tuan_a')), _wk(args.get('tuan_b')),
+                                           [c for x in (args.get('ma') or []) if isinstance(x, str) for c in (qa._find_codes(x, rows) or [x])][:5])
         elif name == 'doc_du_an':
             code = str(args.get('ma') or '').strip()
             hit = qa._find_codes(code, rows) or ([qa._project_by_name(code, rows)] if qa._project_by_name(code, rows) else [])
@@ -561,6 +581,7 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
         else:
             res = {'loi': f'không có công cụ {name}'}
         results.append(res)
+        calls.append((name, args, res))
         step['ket_qua'] = 'co' if res and not res.get('loi') else 'rong'
         steps.append(step)
         msgs.append({'role': 'tool', 'tool_call_id': call['id'], 'content': json.dumps(res, ensure_ascii=False, default=str)[:12000]})
