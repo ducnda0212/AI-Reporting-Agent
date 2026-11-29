@@ -112,7 +112,7 @@ describe('askAnswer (Agent kiểu Rovo: chỉ đề xuất, không ghi bảng)',
 
   it('hỏi đáp: tóm tắt tuần, rủi ro theo mã dự án, câu không hiểu', () => {
     const rows = goldRows();
-    expect(askAnswer('Tóm tắt tuần này', ctxOf(rows)).html).toContain('Tuần 3/11 có <b>' + rows.length + ' dự án</b>');
+    expect(askAnswer('Tóm tắt tuần này', ctxOf(rows)).html).toContain('Tuần 3 có <b>' + rows.length + ' dự án</b>')   // chưa có kỳ: tên khối tuần chung;
     const rk = askAnswer('Rủi ro của I.A.3.1?', ctxOf(rows)).html;
     expect(rk).toContain('<b>I.A.3.1</b> · Mức độ rủi ro (AC): <b>Trung bình</b>');
     expect(askAnswer('xin chào', ctxOf(rows)).html).toContain('Mình chưa hiểu câu này.');
@@ -133,10 +133,21 @@ describe('Đọc file CSV/XLSX và xuất .xlsx', () => {
     expect(parsed.sheets[0].rows[0][0]).toBe('Summary');
   });
 
-  it('pvParse: CSV đi đường CSV; .xls cũ khi không tải được SheetJS báo lỗi thân thiện', async () => {
+  it('pvParse: CSV đi đường CSV; .xls cũ bị từ chối với thông báo thân thiện', async () => {
     const csv = await pvParse(new TextEncoder().encode('a;b\n1;2').buffer as ArrayBuffer);
     expect(csv.delim).toBe('dấu chấm phẩy');
-    await expect(pvParse(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]).buffer)).rejects.toThrow('Không tải được thư viện đọc file Excel cũ (.xls)');
+    await expect(pvParse(new Uint8Array([208, 207, 17, 224]).buffer)).rejects.toThrow('Định dạng .xls cũ không được hỗ trợ');
+  });
+
+  it('exXlsx chống formula injection: chuỗi mở đầu = + - @ \t \r thêm tiền tố nháy đơn, chuỗi rỗng giữ nguyên', async () => {
+    const rows = goldRows().slice(0, 7);
+    const vals = ['=SUM(A1)', ' +1', '-2', '@x', String.fromCharCode(9) + 't', String.fromCharCode(13) + 'r'];
+    rows.forEach((r, k) => { r.viec = k < vals.length ? vals[k] : ''; });
+    const blob = exXlsx(rows, exFields('all', { kpi: true }), { phaseBucket: PHASE_BUCKET, sort: null, groups: [...new Set(rows.map((r) => r.g))].map((k) => ({ k, name: k })) });
+    const sheet = (await pvUnzip(await blob.arrayBuffer()).get('xl/worksheets/sheet1.xml'))!;
+    for (const v of vals) expect(sheet).toContain(">'" + v + '<');
+    expect(sheet).not.toContain('>=SUM(A1)<');
+    expect(sheet).not.toContain(">'<"); // chuỗi rỗng không bị thêm tiền tố
   });
 
   it('exXlsx tạo file ZIP (PK) 49 cột, hàng nhóm + header có style, đọc lại được', async () => {

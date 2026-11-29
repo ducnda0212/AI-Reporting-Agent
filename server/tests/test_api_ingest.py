@@ -55,3 +55,51 @@ def test_second_file_in_cycle_reports_diff():
     r = _upload(changed.encode(), cycle="2026_09_w3").json()
     assert r["diff_summary"]["has_previous_session"] is True
     assert r["diff_summary"]["modified_count"] == 1
+
+
+def test_upload_sheet_index_and_duplicate_cache_respects_sheet_and_mapping():
+    import io
+    import openpyxl
+    wb = openpyxl.Workbook()
+    wb.active.append(["Summary", "Issue key"])
+    wb.active.append(["I.C.1.2 A", "K-1"])
+    ws2 = wb.create_sheet("S2")
+    ws2.append(["Summary", "Issue key"])
+    ws2.append(["I.C.1.2 A", "K-1"])
+    ws2.append(["I.C.1.3 B", "K-2"])
+    buf = io.BytesIO()
+    wb.save(buf)
+
+    def up(**data):
+        return client.post(
+            "/api/v1/ingest/upload", files={"file": ("m.xlsx", buf.getvalue(), "application/octet-stream")},
+            data={"cycle_id": "2026_08_w1", **data},
+        ).json()
+
+    a = up(sheet_index=0)
+    b = up(sheet_index=1)
+    assert a["file_stats"]["total_rows"] == 1 and a["file_stats"]["sheet_index"] == 0
+    assert b["is_duplicate_file"] is False and b["file_stats"]["sheet_index"] == 1 and b["file_stats"]["total_rows"] == 2
+    assert up(sheet_index=1)["is_duplicate_file"] is True
+    other = client.post("/api/v1/mappings/map_default_pmo_49col/clone", json={}).json()["id"]
+    c = up(sheet_index=1, mapping_id=other)
+    assert c["is_duplicate_file"] is False and c["applied_mapping"]["id"] == other
+
+
+def test_upload_14_and_duplicate_codes_and_no_blockers():
+    head = "Summary,Issue key,Issue Type,Parent key,Status,Assignee,Custom field (Start date),Due date\n"
+    body = ("I.A.4.1 Food,E1,Epic,,In Progress,An,01/10/2026,31/12/2026\n"
+            "x.x.x Giữ chỗ 1,X1,Epic,,In Progress,An,01/10/2026,31/12/2026\n"
+            "x.x.x Giữ chỗ 2,X2,Epic,,In Progress,An,01/10/2026,31/12/2026\n"
+            "Họp PMO,PMO-300,Task,,In Progress,An,01/10/2026,31/12/2026\n"
+            "I.A.10.1 Con mất cha,L1,Task,PMO-GONE,In Progress,An,01/10/2026,31/12/2026\n")
+    cycle = "2026_06_w2"
+    first = _upload((head + body).encode(), cycle=cycle).json()
+    assert [(r["key"], r["ma"]) for r in first["rows"]] == [
+        ("E1", "I.A.4.1"), ("X1", "x.x.x"), ("X2", "x.x.x"), ("PMO-300", "PMO-300"), ("L1", "I.A.10.1")]
+    assert first["orphans"] == [] and not any(b["code"] == "E_NO_CODE" for b in first["blockers"])
+    assert next(r for r in first["rows"] if r["key"] == "L1")["mang"] == "I.A.10 - mới"
+    same = _upload((head + body).encode(), cycle=cycle, force=True).json()["diff_summary"]
+    assert (same["modified_count"], same["added_projects"], same["removed_projects"]) == (0, [], [])
+    changed = _upload((head + body.replace("Giữ chỗ 2", "Giữ chỗ 2 (v2)")).encode(), cycle=cycle).json()["diff_summary"]
+    assert (changed["modified_count"], changed["added_projects"], changed["removed_projects"]) == (1, [], [])

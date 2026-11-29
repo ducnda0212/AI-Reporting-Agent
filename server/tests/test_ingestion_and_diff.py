@@ -82,3 +82,28 @@ def test_added_removed_and_first_session():
     assert diff.removed_projects == ["B.1.1"]
     diff, rows = compute_diff(None, [a], {})
     assert not diff.has_previous_session and diff.added_projects == [] and rows[0].ma == "A.1.1"
+
+
+def test_duplicate_ma_rows_are_compared_by_issue_key_then_occurrence():
+    prev = [ReportRow(i=0, key="X1", ma="x.x.x", viec="a"), ReportRow(i=1, key="X2", ma="x.x.x", viec="b"),
+            ReportRow(i=2, ma="II.D.2.1", viec="c"), ReportRow(i=3, ma="II.D.2.1", viec="d")]
+    diff, rows = compute_diff(prev, [r.model_copy() for r in prev], {})
+    assert (diff.modified_count, diff.added_projects, diff.removed_projects) == (0, [], [])  # unchanged rerun
+    new = [r.model_copy() for r in prev]
+    new[1] = new[1].model_copy(update={"viec": "b2", "pic": "Jira"})
+    new.append(ReportRow(i=4, key="X3", ma="x.x.x", viec="e"))
+    diff, rows = compute_diff(prev, new, {"X2": {"pic": "Manual"}})
+    assert diff.modified_count == 1 and diff.added_projects == ["x.x.x"] and diff.removed_projects == []
+    assert [(r.key, r.pic, r.needs_review) for r in rows[:2]] == [("X1", "", False), ("X2", "Manual", True)]
+    diff, _ = compute_diff(prev, prev[:3], {})
+    assert diff.removed_projects == ["II.D.2.1"]
+
+
+def test_isnew_from_baseline_when_catalog_is_empty():
+    a, b = ReportRow(i=0, key="K-1", ma="A.1.1"), ReportRow(i=1, key="K-2", ma="B.1.1")
+    _, rows = compute_diff(None, [a, b], {})
+    assert [r.isNew for r in rows] == [False, False]  # first upload of the cycle
+    _, rows = compute_diff([a], [a, b], {})
+    assert [r.isNew for r in rows] == [False, True]
+    _, rows = compute_diff([a], [a.model_copy(update={"isNew": True})], {})
+    assert rows[0].isNew is True  # a catalog-driven isNew is never cleared

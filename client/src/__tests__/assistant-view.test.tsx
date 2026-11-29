@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { App } from '@/App';
 import { AssistantView } from '@/views/Assistant/AssistantView';
@@ -9,6 +9,12 @@ import { loadFixture } from './fixtures';
 
 describe('Màn Trợ lý toàn trang', () => {
   beforeEach(() => { resetStore(); loadFixture('x.csv'); });
+
+  it('Micro tạm ẩn: không có nút .aimic dù trình duyệt hỗ trợ micro', () => {
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } }); vi.stubGlobal('AudioContext', class {});
+    expect(renderToString(<AssistantView />)).not.toContain('aimic');
+    vi.unstubAllGlobals();
+  });
 
   it('Rail có mục Trợ lý và bấm vào thì chuyển sang màn ai', () => {
     expect(renderToString(<Rail />)).toContain('Trợ lý');

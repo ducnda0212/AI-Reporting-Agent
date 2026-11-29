@@ -3,21 +3,20 @@ import re
 from datetime import date
 
 STATUS_VALUES = ("Chưa thực hiện", "Đang thực hiện", "Đã hoàn thành", "Tạm dừng", "Hủy")
-PROGRESS_VALUES = ("Đúng tiến độ", "Chậm tiến độ", "Tạm dừng", "Có rủi ro")
-# Same 12 steps as client/src/data/constants.ts STAGES
-PHASE_NAMES = (
-    "Xác định bài toán AI & Ý tưởng sản phẩm", "Xác định yêu cầu nghiệp vụ chi tiết (PRD)",
-    "Khảo sát & chuẩn bị dữ liệu", "Thiết kế giải pháp", "Huấn luyện mô hình", "Đánh giá mô hình",
-    "Phát triển phần mềm", "Tích hợp Software & Event Logging", "Kiểm thử & UAT",
-    "Đánh giá An ninh Bảo mật (ANBM)", "Phê duyệt & Triển khai Go-Live",
-    "Đánh giá sau Go-Live (Post-Launch Report)",
+PROGRESS_VALUES = ("Đúng tiến độ", "Chậm tiến độ", "Không theo dõi", "Có rủi ro")
+PHASE_NAMES = (  # wording of the Jira "AI Lifecycle" field
+    "Xác định bài toán AI & Ý tưởng sản phẩm", "Đặc tả yêu cầu nghiệp vụ", "Thiết kế kiến trúc giải pháp",
+    "Thiết kế giao diện (UI/UX)", "Chuẩn bị và xử lý dữ liệu", "Huấn luyện và tinh chỉnh mô hình",
+    "Đóng gói mô hình và phát triển API", "Tích hợp phần mềm và ghi log sự kiện", "Kiểm thử chất lượng (SIT/UAT/A-B Test)",
+    "Triển khai thử nghiệm (Pilot)", "Đưa vào vận hành (Go-Live)", "Vận hành, giám sát và tối ưu liên tục",
 )
 
-# Jira values not listed here (Monitoring, Blocked, typos...) are kept raw and warned about.
+# Jira values not listed here (Blocked, typos...) are kept raw and warned about.
 # Display-case keys: these are the defaults seeded into MappingConfig; lookup goes through _key().
 DEFAULT_STATUS_MAP = {
     "To Do": "Chưa thực hiện", "Open": "Chưa thực hiện", "Backlog": "Chưa thực hiện",
     "In Progress": "Đang thực hiện", "Reopened": "Đang thực hiện",
+    "Monitoring": "Đang thực hiện",
     "Done": "Đã hoàn thành", "Closed": "Đã hoàn thành", "Resolved": "Đã hoàn thành",
     "Hold": "Tạm dừng", "On Hold": "Tạm dừng", "Paused": "Tạm dừng", "Waiting": "Tạm dừng", "Pending": "Tạm dừng",
     "Cancelled": "Hủy", "Canceled": "Hủy", "Won't Do": "Hủy",
@@ -27,9 +26,9 @@ DEFAULT_PROGRESS_MAP = {
     "Off Track": "Chậm tiến độ", "Delayed": "Chậm tiến độ", "Trễ hạn": "Chậm tiến độ", "Chậm tiến độ": "Chậm tiến độ",
     "Late": "Chậm tiến độ", "Behind": "Chậm tiến độ", "Behind Schedule": "Chậm tiến độ",
     "At Risk": "Có rủi ro", "Rủi ro": "Có rủi ro", "Có rủi ro": "Có rủi ro",
-    "On Hold": "Tạm dừng", "Tạm dừng": "Tạm dừng",
+    "Not tracking": "Không theo dõi", "Không theo dõi": "Không theo dõi",
 }
-DEFAULT_PHASE_MAP = {str(n): f"{n}.{name}" for n, name in enumerate(PHASE_NAMES, 1)}
+DEFAULT_PHASE_MAP = {str(n): f"{n}. {name}" for n, name in enumerate(PHASE_NAMES, 1)}
 
 
 def _key(val: str) -> str:

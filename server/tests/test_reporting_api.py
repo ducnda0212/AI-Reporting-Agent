@@ -31,8 +31,8 @@ def test_lock_versions_export_and_reexport_roundtrip():
     assert exp.status_code == 200 and XLSX in exp.headers["content-type"]
     assert "filename*=UTF-8''" in exp.headers["content-disposition"]
     assert exp.headers["x-exported-filename"] == "PMO_B%C3%A1o%20c%C3%A1o.xlsx"
-    ws = openpyxl.load_workbook(io.BytesIO(exp.content))["Mẫu báo cáo"]
-    assert any(ws.cell(r, 44).value == "Done W3 Export" for r in range(2, 70))
+    ws = openpyxl.load_workbook(io.BytesIO(exp.content))["Mẫu_báo_cáo.xlsx"]
+    assert ws.cell(3, 2).value == "I.C.1.2" and ws.cell(3, 44).value == "Done W3 Export" and ws.max_row == 3
 
     re_exp = client.get("/api/v1/reports/export-excel", params={"version_id": vid})
     assert re_exp.status_code == 200 and re_exp.content == exp.content
@@ -61,3 +61,12 @@ def test_reporting_errors():
     assert client.post("/api/v1/reports/lock", json={**base, "cycle_id": "x"}).json()["detail"]["code"] == "E_CYCLE_INVALID"
     assert client.post("/api/v1/reports/export-excel", json={"version_id": "nope"}).status_code == 404
     assert client.get("/api/v1/reports/export-excel", params={"version_id": "nope"}).json()["detail"]["code"] == "E_VERSION_NOT_FOUND"
+
+
+def test_duplicate_ma_lock_counts_rows_and_shows_raw_code_in_changes():
+    sid = _upload()
+    base = {"session_id": sid, "cycle_id": "2025_03_w2", "wk": "w2", "by": "Khuê"}
+    snap = {"x.x.x|ma": "x.x.x", "x.x.x|viec": "A", "x.x.x#2|ma": "x.x.x", "x.x.x#2|viec": "B"}
+    assert client.post("/api/v1/reports/lock", json={**base, "snap": snap}).json()["stats"]["rows"] == 2
+    v2 = client.post("/api/v1/reports/lock", json={**base, "snap": {**snap, "x.x.x#2|viec": "B2"}}).json()
+    assert v2["changes"] == [["x.x.x", "C Công việc", "B", "B2"]]

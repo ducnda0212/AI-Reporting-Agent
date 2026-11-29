@@ -1,4 +1,9 @@
-"""Choice A: one row per main ticket (DA code in Summary); other issues are audit subtasks or orphans."""
+"""Method A: every Jira ticket lands somewhere - a report row, or an audit subtask of the row its parent chain leads to.
+
+Roots (one ReportRow each): tickets whose parent is not in the file (a Task/Subtask then gets "<group> - mới"), and
+non-Subtasks with a parent but their own DA code (not a sub-step of an ancestor's code, not x.x.x). Everything else
+(Subtasks, code-less / x.x.x / sub-step Tasks under a parent in the file) is a subtask of the nearest root above it.
+"""
 from server.app.modules.mapping.resolved import resolve_mapping
 from server.app.modules.mapping.rule_engine import issue_code, map_jira_issue_to_row
 from server.app.schemas.ingest import OrphanIssue
@@ -15,89 +20,73 @@ def _is_subtask(rec: dict) -> bool:
     return (rec.get("Issue Type") or "").strip().casefold() in ("subtask", "sub-task")
 
 
+def _parent(rec: dict) -> str:
+    return (rec.get("Parent key") or "").strip()
+
+
 def reconcile_issues(
     records: list[dict], catalog: dict, week_boundaries: list[dict],
     mapping=None, assignments: dict[str, str] | None = None, ref_date=None,
 ) -> tuple[list[ReportRow], list[OrphanIssue]]:
-    """`mapping`: MappingConfig/None for the rule engine. `assignments`: {orphan issue key: ma} manual re-link."""
+    """`mapping`: MappingConfig/None for the rule engine. `assignments` is kept for callers only: Method A leaves no
+    orphans to re-link, so the second value is always []."""
     mapping = resolve_mapping(mapping)  # parse the config once, not per row
-    by_key = {r.get("Issue key", ""): r for r in records}
-    orphans: dict[str, OrphanIssue] = {}
-    main_by_code: dict[str, dict] = {}  # ma -> main record
-    owner_of: dict[str, str] = {}  # coded child key -> ma of its main row
+    by_key = {k: r for r in records if (k := r.get("Issue key", ""))}
+    codes = [issue_code(rec, mapping) for rec in records]
+    code_of = {rec.get("Issue key", ""): c for rec, c in zip(records, codes)}
 
-    def orphan(rec: dict, reason: str) -> None:
-        orphans[rec.get("Issue key", "")] = OrphanIssue(
-            key=rec.get("Issue key", ""), summary=rec.get("Summary", ""),
-            issue_type=rec.get("Issue Type", ""), status=rec.get("Status", ""), reason=reason,
-        )
+    def ancestor_codes(rec: dict) -> set[str]:
+        found, seen = set(), {rec.get("Issue key", "")}
+        while (p := _parent(rec)) in by_key and p not in seen:  # visited set: Parent-key cycles end the walk
+            seen.add(p)
+            rec = by_key[p]
+            if code_of[p]:
+                found.add(code_of[p])
+        return found
 
-    coded = [(rec, code) for rec in records if (code := issue_code(rec, mapping)) is not None]
-    uncoded = [rec for rec in records if issue_code(rec, mapping) is None]
-    non_sub = {code for rec, code in coded if not _is_subtask(rec)}
-    for rec, code in coded:  # non-subtasks first: a same-code Subtask must not take the project row
-        if _is_subtask(rec):
+    def is_root(rec: dict, code: str | None) -> bool:
+        if _parent(rec) not in by_key:  # no parent, or its parent is outside the file
+            return True
+        return not _is_subtask(rec) and bool(code) and code != "x.x.x" and not _ancestor(code, ancestor_codes(rec))
+
+    roots = {i for i, rec in enumerate(records) if is_root(rec, codes[i])}
+    index = {rec.get("Issue key"): i for i, rec in enumerate(records)}
+    owner: dict[int, int] = {}  # child index -> root index
+    for i, rec in enumerate(records):
+        if i in roots:
             continue
-        if root := _ancestor(code, non_sub):
-            owner_of[rec["Issue key"]] = root
-        elif code in main_by_code:
-            orphan(rec, "DUPLICATE_DA_CODE")
-        else:
-            main_by_code[code] = rec
-    for rec, code in coded:
-        if not _is_subtask(rec):
-            continue
-        if code in main_by_code:
-            orphan(rec, "DUPLICATE_DA_CODE")
-        elif root := _ancestor(code, non_sub):
-            owner_of[rec["Issue key"]] = root
-        else:
-            uncoded.append(rec)
-
-    main_codes_by_key = {r["Issue key"]: c for c, r in main_by_code.items()}
-
-    def owner(key: str) -> str | None:
-        seen: set[str] = set()
-        while key in by_key and key not in seen:
-            seen.add(key)
-            if key in main_codes_by_key:
-                return main_codes_by_key[key]
-            if key in owner_of:
-                return owner_of[key]
-            if key in orphans:
-                return None
-            key = by_key[key].get("Parent key", "")
-        return None
-
-    for rec in uncoded:
-        if (code := owner(rec.get("Parent key", ""))) is not None:
-            owner_of[rec["Issue key"]] = code
-        else:
-            orphan(rec, "NO_DA_CODE")
+        cur, seen = rec, {rec.get("Issue key", "")}
+        while (j := index[_parent(cur)]) not in roots:
+            if _parent(records[j]) in seen:  # Parent-key cycle: the ticket closing it becomes a row, nothing is lost
+                roots.add(j)
+                break
+            seen.add(_parent(cur))
+            cur = records[j]
+        if j != i:
+            owner[i] = j
 
     rows: list[ReportRow] = []
-    row_by_code: dict[str, ReportRow] = {}
-    for rec in records:
-        code = main_codes_by_key.get(rec.get("Issue key", ""))
-        if code is not None:
-            row = map_jira_issue_to_row(rec, catalog.get(code), week_boundaries, i=len(rows), mapping_config=mapping, ref_date=ref_date)
-            row.isNew = code not in catalog
-            rows.append(row)
-            row_by_code[code] = row
-    for rec in records:  # file order keeps subtask order stable
-        key = rec.get("Issue key", "")
-        if key in owner_of:
-            row_by_code[owner_of[key]].subtasks.append(SubtaskAudit(
-                key=key, summary=rec.get("Summary", ""), status=rec.get("Status", ""),
+    row_at: dict[int, ReportRow] = {}
+    for i, rec in enumerate(records):
+        if i not in roots:
+            continue
+        code = codes[i]
+        p = _parent(rec)
+        lost = (rec.get("Issue Type") or "").strip().casefold() != "epic" and (
+            _is_subtask(rec) or (bool(p) and p not in by_key))
+        row = map_jira_issue_to_row(
+            rec, catalog.get(code), week_boundaries, i=len(rows), mapping_config=mapping, ref_date=ref_date,
+            fallback_code=rec.get("Issue key", "") or f"ROW-{i + 1}", missing_parent=lost,
+        )
+        row.isNew = (code not in catalog) if (code and catalog) else False
+        rows.append(row)
+        row_at[i] = row
+    for i, rec in enumerate(records):  # file order keeps subtask order stable
+        if i in owner:
+            row_at[owner[i]].subtasks.append(SubtaskAudit(
+                key=rec.get("Issue key", ""), summary=rec.get("Summary", ""), status=rec.get("Status", ""),
                 assignee=rec.get("Assignee", ""),
             ))
-    for rec in records:  # manual orphan -> project link (Recalculate); an unknown target leaves it an orphan
-        key = rec.get("Issue key", "")
-        if key in orphans and (target := row_by_code.get((assignments or {}).get(key, ""))) is not None:
-            target.subtasks.append(SubtaskAudit(
-                key=key, summary=rec.get("Summary", ""), status=rec.get("Status", ""), assignee=rec.get("Assignee", ""),
-            ))
-            del orphans[key]
     for row in rows:
         row.nChild = len(row.subtasks)
-    return rows, [orphans[r.get("Issue key", "")] for r in records if r.get("Issue key", "") in orphans]
+    return rows, []

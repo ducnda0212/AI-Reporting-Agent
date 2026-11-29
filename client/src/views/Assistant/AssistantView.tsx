@@ -5,7 +5,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ASKQ } from '@/data/constants';
 import { agExamples, exTT } from '@/lib/ai';
-import { activeWkOf } from '@/lib/cell';
+import { activeWkOf, aiFieldsOf } from '@/lib/cell';
 import { rowsOf, useAppState } from '@/store';
 import { askNote, askSend, chatNew, exGo, warmAgent } from '@/store/actions/ai';
 import type { InsightBlock, InsightView } from '@/lib/api';
@@ -127,7 +127,7 @@ export function AssistantView(): JSX.Element {
   const rows = rowsOf(s), wk = wkName(activeWkOf(s), true);
   /* Điều cần chú ý: tính ngay trên trình duyệt từ bảng (không gọi AI); bấm nút mới hỏi Agent */
   const late = rows.filter((r) => exTT(r, s) === 'Chậm tiến độ').length, risk = rows.filter((r) => exTT(r, s) === 'Có nguy cơ chậm').length;
-  const drafts = rows.reduce((n, r) => n + (['rui', 'kh', 'vd'] as const).filter((k) => r.ai[k] && !r.ai[k]!.ok).length, 0);
+  const drafts = rows.reduce((n, r) => n + aiFieldsOf(s).filter((k) => r.ai[k] && !r.ai[k]!.ok).length, 0);
   const att: [string, string][] = [];
   if (late) att.push([late + ' dự án chậm tiến độ', 'Liệt kê các dự án chậm tiến độ và nói ngắn lý do']);
   if (risk) att.push([risk + ' dự án có nguy cơ chậm', 'Liệt kê các dự án có nguy cơ chậm']);

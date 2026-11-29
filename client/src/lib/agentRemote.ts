@@ -3,7 +3,7 @@
    (`intentCommand` đổi ý định thành lệnh chuẩn cho lib/ai.ts). Luật từ khóa (`keepLocal`, lib/ai.ts) chỉ còn là dự phòng khi V-LLM tắt hoặc lỗi. */
 import type { AgentAnswer, AgentFacts, AgentRow, AgentTurn, FactAnalysis, FactBucket, FactPassage, FactProject } from './api';
 import type { AskMessage, Row, WeekKey } from '@/types';
-import { WK_TXT } from '@/data/constants';
+import { CODE_SRC, WK_TXT } from '@/data/constants';
 import { slotHtml } from './insight';
 
 /** Backend nhận tối đa 300 dòng và câu hỏi tối đa 500 ký tự. */
@@ -12,7 +12,8 @@ export const REMOTE_MAX_QUESTION = 500;
 
 const COMMAND = /^\s*(?:(?:hãy|nhờ|giúp|vui lòng|agent|bạn)\s+)*(?:đổi|điền|sửa|đặt|chuyển|ghi(?!\s*chú)|cập nhật|duyệt|áp dụng|thêm|xoá|xóa|ẩn|hiện|bỏ|lọc|chốt|gán|đánh dấu)(?![\p{L}\p{N}])/iu;
 const SELECTION = /đang chọn|dự án này|dòng này|ô này/i;
-const CODE = /\b([IVX]+\.[A-Z0-9]+\.\d+\.\d+)\b/g;
+/* Mã DA / Issue key (`CODE_SRC`), phân biệt hoa/thường như backend. Một nhóm bắt duy nhất (dùng cho `split`). */
+const CODE = new RegExp(String.raw`\b(` + CODE_SRC + String.raw`)\b`, 'g');
 
 const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -94,7 +95,7 @@ function lineTone(t: string): Tone {
 }
 
 /** Dòng liệt kê dạng "- MÃ (tên ngắn): nội dung" → hàng dự án: chấm màu, mã bấm được, tên, nội dung. */
-const PROJ_LINE = /^((?:[IVX]+)\.[A-Z0-9]+\.\d+\.\d+)\s*(?:\(([^)]*)\))?\s*[:\-–]\s*(.*)$/;
+const PROJ_LINE = new RegExp('^(' + CODE_SRC + String.raw`)\s*(?:\(([^)]*)\))?\s*[:\-–]\s*(.*)$`);
 const NOTE_LINE = /^(lưu ý|nhận xét|gợi ý|đề xuất|cần chú ý)\s*[:：]\s*(.*)$/i;
 const SHOW_LINES = 6;
 

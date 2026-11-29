@@ -169,9 +169,11 @@ export const FIXTURE_WEEKS = [
   { k: 'w3', name: 'Tuần 3/11 · 15–22/11', range: '15–22/11', cur: true, future: false, start: '2026-11-15', end: '2026-11-22' },
   { k: 'w4', name: 'Tuần 04/11 · 23–30/11', range: '23–30/11', cur: false, future: true, start: '2026-11-23', end: '2026-11-30' }
 ];
+/** Mã kỳ của bộ tuần thử (YYYY_MM_wN theo tuần đang làm). */
+export const FIXTURE_CYCLE = '2026_11_' + FIXTURE_WEEKS.find((w) => w.cur)!.k;
 export function setFixtureCycle(): void {
   setCycle('2026-11-20', FIXTURE_WEEKS);
-  mutate((d) => { d.weeks = FIXTURE_WEEKS; d.activeToday = '2026-11-20'; }, { track: false });
+  mutate((d) => { d.weeks = FIXTURE_WEEKS; d.activeToday = '2026-11-20'; d.cycleId = FIXTURE_CYCLE; }, { track: false });
 }
 
 /** Ba bản đã chốt mẫu vào danh sách phiên bản (máy chủ chưa có API này ở Giai đoạn 1). */

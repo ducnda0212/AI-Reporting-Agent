@@ -15,7 +15,7 @@ def test_normalization_rules():
     assert normalize_progress("At Risk") == "Có rủi ro"
 
     # Deviation from plan: step 7 in the client's 12-step lifecycle is "Phát triển phần mềm"
-    assert normalize_phase("7. Triển khai thử nghiệm pilot") == "7.Phát triển phần mềm"
+    assert normalize_phase("7. Đóng gói mô hình và phát triển API") == "7. Đóng gói mô hình và phát triển API"
 
     assert parse_jira_date("10/31/2026 18:00") == date(2026, 10, 31)
     assert parse_jira_date("07/Nov/26 12:00 AM") == date(2026, 11, 7)
@@ -33,18 +33,19 @@ def test_keys_are_case_and_separator_insensitive_and_real_jira_values():
 
 
 def test_unmapped_and_empty_values_are_never_guessed():
-    assert normalize_status("Monitoring") == "Monitoring"
+    assert normalize_status("Monitoring") == "Đang thực hiện"
     assert normalize_status("Cancled") == "Cancled"
     assert normalize_status("Blocked") == "Blocked"  # PMO has not decided yet
-    assert normalize_progress("Not tracking") == "Not tracking"
+    assert normalize_progress("Not tracking") == "Không theo dõi"
     assert normalize_status(None) == "" and normalize_progress("") == ""
-    assert "Monitoring" not in STATUS_VALUES and "Có rủi ro" in PROGRESS_VALUES
+    assert PROGRESS_VALUES == ("Đúng tiến độ", "Chậm tiến độ", "Không theo dõi", "Có rủi ro")
+    assert "Tạm dừng" not in PROGRESS_VALUES and normalize_progress("On Hold") == "On Hold"
 
 
 def test_phase_numbers_and_unknowns():
     assert len(PHASE_NAMES) == 12
-    assert normalize_phase("9. Kiểm thử chất lượng (SIT/UAT/A-B Test)") == "9.Kiểm thử & UAT"
-    assert normalize_phase("Phase 2") == "2.Xác định yêu cầu nghiệp vụ chi tiết (PRD)"
+    assert normalize_phase("9. Kiểm thử chất lượng (SIT/UAT/A-B Test)") == "9. Kiểm thử chất lượng (SIT/UAT/A-B Test)"
+    assert normalize_phase("Phase 2") == "2. Đặc tả yêu cầu nghiệp vụ"
     assert normalize_phase("TBD") == ""
     assert normalize_phase(None) == ""
     assert normalize_phase("99. không có") == "99. không có"

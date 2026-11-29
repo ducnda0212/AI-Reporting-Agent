@@ -1,5 +1,6 @@
 """Default mapping `map_default_pmo_49col`: mirrors the Phase-1 hardcoded rules, so behavior is unchanged."""
 import json
+import re
 
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
@@ -31,7 +32,7 @@ _SOURCES: dict[str, tuple] = {
     "milestone": ("Milestone", "derived", "Description", []),
     "buocso": ("Bước trong AI Lifecycle", _J, "Custom field (AI Lifecycle)", ["Custom field (Phase)"]),
     "gdk": ("GĐK QLTT", _J, "Custom field (Board of Management)", ["Custom field (Team Name)"]),
-    "phong": ("Phòng chịu trách nhiệm", _J, "Custom field (Department)", []),
+    "phong": ("Phòng chịu trách nhiệm", _J, "Custom field (Team Name)", ["Custom field (Department)"]),
     "bo": ("Business Owner", _J, "Custom field (Business Owner)", []),
     "po": ("Product Owner", _J, "Custom field (PO)", ["Custom field (Product manager)"]),
     "swe": ("BE/FE/DevOps (Software Engineer)", "derived", "Custom field (Dev-BE)", []),
@@ -147,9 +148,29 @@ def _add_new_default_values(cfg: MappingConfig) -> bool:
                 table[k] = v
                 changed = True
         vm[name] = table
+    prog = vm["progress_map"]
+    for k in [k for k, v in prog.items() if v == "Tạm dừng"]:  # "Tạm dừng" is no longer a progress option
+        del prog[k]
+        changed = True
+    if vm.get("phase_map") != DEFAULT_PHASE_MAP:
+        old = vm.get("phase_map") or {}
+        # only overwrite a phase_map still in the old system format ("7.Name") or empty; keep user edits
+        if not old or all(re.fullmatch(r"\d+\.\S.*", v) for v in old.values()):
+            vm["phase_map"] = dict(DEFAULT_PHASE_MAP)
+            changed = True
     if changed:
         cfg.value_mappings_json = json.dumps(vm, ensure_ascii=False)
     return changed
+
+
+def _upgrade_phong(cfg: MappingConfig) -> bool:
+    cols = json.loads(cfg.columns_json)
+    for c in cols:
+        if c["field_id"] == "phong" and c["source_field"] == "Custom field (Department)":
+            c["source_field"], c["fallbacks"] = "Custom field (Team Name)", ["Custom field (Department)"]
+            cfg.columns_json = json.dumps(cols, ensure_ascii=False)
+            return True
+    return False
 
 
 def seed_default_mapping(db: Session) -> MappingConfig:
@@ -157,7 +178,7 @@ def seed_default_mapping(db: Session) -> MappingConfig:
     _upgrade_stored(db)
     existing = db.get(MappingConfig, DEFAULT_MAPPING_ID)
     if existing is not None:
-        if _add_new_default_values(existing):
+        if _add_new_default_values(existing) | _upgrade_phong(existing):
             db.commit()
         return existing
     cfg = MappingConfig(

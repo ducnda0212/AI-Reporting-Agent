@@ -25,7 +25,7 @@ def test_validator_detects_blockers_and_progress_conflicts():
 
     blockers, warnings = validate_rows([row_conflict], [orphan], ref_date=REF)
 
-    assert any(b.code == "E_NO_CODE" and b.key == "PKD-202" for b in blockers)
+    assert blockers == []  # Method A: orphans no longer raise E_NO_CODE
     assert any(w.code == "W_PROGRESS_CONFLICT" for w in warnings)
 
 
@@ -54,12 +54,12 @@ def test_late_progress_with_blockers_is_not_a_conflict():
 def test_required_fields_missing_on_active_project():
     b, _ = validate_rows([_row(pic="", end="")], [], REF)
     assert {(x.code, x.field) for x in b} == {("E_REQUIRED", "pic"), ("E_REQUIRED", "end")}
-    b, _ = validate_rows([_row(pic="", tt="Hủy", td="Tạm dừng")], [], REF)
+    b, _ = validate_rows([_row(pic="", tt="Hủy", td="Không theo dõi")], [], REF)
     assert b == []
 
 
 def test_unmapped_status_and_progress_warn_and_catalog_orphans_do_not_block():
-    _, w = validate_rows([_row(tt="Monitoring", td="Late")], [], REF)
+    _, w = validate_rows([_row(tt="Blocked", td="Cancled")], [], REF)
     fields = {(x.code, x.field) for x in w}
     assert fields == {("W_UNMAPPED_VALUE", "tt"), ("W_UNMAPPED_VALUE", "td")}
     orphan = OrphanIssue(key="X", summary="IV.Z.99.99", reason="CODE_NOT_IN_CATALOG")
@@ -67,10 +67,16 @@ def test_unmapped_status_and_progress_warn_and_catalog_orphans_do_not_block():
 
 
 def test_unmapped_subtask_status_warns_by_subtask_key_without_touching_parent():
-    subs = [SubtaskAudit(key="S-1", status="Monitoring"), SubtaskAudit(key="S-2", status="Done"),
+    subs = [SubtaskAudit(key="S-1", status="Blocked"), SubtaskAudit(key="S-2", status="Done"),
             SubtaskAudit(key="S-3", status="Cancled")]
     row = _row(subtasks=subs)
     _, w = validate_rows([row], [], REF)
     assert {(x.code, x.key, x.field) for x in w} == {
         ("W_UNMAPPED_VALUE", "S-1", "subtasks.status"), ("W_UNMAPPED_VALUE", "S-3", "subtasks.status")}
     assert row.tt == "Đang thực hiện"
+
+
+def test_monitoring_and_not_tracking_are_mapped_no_warning():
+    from server.app.modules.mapping.normalizer import normalize_progress, normalize_status
+    _, w = validate_rows([_row(tt=normalize_status("Monitoring"), td=normalize_progress("Not tracking"))], [], REF)
+    assert w == []

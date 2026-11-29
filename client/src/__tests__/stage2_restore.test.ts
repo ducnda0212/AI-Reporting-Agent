@@ -6,10 +6,10 @@ import { getState, mutate, resetStore, setActiveSessionStorage, getActiveSession
 import { initStage1Bootstrap, reopenSession, applyIngest, uploadFile } from '@/store/actions/flow';
 import { api, ApiError } from '@/services/api';
 import type { SessionDraftOut } from '@/types';
-import { fixtureResponse, FIXTURE_WEEKS } from './fixtures';
+import { FIXTURE_CYCLE, fixtureResponse, FIXTURE_WEEKS } from './fixtures';
 
 const draftOut = (ovr: Record<string, string> = { pic: 'Edited PIC' }): SessionDraftOut => ({
-  session_id: 's1', cycle_id: '2026_11_w3',
+  session_id: 's1', cycle_id: FIXTURE_CYCLE,
   rows: [{ ...fixtureResponse().rows[0], ovr }],
   overrides: { [fixtureResponse().rows[0].ma]: ovr },
   fmt: { '0|ht': { b: true } }, wrap: { '0|ht': true }, touched: { '0|pic': 1 },
@@ -57,7 +57,7 @@ describe('Stage 2 Draft Restoration (F5, Reopen, Duplicate & Recalculate)', () =
 
   describe('F5 bootstrap', () => {
     beforeEach(() => {
-      vi.spyOn(api, 'getActiveCycle').mockResolvedValue({ cycle_id: '2026_11_w3', current_wk: 'w3', today: '2026-11-22', weeks: FIXTURE_WEEKS });
+      vi.spyOn(api, 'getActiveCycle').mockResolvedValue({ cycle_id: FIXTURE_CYCLE, current_wk: 'w3', today: '2026-11-22', weeks: FIXTURE_WEEKS });
       vi.spyOn(api, 'getIngestHistory').mockResolvedValue([]);
       vi.spyOn(api, 'listMappings').mockResolvedValue([]);
     });

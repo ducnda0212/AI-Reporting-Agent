@@ -1,4 +1,5 @@
 import json
+import math
 import re
 from copy import copy
 from datetime import date, datetime
@@ -6,20 +7,20 @@ from pathlib import Path
 from typing import Literal
 
 import openpyxl
-from openpyxl.styles import Alignment, Font, PatternFill
-from openpyxl.utils import column_index_from_string
+from openpyxl.styles import PatternFill
+from openpyxl.utils import column_index_from_string, get_column_letter
 
 from server.app.core.config import settings
 from server.app.models.version import ReportVersion
+from server.app.modules.ingestion.cycles import weeks_for_cycle
+from server.app.modules.mapping.catalog import SHEET, TEMPLATE_NAME as DEFAULT_TEMPLATE
 from server.app.schemas.row import COLUMN_FIELDS
 
-SHEET = "Mẫu báo cáo"
-DEFAULT_TEMPLATE = "20261111_DAN_Mau-bao-cao-PMO.xlsx"
-FIRST_ROW, CATALOG_LAST_ROW = 2, 69  # B2:B69 hold the catalog codes; new codes go below
+FIRST_ROW, TEMPLATE_LAST_ROW = 3, 70  # template body rows 3..70 (68 rows) carry the data style
 WEEK_FIRST_COL = column_index_from_string("AL")  # AL..AW = 4 blocks x (ht, kh, vd)
-WRAP_BY_DEFAULT = {"D", "E", "K", "N", *(l for l, f in COLUMN_FIELDS.items() if column_index_from_string(l) >= WEEK_FIRST_COL)}
+WEEK_LABELS = ("AL1", "AO1", "AR1", "AU1")
+LONG_COLS = {"C", "D", "E", "K", "M", "N", "AK", *(l for l in COLUMN_FIELDS if column_index_from_string(l) >= WEEK_FIRST_COL)}
 DATE_FIELDS = {"start", "end"}
-_FIELD_LETTER = {f: l for l, f in COLUMN_FIELDS.items()}
 _CYCLE = re.compile(r"(\d{4})_(\d{2})")
 
 
@@ -43,13 +44,25 @@ def _to_date(text: str) -> date | str:
         return text  # shortcut: unparsable text stays text, upgrade if Jira ever sends other date formats
 
 
+def _safe_excel_value(val):
+    """Text a spreadsheet app would run as a formula (=, +, -, @, leading tab/CR) is stored with a ' prefix."""
+    if isinstance(val, str) and val and (val[0] in ("\t", "\r") or val.lstrip()[:1] in ("=", "+", "-", "@")):
+        return "'" + val
+    return val
+
+
+def _raw_ma(snap_ma: str) -> str:
+    """Snapshot row key -> displayed code: a repeated code is keyed "x.x.x#2"."""
+    return snap_ma.partition("#")[0]
+
+
 def _put(ws, row: int, letter: str, fid: str, value, fmt: dict, wrap: dict, key: str) -> None:
     cell = ws[f"{letter}{row}"]
     if fid in DATE_FIELDS and isinstance(value, str) and value:
         value = _to_date(value)
         if isinstance(value, date):
             cell.number_format = "d/m/yyyy"
-    cell.value = value
+    cell.value = _safe_excel_value(value)
     f = fmt.get(key) or {}
     if f.get("b") or f.get("i") or f.get("u") or f.get("s") or f.get("color"):
         font = copy(cell.font)
@@ -63,58 +76,92 @@ def _put(ws, row: int, letter: str, fid: str, value, fmt: dict, wrap: dict, key:
         cell.fill = PatternFill("solid", fgColor=f["fill"].lstrip("#"))
     al = copy(cell.alignment)
     al.horizontal, al.vertical = f.get("ha") or al.horizontal, {"middle": "center"}.get(f.get("va"), f.get("va")) or al.vertical
-    al.wrap_text = wrap.get(key, True if letter in WRAP_BY_DEFAULT else al.wrap_text)
+    long = letter in LONG_COLS or (isinstance(value, str) and "\n" in value)
+    al.wrap_text = wrap.get(key, True if long else al.wrap_text)
     cell.alignment = al
 
 
-def _catalog_rows(ws) -> tuple[dict[str, int], int]:
-    """code -> first template row (II.D.2.1 appears twice: first wins), and the last occupied row."""
-    rows: dict[str, int] = {}
-    last = CATALOG_LAST_ROW
-    for r in range(FIRST_ROW, ws.max_row + 1):
-        code = ws.cell(r, 2).value
-        if code:
-            rows.setdefault(str(code), r)
-            last = max(last, r)
-    return rows, last
+def _lines(value) -> list[str]:
+    return ["0" * 10] if isinstance(value, date) else str(value).split("\n")
+
+
+def _auto_fit(ws, last_row: int) -> None:
+    """Column widths from row 2 + data (clamped per column kind), then row heights from the wrapped line count."""
+    widths = {}
+    for c in range(1, len(COLUMN_FIELDS) + 1):
+        letter = get_column_letter(c)
+        head = ws.cell(2, c).value
+        need = math.ceil(len(str(head)) / 2) if head else 0  # row 2 is ~2 lines tall
+        for r in range(FIRST_ROW, last_row + 1):
+            if (v := ws.cell(r, c).value) is not None:
+                need = max(need, *(len(line) for line in _lines(v)))
+        lo, hi = (16, 52) if letter in LONG_COLS else (10, 26)
+        widths[letter] = 5 if COLUMN_FIELDS[letter] == "x" else max(lo, min(hi, need + 2))
+        ws.column_dimensions[letter].width = widths[letter]
+    for r in range(FIRST_ROW, last_row + 1):
+        n = max([sum(max(1, math.ceil(len(line) / max(1, widths[get_column_letter(c)] - 2))) for line in _lines(v))
+                 for c in range(1, len(COLUMN_FIELDS) + 1) if (v := ws.cell(r, c).value) is not None], default=1)
+        ws.row_dimensions[r].height = max(22.0, min(260.0, n * 15.5 + 8.0))
 
 
 def build_excel_from_version(
     version: ReportVersion, ex_cols: Literal["vis", "all"] = "vis", hidden: dict[str, bool] | None = None,
-    only_current_week: bool = True, append_override_note: bool = True, file_name: str | None = None,
+    only_current_week: bool = False, append_override_note: bool = True, file_name: str | None = None,
 ) -> tuple[Path, str]:
-    """Fill the PMO master template with a locked version; returns (saved path, download file name)."""
+    """Write a locked version into the blank report template; returns (saved path, download file name)."""
     snap, raw_notes = json.loads(version.snap_json), json.loads(version.raw_notes_json)
     fmt, wrap = json.loads(version.fmt_json), json.loads(version.wrap_json)
     hidden = json.loads(version.hidden_json) if hidden is None else hidden
     wb = openpyxl.load_workbook(resolve_template_path(version.cycle_id))
     ws = wb[SHEET]
-    wb.active = wb.worksheets.index(ws)
-    rows, last = _catalog_rows(ws)
+    for name in wb.sheetnames:
+        if name != SHEET:
+            del wb[name]
+    wb.active = 0
+    for k, d in ws.column_dimensions.items():  # split grouped <col> ranges so per-letter widths never overlap
+        d.min = d.max = column_index_from_string(k)
+    month = int(version.cycle_id[5:7])
+    for cell, w in zip(WEEK_LABELS, weeks_for_cycle(version.cycle_id)):
+        ws[cell].value = f"Tuần {w['week']:02d}/{month:02d} (từ {w['start']:%d/%m} - {w['end']:%d/%m/%Y})"
+
+    groups: dict[str, list[str]] = {}  # Grid order: rows of one Mảng việc together, groups by first appearance
+    for snap_ma in dict.fromkeys(k.partition("|")[0] for k in snap):
+        groups.setdefault(snap.get(f"{snap_ma}|mang") or "", []).append(snap_ma)
+    snap_mas = [m for g in groups.values() for m in g]
+    n, body = len(snap_mas), TEMPLATE_LAST_ROW - FIRST_ROW + 1
+    last = FIRST_ROW + n - 1
+    if n < body:
+        ws.delete_rows(FIRST_ROW + n, body - n)
+        for r in [r for r in ws.row_dimensions if r > last]:
+            del ws.row_dimensions[r]
+    for r in range(TEMPLATE_LAST_ROW + 1, last + 1):
+        for c in range(1, len(COLUMN_FIELDS) + 1):
+            ws.cell(r, c)._style = copy(ws.cell(FIRST_ROW, c)._style)
+
     cur_block = int(version.wk[1]) - 1
-    for ma in dict.fromkeys(k.partition("|")[0] for k in snap):
-        row = rows.get(ma)
-        if row is None:  # a code outside the template: append below the last occupied row
-            last += 1
-            row = rows[ma] = last
-            for c in range(1, 50):
-                ws.cell(row, c)._style = copy(ws.cell(FIRST_ROW, c)._style)
-            ws.cell(row, 1).value, ws.cell(row, 2).value = snap.get(f"{ma}|mang"), ma
+    prev_mang = None
+    for row, snap_ma in enumerate(snap_mas, FIRST_ROW):
         for letter, fid in COLUMN_FIELDS.items():
-            idx, key = column_index_from_string(letter), f"{ma}|{fid}"
-            if fid == "x" or idx < 3:
+            idx, key = column_index_from_string(letter), f"{snap_ma}|{fid}"
+            if fid == "x":
                 continue
-            if idx >= WEEK_FIRST_COL:
+            if fid == "mang":
+                value = snap.get(key) or ""
+                value, prev_mang = (None if value == prev_mang else value), value
+            elif fid == "ma":
+                value = snap.get(key) or _raw_ma(snap_ma)
+            elif idx >= WEEK_FIRST_COL:
                 if only_current_week and (idx - WEEK_FIRST_COL) // 3 != cur_block:
                     continue
                 value = snap.get(key)
             elif fid == "note" and not append_override_note:
-                value = raw_notes.get(ma, "")
+                value = raw_notes.get(snap_ma, raw_notes.get(_raw_ma(snap_ma), ""))
             elif key in snap:
                 value = snap[key]
             else:
                 continue
             _put(ws, row, letter, fid, value, fmt, wrap, key)
+    _auto_fit(ws, last)
     for letter, fid in COLUMN_FIELDS.items():
         ws.column_dimensions[letter].hidden = ex_cols == "vis" and bool(hidden.get(fid)) and fid != "ma"
     when = version.locked_at or datetime.now()

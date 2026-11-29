@@ -1191,3 +1191,11 @@ def test_new_tools_are_declared_and_router_enum_is_unchanged():
     names = {t['name'] for t in tools.TOOLS}
     assert {'soan_nhan_xet', 'kiem_tra_du_lieu', 'giai_thich_cot', 'chot_xuat', 'hoan_tac', 'hoi_lai'} <= names
     assert 'nhan_xet' not in agent.ROUTE_SCHEMA['properties']['query']['enum']
+
+
+def test_by_group_counts_risk_as_warn_and_untracked_not_as_on_time(mock_mode, today):
+    rows = [{**ROWS[0], 'group': 'G1', 'progress': 'Có rủi ro'}, {**ROWS[0], 'code': 'Z9', 'group': 'G1', 'progress': 'Không theo dõi'},
+            {**ROWS[0], 'code': 'Z8', 'group': 'G2'}]
+    pt = agent.compute({'query': 'analyze'}, rows, 'Tóm tắt tuần này', agent.Masker(False))['phan_tich']
+    g1 = next(x for x in pt['theo_nhom'] if x['nhom'] == 'G1')
+    assert (g1['nguy_co'], g1['dung'], g1['cham'], g1['khong_theo_doi']) == (1, 0, 0, 1)

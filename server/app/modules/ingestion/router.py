@@ -39,7 +39,7 @@ def _check_cycle(cycle_id: str) -> None:
     try:
         weeks_for_cycle(cycle_id)
     except ValueError:
-        raise _err(422, "E_CYCLE_INVALID", f"cycle_id không hợp lệ: {cycle_id!r} (vd 2026_11_w3)")
+        raise _err(422, "E_CYCLE_INVALID", f"cycle_id không hợp lệ: {cycle_id!r} (vd 2026_11_w4)")
 
 
 def _mapping(db: Session, mapping_id: str | None):
@@ -49,9 +49,9 @@ def _mapping(db: Session, mapping_id: str | None):
         raise from_service_error(e, 404)
 
 
-def _process(content: bytes, filename: str, cycle_id: str, baseline: IngestSession | None, mapping=None):
+def _process(content: bytes, filename: str, cycle_id: str, baseline: IngestSession | None, mapping=None, sheet_index: int = 0):
     try:
-        return run_pipeline(content, filename, cycle_id, baseline, mapping)
+        return run_pipeline(content, filename, cycle_id, baseline, mapping, sheet_index=sheet_index)
     except UnsupportedFormatError as e:
         raise from_service_error(e, 422)
     except InvalidSchemaError as e:
@@ -64,10 +64,11 @@ async def upload(
     cycle_id: str = Form(...),
     force_reload: bool = Form(False),
     mapping_id: str | None = Form(None),  # None = system default mapping
+    sheet_index: int = Form(0),
     db: Session = Depends(get_db),
 ):
     if os.path.splitext(file.filename or "")[1].lower() not in ALLOWED_EXT:
-        raise _err(422, "E_FILE_UNSUPPORTED_FORMAT", "Chỉ hỗ trợ .csv, .tsv, .txt, .xlsx, .xlsm (hãy lưu .xls sang .xlsx)")
+        raise _err(422, "E_FILE_UNSUPPORTED_FORMAT", "Chỉ hỗ trợ .csv, .tsv, .xlsx, .xlsm")
     _check_cycle(cycle_id)
     mapping = _mapping(db, mapping_id)
     content = await file.read(settings.MAX_UPLOAD_MB * 1024 * 1024 + 1)
@@ -76,11 +77,15 @@ async def upload(
 
     record, is_duplicate = save_and_fingerprint(content, file.filename, cycle_id, db, force_reload)
     if is_duplicate:
-        cached = db.query(IngestSession).filter_by(file_id=record.id).order_by(IngestSession.created_at.desc()).first()
-        try:
-            cached_resp = IngestResponse.model_validate_json(cached.response_json) if cached else None
-        except ValidationError:  # stored before the response contract changed: reprocess instead of failing
-            cached_resp = None
+        cached_resp = None
+        for cached in db.query(IngestSession).filter_by(file_id=record.id).order_by(IngestSession.created_at.desc()):
+            try:
+                resp = IngestResponse.model_validate_json(cached.response_json)
+            except ValidationError:  # stored before the response contract changed: skip it
+                continue
+            if resp.file_stats.sheet_index == sheet_index and resp.applied_mapping.id == (mapping.id if mapping else ""):
+                cached_resp = resp
+                break
         if cached_resp is not None:
             note = WarningIssue(
                 code="W_DUPLICATE_FILE", key=record.original_name,
@@ -89,7 +94,7 @@ async def upload(
             return cached_resp.model_copy(update={"is_duplicate_file": True, "warnings": [*cached_resp.warnings, note]})
 
     baseline = latest_session(db, cycle_id)
-    response, source_rows, headers = _process(content, file.filename, cycle_id, baseline, mapping)
+    response, source_rows, headers = _process(content, file.filename, cycle_id, baseline, mapping, sheet_index)
     save_session(db, cycle_id, record.id, response, source_rows, headers, baseline.id if baseline else None)
     record.row_count, record.col_count, record.status = response.file_stats.total_rows, len(headers), "parsed"
     db.commit()

@@ -1,8 +1,8 @@
 """End-to-end against the real golden dataset (19 issues, 88 columns, 6 main DA rows).
 
 Deviations from the plan text, forced by the real fixture: its epics are I.A.3.1 / I.A.4.1 /
-I.A.5.2 / I.C.1.2 (not I.C.1.2-1.5), PMOGOLD-18 is its only orphan, and `PKD-202` does not exist -
-the E_NO_CODE flow is exercised by appending a code-less issue in memory (fixture file untouched).
+I.A.5.2 / I.C.1.2 (not I.C.1.2-1.5), and `PKD-202` does not exist - the code-less ticket flow (Method A: it becomes
+its own row, never an orphan) is exercised by appending it in memory (fixture file untouched).
 """
 import csv
 import io
@@ -57,7 +57,7 @@ def test_e2e_golden_dataset_processing():
     assert rows["I.A.5.2"]["tt"] == "Đang thực hiện"  # not rolled up from Done/Monitoring children
 
     assert data["orphans"] == []
-    assert rows["IV.Z.99.99"]["isNew"] is True and rows["IV.Z.99.99"]["key"] == "PMOGOLD-18"
+    assert rows["IV.Z.99.99"]["key"] == "PMOGOLD-18" and rows["IV.Z.99.99"]["mang"] == "IV.Z.99"
     assert all(r["g"] in {g["k"] for g in data["groups"]} for r in data["rows"])
     assert not any(b["code"] == "E_NO_CODE" for b in data["blockers"])
 
@@ -74,12 +74,11 @@ def test_e2e_golden_dataset_processing():
     warn = {(w["code"], w["key"]) for w in data["warnings"]}
     assert ("W_PROGRESS_CONFLICT", "PMOGOLD-7") in warn  # on-track but Blockers recorded
     assert ("W_UNMAPPED_VALUE", "PMOGOLD-5") not in warn and rows["I.A.4.1"]["td"] == "Chậm tiến độ"  # Jira 'Late' = Chậm tiến độ
-    assert ("W_UNMAPPED_VALUE", "PMOGOLD-14") in warn  # spec §8.1 example: subtask status 'Monitoring'
     assert ("W_UNMAPPED_VALUE", "PMOGOLD-17") in warn  # spec §7.5 example: typo 'Cancled'
     assert "Phạm D" not in ic["muctieu"] and ic["muctieu"].startswith("1. BÀI TOÁN")
 
 
-def test_e2e_issue_without_da_code_is_blocker_and_orphan():
+def test_e2e_issue_without_da_code_is_its_own_row_without_blocker():
     def add_issue(header, rows):
         new = [""] * len(header)
         new[header.index("Summary")], new[header.index("Issue key")] = "Hỗ trợ họp PMO không mã DA", "PKD-202"
@@ -87,9 +86,10 @@ def test_e2e_issue_without_da_code_is_blocker_and_orphan():
         rows.append(new)
 
     data = _upload(_edited_csv(add_issue), cycle="2026_11_w2")
-    assert any(o["key"] == "PKD-202" and o["reason"] == "NO_DA_CODE" for o in data["orphans"])
-    assert any(b["code"] == "E_NO_CODE" and b["key"] == "PKD-202" for b in data["blockers"])
-    assert len(data["rows"]) == 7  # pipeline did not crash or lose projects
+    assert data["orphans"] == [] and not any(b["code"] == "E_NO_CODE" for b in data["blockers"])
+    pkd = next(r for r in data["rows"] if r["key"] == "PKD-202")
+    assert (pkd["ma"], pkd["viec"], pkd["mang"]) == ("PKD-202", "Hỗ trợ họp PMO không mã DA", "Chưa phân mảng")
+    assert len(data["rows"]) == 8 and pkd["g"] in {g["k"] for g in data["groups"]}
 
 
 def test_e2e_reupload_keeps_user_override_and_flags_changed_source():

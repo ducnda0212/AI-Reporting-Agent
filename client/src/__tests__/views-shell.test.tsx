@@ -17,6 +17,7 @@ import { FilePreviewModal } from '@/views/Import/FilePreviewModal';
 import { VersionsView } from '@/views/Versions/VersionsView';
 import { LogView } from '@/views/Log/LogView';
 import { api } from '@/services/api';
+import fs from 'node:fs';
 import { fixtureResponse, loadFixture, mockReportApi, seedVersions } from './fixtures';
 
 const csvFile = (name: string, text: string) => ({ name, size: text.length, arrayBuffer: async () => new TextEncoder().encode(text).buffer as ArrayBuffer });
@@ -188,10 +189,10 @@ describe('Hành động mới cho bước 1, chọn tuần, nhật ký, giao di�
     resetStore();
     await pvStage(csvFile('a.pdf', 'x'));
     expect(getState().pv).toBeNull();
-    expect(getState().toast).toBe('Chỉ nhận file CSV hoặc Excel (.csv, .xlsx, .xls)');
+    expect(getState().toast).toBe('Chỉ nhận file CSV hoặc Excel (.csv, .tsv, .xlsx, .xlsm)');
 
-    await pvStage({ name: 'big.csv', size: 61 * 1048576, arrayBuffer: async () => new ArrayBuffer(0) });
-    expect(getState().pv?.err).toBe('File lớn hơn 60 MB, không xem trước được.');
+    await pvStage({ name: 'big.csv', size: 51 * 1048576, arrayBuffer: async () => new ArrayBuffer(0) });
+    expect(getState().pv?.err).toBe('File vượt quá 50 MB, không thể đọc.');
 
     await pvStage(csvFile('jira.csv', 'Summary,Status\nI.A.3.1 Việc,DONE\n'));
     const pv = getState().pv!;
@@ -299,5 +300,26 @@ describe('Tuần chưa chốt và khoá bước khi chưa có file', () => {
     expect(top).not.toContain('class="tnav"');   // chưa có màn nào để quay lại: ẩn nút ‹ ›
     mutate((d) => { d.impHist = [{ session_id: 's1', name: 'a.csv', wk: 'Tuần 3', at: '', by: '', issues: 1, cols: 1, prj: 1, ver: '' }]; });
     expect(renderToString(<TopBar />)).not.toMatch(/aria-disabled="true"/);
+  });
+});
+
+describe('CSS dark mode', () => {
+  const css = (f: string): string => fs.readFileSync(new URL(`../styles/${f}`, import.meta.url), 'utf8');
+  const strip = (x: string): string => x.replace(/\s+/g, '').replace(/:root\[data-theme="dark"\]/g, '[data-theme="dark"]');
+
+  it('agent-extra.css không còn màu hex cứng (chỉ giữ 3 màu trang trí của quả cầu AI)', () => {
+    const left = new Set((css('agent-extra.css').match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).map((h) => h.toLowerCase()));
+    expect([...left].sort()).toEqual(['#2563eb', '#38bdf8', '#e879f9']);
+  });
+
+  it('mỗi rule trong @media dark của pmo-prototype.css có bản :root[data-theme="dark"] tương ứng', () => {
+    const src = css('pmo-prototype.css'), all = strip(src);
+    const blocks = [...src.matchAll(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)];
+    expect(blocks.length).toBeGreaterThanOrEqual(10);
+    for (const [, inner] of blocks) {
+      for (const [rule] of inner.split(':root:not([data-theme="light"])').join(':root[data-theme="dark"]').matchAll(/[^{}]+\{[^{}]*\}/g)) {
+        expect(all, rule).toContain(strip(rule));
+      }
+    }
   });
 });

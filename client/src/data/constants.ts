@@ -1,14 +1,15 @@
 import type { AiFieldId, Field, FieldGroup, FieldId, TourKey, TourStep, WeekKey } from '@/types';
 
 
-export const STAGES: readonly string[] = ['Xác định bài toán AI & Ý tưởng sản phẩm','Xác định yêu cầu nghiệp vụ chi tiết (PRD)','Khảo sát & chuẩn bị dữ liệu',
-  'Thiết kế giải pháp','Huấn luyện mô hình','Đánh giá mô hình','Phát triển phần mềm','Tích hợp Software & Event Logging',
-  'Kiểm thử & UAT','Đánh giá An ninh Bảo mật (ANBM)','Phê duyệt & Triển khai Go-Live','Đánh giá sau Go-Live (Post-Launch Report)'];
+export const STAGES: readonly string[] = ['Xác định bài toán AI & Ý tưởng sản phẩm','Đặc tả yêu cầu nghiệp vụ','Thiết kế kiến trúc giải pháp',
+  'Thiết kế giao diện (UI/UX)','Chuẩn bị và xử lý dữ liệu','Huấn luyện và tinh chỉnh mô hình','Đóng gói mô hình và phát triển API',
+  'Tích hợp phần mềm và ghi log sự kiện','Kiểm thử chất lượng (SIT/UAT/A-B Test)','Triển khai thử nghiệm (Pilot)','Đưa vào vận hành (Go-Live)',
+  'Vận hành, giám sát và tối ưu liên tục'];
 
 export const GRP: Record<FieldGroup, string> = {
   pin: 'Dự án', info: 'Thông tin dự án', prog: 'Tiến độ & trạng thái', org: 'Đơn vị & nhân sự', eval: 'Phân loại & đánh giá',
-  w1: 'Tuần 01/11 · 31/10–06/11', w2: 'Tuần 02/11 · 07–14/11',
-  w3: 'Tuần 3/11 · 15–22/11', w4: 'Tuần 4/11 · 23–30/11'
+  /* khối tuần: tên + ngày thật lấy từ kỳ đang mở (`state.weeks`); đây chỉ là nhãn khi chưa có kỳ */
+  w1: 'Tuần 1', w2: 'Tuần 2', w3: 'Tuần 3', w4: 'Tuần 4'
 };
 
 export const MAN3: readonly string[] = ['Thấp','Trung bình','Cao'];
@@ -59,13 +60,13 @@ export const FIELDS: Field[] = [
   { col:'AI', id:'market',   name:'Market',                grp:'eval', kind:'manual', src:'chọn từ danh sách', w:100, required:true, opts:MARKETS },
   { col:'AJ', id:'buoc',     name:'AI Lifecycle',          grp:'eval', kind:'bucket', src:'Custom field (Phase)', w:200, required:true },
   { col:'AK', id:'uoctinh',  name:'Ước tính chi tiết giá trị mang lại', grp:'eval', kind:'manual', src:'nhập tay', w:200 },
-  { col:'AL', id:'w1ht',     name:'Công việc đã hoàn thành trong tuần', grp:'w1', kind:'report', src:'Progress Report · Tiến độ · Tuần 01/11', w:230 },
+  { col:'AL', id:'w1ht',     name:'Công việc đã hoàn thành trong tuần', grp:'w1', kind:'report', src:'Progress Report · Tiến độ · Tuần 1', w:230 },
   { col:'AM', id:'w1kh',     name:'Kế hoạch tuần sau',     grp:'w1',   kind:'report', src:'Progress Report · Công việc sẽ làm', w:210 },
-  { col:'AN', id:'w1vd',     name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w1', kind:'past', src:'bản đã chốt Tuần 01/11', w:200 },
-  { col:'AO', id:'w2ht',     name:'Công việc đã hoàn thành trong tuần', grp:'w2', kind:'report', src:'Progress Report · Tiến độ · Tuần 02/11', w:230 },
+  { col:'AN', id:'w1vd',     name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w1', kind:'past', src:'bản đã chốt Tuần 1', w:200 },
+  { col:'AO', id:'w2ht',     name:'Công việc đã hoàn thành trong tuần', grp:'w2', kind:'report', src:'Progress Report · Tiến độ · Tuần 2', w:230 },
   { col:'AP', id:'w2kh',     name:'Kế hoạch tuần sau',     grp:'w2',   kind:'report', src:'Progress Report · Công việc sẽ làm', w:210 },
-  { col:'AQ', id:'w2vd',     name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w2', kind:'past', src:'bản đã chốt Tuần 02/11', w:200 },
-  { col:'AR', id:'ht',       name:'Công việc đã hoàn thành trong tuần', grp:'w3', kind:'report', src:'Progress Report · Tiến độ · Tuần 3/11', w:240 },
+  { col:'AQ', id:'w2vd',     name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w2', kind:'past', src:'bản đã chốt Tuần 2', w:200 },
+  { col:'AR', id:'ht',       name:'Công việc đã hoàn thành trong tuần', grp:'w3', kind:'report', src:'Progress Report · Tiến độ · Tuần 3', w:240 },
   { col:'AS', id:'kh',       name:'Kế hoạch tuần sau',     grp:'w3',   kind:'ai',     src:'AI đọc Progress Report · Công việc sẽ làm', w:230 },
   { col:'AT', id:'vd',       name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w3', kind:'ai', src:'AI đọc Progress Report + Comment', w:240, required:true },
   { col:'AU', id:'w4ht',     name:'Công việc đã hoàn thành trong tuần', grp:'w4', kind:'future', src:'chưa tới tuần', w:180 },
@@ -73,17 +74,15 @@ export const FIELDS: Field[] = [
   { col:'AW', id:'w4vd',     name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w4', kind:'future', src:'chưa tới tuần', w:180 }
 ];
 
-export const AI_IDS = ['rui', 'kh', 'vd'] as const;
-
 export const STATUS_VALUES: readonly string[] = ['Chưa thực hiện','Đang thực hiện','Đã hoàn thành','Tạm dừng','Hủy'];
 
 export const STATUS_MAP: Record<string, string> = { 'TO DO':'Chưa thực hiện', 'OPEN':'Chưa thực hiện', 'BACKLOG':'Chưa thực hiện', 'IN PROGRESS':'Đang thực hiện', 'REOPENED':'Đang thực hiện', 'MONITORING':'Đang thực hiện',
   'DONE':'Đã hoàn thành', 'CLOSED':'Đã hoàn thành', 'RESOLVED':'Đã hoàn thành', 'PENDING':'Tạm dừng', 'HOLD':'Tạm dừng', 'ON HOLD':'Tạm dừng', 'PAUSED':'Tạm dừng', 'WAITING':'Tạm dừng',
   'CANCELED':'Hủy', 'CANCELLED':'Hủy', "WON'T DO":'Hủy' };
 
-export const PROG_VALUES: readonly string[] = ['Đúng tiến độ','Chậm tiến độ','Tạm dừng','Có rủi ro'];
+export const PROG_VALUES: readonly string[] = ['Đúng tiến độ','Chậm tiến độ','Không theo dõi','Có rủi ro'];
 
-export const PROG_MAP: Record<string, string> = { 'On-track':'Đúng tiến độ', 'On Track':'Đúng tiến độ', 'Off-track':'Chậm tiến độ', 'Off Track':'Chậm tiến độ', 'Delayed':'Chậm tiến độ', 'Late':'Chậm tiến độ', 'Behind':'Chậm tiến độ', 'Behind Schedule':'Chậm tiến độ', 'At Risk':'Có rủi ro', 'Rủi ro':'Có rủi ro', 'On Hold':'Tạm dừng' };
+export const PROG_MAP: Record<string, string> = { 'On-track':'Đúng tiến độ', 'On Track':'Đúng tiến độ', 'Off-track':'Chậm tiến độ', 'Off Track':'Chậm tiến độ', 'Delayed':'Chậm tiến độ', 'Late':'Chậm tiến độ', 'Behind':'Chậm tiến độ', 'Behind Schedule':'Chậm tiến độ', 'At Risk':'Có rủi ro', 'Rủi ro':'Có rủi ro', 'Not tracking':'Không theo dõi', 'Không theo dõi':'Không theo dõi' };
 
 /* Hướng dẫn tương tác (bản gọn: 3 bước Nhập file → Điền & duyệt → Chốt & xuất, không có bước Kiểm tra).
    `view` / `ver` thay cho hàm prep của prototype: màn cần mở sẵn trước khi chạy bước. */
@@ -120,13 +119,16 @@ export const TOURS: Record<TourKey, TourStep[]> = {
 };
 
 
-/* tuần đang làm, dùng trong luật viết cho AI */
-export const TR_WEEK = '15–22/11';
-export const TR_RULES: Record<AiFieldId, string[]> = {
-  kh: ['Chỉ lấy từ mục “Công việc sẽ làm” của tuần ' + TR_WEEK, 'Tối đa 2 ý, mỗi ý một câu ngắn, giữ thuật ngữ gốc', 'Không có dòng của tuần này → ghi rõ “Chưa có cập nhật tuần này”', 'Không thêm việc mà report không nhắc tới'],
-  vd: ['Vấn đề lấy từ mục Blockers và dòng “Risk:” của Comment', 'Chậm hay không là do code tính (K1), AI không tự đánh giá', 'Đề xuất giải pháp đánh dấu là gợi ý, người duyệt quyết', 'Không có gì → “Không có vấn đề phát sinh trong tuần.”'],
-  rui: ['Chọn 1 trong 3 mức: Thấp, Trung bình, Cao', 'Cao nếu K1 là Chậm tiến độ', 'Trung bình nếu có Blocker, Risk hoặc không cập nhật tuần này', 'Kèm lý do, mỗi lý do trỏ về một dòng đầu vào']
-};
+/** Luật viết cho cột AI (`rui`, `*kh`, `*vd` của mọi tuần); `weekRange` là khoảng ngày tuần đang làm (vd 23–30/11). */
+export function trRules(fid: AiFieldId, weekRange: string): string[] {
+  if (fid.endsWith('kh')) return ['Chỉ lấy từ mục “Công việc sẽ làm” của tuần ' + weekRange, 'Tối đa 2 ý, mỗi ý một câu ngắn, giữ thuật ngữ gốc', 'Không có dòng của tuần này → ghi rõ “Chưa có cập nhật tuần này”', 'Không thêm việc mà report không nhắc tới'];
+  return fid === 'rui' ? TR_RUI : TR_VD;
+}
+const TR_VD = ['Vấn đề lấy từ mục Blockers và dòng “Risk:” của Comment', 'Chậm hay không là do code tính (K1), AI không tự đánh giá', 'Đề xuất giải pháp đánh dấu là gợi ý, người duyệt quyết', 'Không có gì → “Không có vấn đề phát sinh trong tuần.”'];
+const TR_RUI = ['Chọn 1 trong 3 mức: Thấp, Trung bình, Cao', 'Cao nếu K1 là Chậm tiến độ', 'Trung bình nếu có Blocker, Risk hoặc không cập nhật tuần này', 'Kèm lý do, mỗi lý do trỏ về một dòng đầu vào'];
+
+/** Mã DA (I.A.4.1, x.x.20, x.x.x) hoặc Issue key Jira (PMO-123), cùng luật với `CODE_RE` của backend (chỉ `x` viết thường). Không có nhóm bắt. */
+export const CODE_SRC = String.raw`(?:(?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.(?:[A-Z0-9]+|x))+|[A-Z][A-Z0-9]{1,9}-\d+)`;
 
 export const WK_TXT: Record<WeekKey, [string, string, string]> = { w1: ['w1ht', 'w1kh', 'w1vd'], w2: ['w2ht', 'w2kh', 'w2vd'], w3: ['ht', 'kh', 'vd'], w4: ['w4ht', 'w4kh', 'w4vd'] };
 

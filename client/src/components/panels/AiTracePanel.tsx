@@ -2,9 +2,9 @@
    rê chuột lên câu / trích dẫn thì sáng dòng nguồn (.trl.hl), 3 biến thể viết lại, JSON gửi V-LLM, nút Sửa / Duyệt / Bỏ / Ô nháp kế.
    Mở bằng trOpen(i, f) (state.panel = 'aitrace'). */
 import { useState } from 'react';
-import { AI_IDS, MAN3, TR_RULES } from '@/data/constants';
+import { MAN3, trRules } from '@/data/constants';
 import { trDraft, trInputs, trText, type TrVariant } from '@/lib/ai';
-import { ck, fieldById } from '@/lib/cell';
+import { aiFieldsOf, ck, fieldById, weekRangeOf } from '@/lib/cell';
 import { useAppState } from '@/store';
 import { trClose, trDrop, trEdit, trEditNo, trEditOk, trLv, trNext, trOk, trReqToggle, trVar } from '@/store/actions/ai';
 import type { AiFieldId, TraceTarget } from '@/types';
@@ -25,15 +25,15 @@ function EditBox({ init }: { init: string }): JSX.Element {
 
 export function AiTracePanel(): JSX.Element | null {
   const s = useAppState((x) => x), [hl, setHl] = useState<string[]>([]);
-  const tg: TraceTarget | null = s.sel && (AI_IDS as readonly string[]).includes(s.sel.f) && s.allRows[s.sel.i] ? { i: s.sel.i, f: s.sel.f } : s.trace;
+  const tg: TraceTarget | null = s.sel && (aiFieldsOf(s) as readonly string[]).includes(s.sel.f) && s.allRows[s.sel.i] ? { i: s.sel.i, f: s.sel.f } : s.trace;
   const r = tg ? s.allRows[tg.i] : undefined, f = tg ? fieldById(tg.f) : undefined;
   if (!tg || !r || !f) return null;
-  const fid = f.id as AiFieldId, key = ck(tg.i, tg.f), d = r.ai[fid], I = trInputs(r, s), v = s.trVar[key] || 'normal', D = trDraft(fid, v, I);
+  const fid = f.id as AiFieldId, key = ck(tg.i, tg.f), d = r.ai[fid], I = trInputs(r, s), v = s.trVar[key] || 'normal', D = trDraft(fid, v, I), rules = trRules(fid, weekRangeOf(s));
   const gen = trText(D), edited = !!d && d.text !== gen, busy = s.trBusy === key, editing = s.trEdit === key, used: Record<string, 1> = {};
   if (!edited) D.s.forEach((x) => x.refs.forEach((id) => { used[id] = 1; }));
   const st = !d ? <span className="trst no">Chưa có nháp</span> : d.ok ? <span className="trst ok">Đã duyệt</span> : <span className="trst dr">Nháp chờ duyệt</span>;
   const req = { model: 'v-llm-v1-medium', temperature: 0.2, response_format: { type: 'json_schema', schema: fid === 'rui' ? '{ level: "Thấp|Trung bình|Cao", reasons: [{ text, refs }] }' : '{ sentences: [{ text, refs, suggestion? }] }' }, extra_body: { chat_template_kwargs: { enable_thinking: false }, guardrail: 'low' },
-    messages: [{ role: 'system', content: 'Bạn soạn cột ' + f.col + ' “' + f.name + '” của báo cáo PMO. Luật: ' + TR_RULES[fid].join('; ') + '. Mỗi câu phải trỏ về id dòng đầu vào.' },
+    messages: [{ role: 'system', content: 'Bạn soạn cột ' + f.col + ' “' + f.name + '” của báo cáo PMO. Luật: ' + rules.join('; ') + '. Mỗi câu phải trỏ về id dòng đầu vào.' },
       { role: 'user', content: I.all.map((x) => x.id + ': ' + (x.lab ? x.lab + ' — ' : '') + x.t).join('\n') }] };
   const res = fid === 'rui' ? { level: D.level, reasons: D.s.map((x) => ({ text: x.t, refs: x.refs })) }
     : { sentences: D.s.map((x) => (x.sug ? { text: x.t, refs: x.refs, suggestion: true } : { text: x.t, refs: x.refs })) };
@@ -55,7 +55,7 @@ export function AiTracePanel(): JSX.Element | null {
           ))}
           <div className="trskip">{'Không gửi cho AI: ' + (I.skipped > 0 ? I.skipped + ' dòng report của các tuần khác, ' : '') + 'các cột còn lại của dự án. Chỉ gửi đúng phần cần cho ô này.'}</div>
         </div>
-        <div className="trsec"><div className="trn"><i>2</i>{'Luật viết cho cột ' + f.col}</div><ul className="trrules">{TR_RULES[fid].map((x) => <li key={x}>{x}</li>)}</ul></div>
+        <div className="trsec"><div className="trn"><i>2</i>{'Luật viết cho cột ' + f.col}</div><ul className="trrules">{rules.map((x) => <li key={x}>{x}</li>)}</ul></div>
         <div className="trsec"><div className="trn"><i>3</i>Nháp AI trả về{st}</div>
           {busy ? <div className="trbusy"><span /><span /><span />V-LLM đang viết lại…</div>
             : editing ? <EditBox init={d ? d.text : gen} />

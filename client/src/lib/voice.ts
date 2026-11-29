@@ -34,7 +34,10 @@ export function encodeWav(samples: Float32Array, rate: number = VOICE_RATE): Blo
 /** Mức âm lớn nhất của đoạn thu (0..1); gần 0 nghĩa là micro im lặng. */
 export const peakOf = (s: Float32Array): number => { let m = 0; for (let i = 0; i < s.length; i++) { const a = Math.abs(s[i]); if (a > m) m = a; } return m; };
 
-export const voiceSupported = (): boolean => typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioContext !== 'undefined';
+/** Tạm tắt Micro (nút + Ctrl/Alt+M) vì chưa ổn định; bật lại = đổi thành true. */
+export const ENABLE_VOICE = false;
+
+export const voiceSupported = (): boolean => ENABLE_VOICE && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioContext !== 'undefined';
 
 export class Recorder {
   private ctx: AudioContext | null = null;

@@ -1,11 +1,11 @@
 /* Chốt bản, xuất Excel 49 cột, mở bản cũ sửa tiếp, danh sách & so sánh phiên bản.
    Port từ prototype v4 (doLock L5973/L10611, doExport + exXlsx, stSaveVersions, applySnap/openVersion, vlEdit L10572, vlTable3, vbPair). */
 import { castDraft, type Draft } from 'immer';
-import { AI_IDS, FIELDS, WEEKS } from '@/data/constants';
-import { activeWkOf, locked, sourceValue, type WeeksCtx } from '@/lib/cell';
-import { snapshot, verEditsNow, vKey, vSnap, type Snap } from '@/lib/versions';
+import { FIELDS, WEEKS } from '@/data/constants';
+import { activeWkOf, aiFieldsOf, effectiveKind, locked, sourceValue, type WeeksCtx } from '@/lib/cell';
+import { snapshot, uidByI, verEditsNow, vKey, vSnap, type Snap } from '@/lib/versions';
 import { api, ApiError } from '@/services/api';
-import type { AppState, CellFormat, VersionItem, WeekKey } from '@/types';
+import type { AiFieldId, AppState, CellFormat, VersionItem, WeekKey } from '@/types';
 import { flushPendingDraftSave, getState, inBrowser, log, mutate, rowsOf, sortVersions, toast, withSuppressedDraftSync } from '@/store';
 import { applyIngest } from './flow';
 
@@ -40,14 +40,15 @@ export async function doLock(by: string, note: string): Promise<VersionItem | nu
   if (busy) return null;
   const rows = rowsOf(s), cur = activeWkOf(s), wk: WeekKey = s.editWk && s.editWk !== cur ? s.editWk : cur, edit = wk !== cur;
   let hand = 0, aiOk = 0;
-  rows.forEach((r) => { hand += Object.keys(r.ovr).length; AI_IDS.forEach((k) => { if (r.ai[k]?.ok) aiOk++; }); });
-  const maOf = (i: string): string | undefined => s.allRows[+i]?.ma;
+  rows.forEach((r) => { hand += Object.keys(r.ovr).length; aiFieldsOf(s).forEach((k) => { if (r.ai[k]?.ok) aiOk++; }); });
+  const ui = uidByI(s.allRows);
+  const maOf = (i: string): string | undefined => ui.get(+i) ?? s.allRows[+i]?.ma;
   busy = true;
   try {
     const item = await api.lockReport({
       session_id: s.sessionId, cycle_id: s.cycleId, wk, by: who, file_name: s.fileName,
       note: nt || (edit ? 'Sửa tiếp từ ' + vLabel(s, s.openedVer) : ''),
-      snap: snapshot(rows, s), raw_notes: Object.fromEntries(rows.map((r) => [r.ma, r.note ?? ''])),
+      snap: snapshot(rows, s, s.allRows), raw_notes: Object.fromEntries(rows.map((r) => [ui.get(r.i) ?? r.ma, r.note ?? ''])),
       fmt: mapKeys(s.fmt, maOf), wrap: mapKeys(s.wrap, maOf), hidden: s.hidden as Record<string, boolean>,
       stats: { rows: rows.length, hand, ai: aiOk }, edits: verEditsNow(s.log, s.lockSeq), log_seq: s.logSeq
     });
@@ -106,13 +107,14 @@ export function setExCols(v: AppState['exCols']): void { mutate((d) => { d.exCol
 /* ---------- mở bản cũ lên bảng ---------- */
 /* đưa giá trị của ảnh chụp vào bảng: nháp AI = đã duyệt, cột nhập tay ghi thẳng, cột nguồn thành sửa tay khi khác nguồn */
 function applySnap(d: Draft<AppState>, snap: Snap): void {
+  const ui = uidByI(d.allRows);
   rowsOf(d).forEach((r0) => {
     const r = d.allRows[r0.i];
     FIELDS.forEach((f) => {
-      const k = r.ma + '|' + f.id;
-      if (!(k in snap)) return;
-      const v = snap[k];
-      if (f.kind === 'ai') { const a = f.id as 'rui'; if (v) r.ai[a] = { text: v, ok: true, why: 'bản đã chốt', src: '' }; else delete r.ai[a]; return; }
+      const sk = (ui.get(r.i) ?? r.ma) + '|' + f.id;
+      if (!(sk in snap)) return;
+      const v = snap[sk];
+      if (effectiveKind(f, d) === 'ai') { const a = f.id as AiFieldId; if (v) r.ai[a] = { text: v, ok: true, why: 'bản đã chốt', src: '' }; else delete r.ai[a]; return; }
       if (f.kind === 'manual') { (r as unknown as Record<string, string>)[f.id] = v || ''; return; }
       if (locked(f, d)) return;
       const src = sourceValue(r, f, d);
@@ -123,7 +125,7 @@ function applySnap(d: Draft<AppState>, snap: Snap): void {
 function openVersion(d: Draft<AppState>, v: VersionItem, snap: Snap): void {
   applySnap(d, snap);
   /* định dạng, ngắt dòng và cột ẩn lúc chốt: khoá "mã|cột" → "chỉ số dòng|cột" */
-  const idx = new Map(d.allRows.map((r) => [r.ma, String(r.i)]));
+  const ui = uidByI(d.allRows), idx = new Map(d.allRows.map((r) => [ui.get(r.i) ?? r.ma, String(r.i)]));
   if (v.fmt) d.fmt = mapKeys<CellFormat>(v.fmt, (ma) => idx.get(ma));
   if (v.wrap) d.wrap = mapKeys(v.wrap, (ma) => idx.get(ma));
   if (v.hidden) d.hidden = { ...v.hidden } as AppState['hidden'];
@@ -140,7 +142,7 @@ export function vlEdit(k: string): void {
   const s = getState(), v = vFind(s, k);
   if (!v) return;
   if (!s.loaded) return mutate((d) => toast(d, 'Nhập file Jira của tuần này trước, rồi mở lại bản'));
-  const snap = vSnap(v, rowsOf(s), s), ver = v;
+  const snap = vSnap(v, rowsOf(s), s, s.allRows), ver = v;
   if (!snap) return mutate((d) => toast(d, 'Bản này không có dữ liệu để mở lại'));
   flushPendingDraftSave();
   if (!s.editWk) workingBackup = {

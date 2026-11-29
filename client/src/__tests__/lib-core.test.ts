@@ -82,7 +82,7 @@ describe('Core Pure Helpers', () => {
     const wks = poWeeks(false, decWeeks);
     expect(wks[2][1]).toContain('Tuần 3/12');
     expect(wks[2][3]).toEqual(['ht', 'kh', 'vd']);
-    expect(poWeeks(false, [])[2][1]).toBe('Tuần 3/11');
+    expect(poWeeks(false, [])[2][1]).toBe('Tuần 3');   // chưa có kỳ: nhãn chung, không cứng ngày
     const ms = parseMilestones('10/12: SIT\n25/12: Go-live', '2026-12-18');
     expect(ms[0].status).toBe('done');
     expect(ms[1].status).toBe('next');

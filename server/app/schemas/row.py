@@ -2,7 +2,7 @@ from pydantic import Field
 
 from server.app.schemas.common import ApiModel
 
-# Template column letter -> ReportRow field (A..AW, sheet "Mẫu báo cáo"). Ids are the client FieldIds;
+# Template column letter -> ReportRow field (A..AW, sheet "Mẫu_báo_cáo.xlsx"). Ids are the client FieldIds;
 # week 3 (the working week) is ht/kh/vd, X is the untitled spacer.
 COLUMN_FIELDS: dict[str, str] = {
     "A": "mang", "B": "ma", "C": "viec", "D": "muctieu", "E": "kpi", "F": "pic",
@@ -60,6 +60,7 @@ class ReportRow(ApiModel):
     rawProgress: str = ""
     rawPhase: str = ""
     labels: str = ""
+    riskNotes: str = ""
     jira: JiraPeople = Field(default_factory=JiraPeople)
     tl: str = ""
     poField: str = ""

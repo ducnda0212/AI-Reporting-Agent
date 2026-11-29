@@ -12,7 +12,7 @@ export type FieldId =
   | 'caitien' | 'prio' | 'tt1' | 'giatri' | 'rui' | 'action' | 'nextstep' | 'loai' | 'link'
   | 'domain' | 'market' | 'buoc' | 'uoctinh'
   | 'w1ht' | 'w1kh' | 'w1vd' | 'w2ht' | 'w2kh' | 'w2vd' | 'ht' | 'kh' | 'vd' | 'w4ht' | 'w4kh' | 'w4vd';
-export type AiFieldId = 'rui' | 'kh' | 'vd';
+export type AiFieldId = 'rui' | 'kh' | 'vd' | 'w1kh' | 'w1vd' | 'w2kh' | 'w2vd' | 'w4kh' | 'w4vd';
 export type FieldGroup = 'pin' | 'info' | 'prog' | 'org' | 'eval' | 'w1' | 'w2' | 'w3' | 'w4';
 export type FieldKind = 'jira' | 'cfg' | 'bucket' | 'manual' | 'calc' | 'ai' | 'report' | 'past' | 'future' | 'none';
 
@@ -49,6 +49,7 @@ export interface Row extends Partial<Record<RowTextId, string>> {
   ma: string;
   viec: string;
   key: string;
+  riskNotes?: string;
   g: string;
   real: boolean;
   dup: boolean;

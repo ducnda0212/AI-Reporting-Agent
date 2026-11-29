@@ -1,4 +1,4 @@
-"""Jira export bytes (CSV/TSV/TXT or XLSX/XLSM) -> cleaned table + header statistics."""
+"""Jira export bytes (CSV/TSV or XLSX/XLSM) -> cleaned table + header statistics."""
 import io
 import os
 import zipfile
@@ -10,12 +10,12 @@ import openpyxl
 
 from server.app.modules.mapping.csv_cleaner import InvalidSchemaError, build_table, csv_rows
 
-CSV_EXT = {".csv", ".tsv", ".txt"}
+CSV_EXT = {".csv", ".tsv"}
 XLSX_EXT = {".xlsx", ".xlsm"}
 
 
 class UnsupportedFormatError(ValueError):
-    """Extension is not CSV/TSV/TXT/XLSX/XLSM (legacy binary .xls included)."""
+    """Extension is not CSV/TSV/XLSX/XLSM (legacy binary .xls included)."""
 
 
 @dataclass
@@ -40,13 +40,17 @@ def _cell(v) -> str:
     return str(v)
 
 
-def _xlsx_rows(file_bytes: bytes):
+def _xlsx_rows(file_bytes: bytes, sheet_index: int = 0):
     try:
         wb = openpyxl.load_workbook(io.BytesIO(file_bytes), read_only=True, data_only=True)
     except (zipfile.BadZipFile, KeyError, OSError) as e:
         raise InvalidSchemaError("E_FILE_INVALID_SCHEMA: không đọc được file Excel") from e
     try:
-        return [[_cell(c) for c in row] for row in wb.worksheets[0].iter_rows(values_only=True)]
+        if not 0 <= sheet_index < len(wb.worksheets):
+            raise InvalidSchemaError("E_FILE_INVALID_SCHEMA: chỉ số sheet không hợp lệ")
+        ws = wb.worksheets[sheet_index]
+        ws.reset_dimensions()  # exports with a wrong <dimension> would otherwise truncate rows/cols
+        return [[_cell(c) for c in row] or [""] for row in ws.iter_rows(values_only=True)]
     finally:
         wb.close()
 
@@ -56,14 +60,14 @@ def _result(raw_headers, headers, records, skipped) -> TabularResult:
     return TabularResult(headers, records, skipped, len(dup), sum(dup.values()), list(dict.fromkeys(raw_headers)))
 
 
-def clean_xlsx(file_bytes: bytes) -> TabularResult:
-    return _result(*build_table(_xlsx_rows(file_bytes)))
+def clean_xlsx(file_bytes: bytes, sheet_index: int = 0) -> TabularResult:
+    return _result(*build_table(_xlsx_rows(file_bytes, sheet_index)))
 
 
-def read_tabular(file_bytes: bytes, filename: str) -> TabularResult:
+def read_tabular(file_bytes: bytes, filename: str, sheet_index: int = 0) -> TabularResult:
     ext = os.path.splitext(filename or "")[1].lower()
     if ext in XLSX_EXT:
-        return clean_xlsx(file_bytes)
+        return clean_xlsx(file_bytes, sheet_index)
     if ext in CSV_EXT:
         return _result(*build_table(csv_rows(file_bytes)))
-    raise UnsupportedFormatError("E_FILE_UNSUPPORTED_FORMAT: chỉ hỗ trợ .csv, .tsv, .txt, .xlsx, .xlsm (hãy lưu .xls sang .xlsx)")
+    raise UnsupportedFormatError("E_FILE_UNSUPPORTED_FORMAT: chỉ hỗ trợ .csv, .tsv, .xlsx, .xlsm")

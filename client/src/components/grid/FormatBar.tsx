@@ -144,16 +144,16 @@ function FxVal({ s, keys, rows }: { s: AppState; keys: string[]; rows: number })
     return <><span className="lbl" style={{ flex: 'none' }}>{f.col + (f.key ? ' · khoá ghép dòng' : ' · đã chốt')}</span>{val(cellValue(r, f, s) || '')}
       <span style={NOTE}>{f.key ? 'không sửa · bấm để mở chi tiết dự án' : 'giữ nguyên khi xuất, không sửa'}</span></>;
   }
-  const a = f.kind === 'ai' ? r.ai[f.id as AiFieldId] : undefined, ov = r.ovr[f.id], raw = OVR_RAW[f.id];
+  const isAi = effectiveKind(f, s) === 'ai', a = isAi ? r.ai[f.id as AiFieldId] : undefined, ov = r.ovr[f.id], raw = OVR_RAW[f.id];
   return (
     <>
-      <span className="lbl" style={{ flex: 'none', ...(f.kind === 'ai' ? { color: 'var(--ai)' } : {}) }}>
-        {f.col + ' · ' + (f.kind === 'manual' && f.opts ? 'chọn từ danh sách' : KIND_NAME[f.kind]) + (a ? (a.ok ? ' đã duyệt' : ' nháp') : '') + (raw ? ' · Jira: ' + r[raw] : '')}
+      <span className="lbl" style={{ flex: 'none', ...(isAi ? { color: 'var(--ai)' } : {}) }}>
+        {f.col + ' · ' + (f.kind === 'manual' && f.opts ? 'chọn từ danh sách' : KIND_NAME[isAi ? 'ai' : f.kind]) + (a ? (a.ok ? ' đã duyệt' : ' nháp') : '') + (raw ? ' · Jira: ' + r[raw] : '')}
       </span>
       <CellEditor r={r} f={f} ctx={s} />
       {a && !a.ok && <button className="btn sm pri" data-act="approve" onClick={approveSel}>Duyệt</button>}
       {a && a.why && <span style={{ ...NOTE, overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 240 }}>{'Căn cứ: ' + a.why}</span>}
-      {f.kind === 'ai' && !a && <span style={NOTE}>tự gõ, hoặc bấm “Nhờ AI soạn”</span>}
+      {isAi && !a && <span style={NOTE}>tự gõ, hoặc bấm “Nhờ AI soạn”</span>}
       {ov ? <><span style={{ ...NOTE, color: 'var(--wrn)' }}>đã sửa tay</span><button className="btn sm" data-act="revert" onClick={revertCell}>Khôi phục theo nguồn</button></>
         : isSrc(f) && <span style={{ color: 'var(--mut2)', font: '400 10.5px var(--mono)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 }}>{f.src}</span>}
     </>

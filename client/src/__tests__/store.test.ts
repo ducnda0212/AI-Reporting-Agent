@@ -266,3 +266,18 @@ describe('Store · ranh giới nạp lại file', () => {
     expect(getState()).toBe(s);
   });
 });
+
+describe('migrate cột ẩn đã lưu: cột A (mang) hiện mặc định', () => {
+  const withLs = (v: string | null): AppStateHidden => {
+    vi.stubGlobal('localStorage', { getItem: () => v, setItem: () => undefined });
+    try { resetStore(); return getState().hidden; } finally { vi.unstubAllGlobals(); }
+  };
+  type AppStateHidden = Record<string, boolean>;
+  const ls = (h: Record<string, boolean>): string => JSON.stringify({ hidden: h, pin: true });
+  it('mặc định cũ {x, mang} → {x}; bộ tuỳ chỉnh, {x}, và không có giá trị lưu thì giữ/đặt đúng', () => {
+    expect(withLs(ls({ x: true, mang: true }))).toEqual({ x: true });
+    expect(withLs(ls({ x: true, mang: true, ghi: true }))).toEqual({ x: true, mang: true, ghi: true });
+    expect(withLs(ls({ x: true }))).toEqual({ x: true });
+    expect(withLs(null)).toEqual({ x: true });
+  });
+});

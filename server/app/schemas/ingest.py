@@ -34,6 +34,7 @@ class FileStats(ApiModel):
     dup_groups: int = 0
     dup_cols: int = 0
     used_cols: int = 0
+    sheet_index: int = 0
 
 
 class GroupInfo(ApiModel):

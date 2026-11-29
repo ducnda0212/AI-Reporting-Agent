@@ -17,9 +17,9 @@ import { FilePreviewModal } from './FilePreviewModal';
 import { Shimmer, SlidingNumber, useHighlight } from '@/components/common/Fx';
 
 const SYSTEM_MAPPING_ID = 'map_default_pmo_49col';
-const ACCEPT = '.csv,.tsv,.txt,.xlsx,.xlsm,.xls';
+const ACCEPT = '.csv,.tsv,.xlsx,.xlsm';
 const p2 = (n: number): string => String(n).padStart(2, '0');
-const fileKind = (f: PreviewFile): 'csv' | 'xls' => (f.kind ? (f.kind === 'csv' ? 'csv' : 'xls') : /^(csv|tsv|txt)$/.test(f.ext) ? 'csv' : 'xls');
+const fileKind = (f: PreviewFile): 'csv' | 'xls' => (f.kind ? (f.kind === 'csv' ? 'csv' : 'xls') : /^(csv|tsv)$/.test(f.ext) ? 'csv' : 'xls');
 
 /** Ghi chú nhỏ cạnh ô chọn nguồn: cột có quy tắc tách / tính riêng chỉ chạy khi giữ nguồn mặc định. */
 const FIELD_NOTE: Partial<Record<FieldId, string>> = {
@@ -90,7 +90,7 @@ function FloatBar({ s }: { s: AppState }): JSX.Element | null {
 /** "Lần nhập gần nhất": lịch sử thật từ máy chủ; mở lại một phiên không cần tải file lên lần nữa. */
 function Recent({ s }: { s: AppState }): JSX.Element {
   const L = s.impHist[0], mine = s.versions.filter((v) => v.snap && v.mine).slice(0, 3);
-  const kind = (name: string): 'csv' | 'xls' => (/\.xls[xm]?$/i.test(name) ? 'xls' : 'csv');
+  const kind = (name: string): 'csv' | 'xls' => (/\.(xlsx|xlsm)$/i.test(name) ? 'xls' : 'csv');
   return (
     <>
       <section className="iv-card" aria-labelledby="iv-recent-h">
@@ -197,7 +197,7 @@ function Loading({ s }: { s: AppState }): JSX.Element {
   return (
     <div className="gridwrap gut ldv"><div className="ld-wrap"><div className="ld-cols">
       <section className="ld-card ld-main">
-        <div className="lfile"><FileIcon kind={/\.xls[xm]?$/i.test(name) ? 'xls' : 'csv'} /><div><b>{name}</b><small>{'Nhập lúc ' + p2(t.getHours()) + ':' + p2(t.getMinutes())}</small></div></div>
+        <div className="lfile"><FileIcon kind={/\.(xlsx|xlsm)$/i.test(name) ? 'xls' : 'csv'} /><div><b>{name}</b><small>{'Nhập lúc ' + p2(t.getHours()) + ':' + p2(t.getMinutes())}</small></div></div>
         <h1 className="ld-h1">Đang đọc file Jira</h1>
         <p className="ld-sub">Chỉ mất vài giây. Xong sẽ tự chuyển sang phần tóm tắt.</p>
         <div className="lbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Tiến độ đọc file"><i style={{ width: pct + '%' }} /></div>
@@ -340,7 +340,7 @@ function ImpStats({ s }: { s: AppState }): JSX.Element {
 }
 
 function PostLoad({ s }: { s: AppState }): JSX.Element {
-  const xl = /\.xls[xm]?$/i.test(s.fileName);
+  const xl = /\.(xlsx|xlsm)$/i.test(s.fileName);
   return (
     <div className="gridwrap gut aimp plv"><div className="awrap">
       <div className="ahead">

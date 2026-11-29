@@ -43,7 +43,7 @@ class ExportExcelRequest(ApiModel):
     file_name: str = ""
     ex_cols: Literal["vis", "all"] = "vis"
     hidden: dict[str, bool] | None = None  # None = the hidden columns saved with the version
-    only_current_week: bool = True
+    only_current_week: bool = False
     append_override_note: bool = True
 
 

@@ -9,15 +9,15 @@ import { vbSetA, vbSetB, vbToggleMore, vFind, vlEdit, vlTogExpand, wkName } from
 import type { AppState } from '@/types';
 import { IcDoc } from '@/components/common/Icons';
 
-const side = (s: AppState, k: string) => vSide(vFind(s, k) || null, rowsOf(s), s);
+const side = (s: AppState, k: string) => vSide(vFind(s, k) || null, rowsOf(s), s, s.allRows);
 function compare(s: AppState, ka: string, kb: string): Compare | null {
   const A = side(s, ka), B = side(s, kb);
-  return A && B ? vCompare2(A, B, rowsOf(s)) : null;
+  return A && B ? vCompare2(A, B, s.allRows) : null;
 }
 /** Tổng quan một bản (prototype vOv): so bản với chính nó cho ra đúng 5 chỉ số của bản đó. */
 function overview(s: AppState, k: string): CmpOverview | null {
   const S = side(s, k);
-  return S ? vCompare2(S, S, rowsOf(s)).A : null;
+  return S ? vCompare2(S, S, s.allRows).A : null;
 }
 const vhFull = (s: AppState, k: string): string => {
   const v = vFind(s, k);

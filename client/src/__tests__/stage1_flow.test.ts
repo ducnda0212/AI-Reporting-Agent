@@ -7,7 +7,7 @@ import { cellValue, fieldById } from '@/lib/cell';
 import { setCycle, TODAY, WEEKS } from '@/data/constants';
 import { api, ApiError, friendlyError } from '@/services/api';
 import type { MappingConfigOut, Row } from '@/types';
-import { baseRows, FIXTURE_WEEKS, fixtureResponse, loadFixture, MAPPING } from './fixtures';
+import { baseRows, FIXTURE_CYCLE, FIXTURE_WEEKS, fixtureResponse, loadFixture, MAPPING } from './fixtures';
 
 const CTX = { phaseBucket: {} };
 const row = (over: Partial<Row>): Row => ({ ...baseRows()[0], tt: '', td: '', tt1: '', buoc: '', buocso: '', kh: '', vd: '', ...over });
@@ -41,12 +41,12 @@ describe('cellValue ở Giai đoạn 1 (trước khi AI chạy)', () => {
 
 describe('bootstrap, upload, mở lại phiên', () => {
   it('initStage1Bootstrap nạp kỳ báo cáo, lịch sử, cấu hình mapping; WEEKS / TODAY theo máy chủ', async () => {
-    vi.spyOn(api, 'getActiveCycle').mockResolvedValue({ cycle_id: '2026_11_w3', current_wk: 'w3', today: '2026-11-22', weeks: FIXTURE_WEEKS });
+    vi.spyOn(api, 'getActiveCycle').mockResolvedValue({ cycle_id: FIXTURE_CYCLE, current_wk: 'w3', today: '2026-11-22', weeks: FIXTURE_WEEKS });
     vi.spyOn(api, 'getIngestHistory').mockResolvedValue([{ session_id: 's9', name: 'a.csv', wk: 'Tuần 3', at: '20/11 09:00', by: 'local', issues: 3, cols: 5, prj: 2, ver: '' }]);
     vi.spyOn(api, 'listMappings').mockResolvedValue([MAPPING]);
     await initStage1Bootstrap();
     const s = getState();
-    expect([s.cycleId, s.activeToday, s.impHist[0].session_id, s.mappings[0].id]).toEqual(['2026_11_w3', '2026-11-22', 's9', MAPPING.id]);
+    expect([s.cycleId, s.activeToday, s.impHist[0].session_id, s.mappings[0].id]).toEqual([FIXTURE_CYCLE, '2026-11-22', 's9', MAPPING.id]);
     expect(WEEKS.map((w) => w.k)).toEqual(['w3', 'w2', 'w1']);
     expect(TODAY.getDate()).toBe(22);
   });
@@ -62,13 +62,27 @@ describe('bootstrap, upload, mở lại phiên', () => {
     expect(TODAY.getDate()).toBe(26);
   });
 
+  it('pvStage chỉ nhận csv/tsv/xlsx/xlsm và <= 50 MB; pvGo gửi pvSheet làm sheet_index; cột mang hiện mặc định', async () => {
+    const ab = async (): Promise<ArrayBuffer> => new TextEncoder().encode('Summary,Issue key\nA,K-1\n').buffer as ArrayBuffer;
+    expect(getState().hidden.mang).toBeUndefined();
+    for (const n of ['a.xls', 'A.XLS', 'a.txt']) { await pvStage({ name: n, size: 20, arrayBuffer: ab }); expect(getState().pv).toBeNull(); }
+    await pvStage({ name: 'big.csv', size: 51 * 1048576, arrayBuffer: ab });
+    expect(getState().pv?.err).toContain('50 MB');
+    for (const n of ['a.csv', 'a.tsv', 'a.xlsx', 'a.xlsm']) { await pvStage({ name: n, size: 20, arrayBuffer: ab }); expect(getState().pv?.err).toBeUndefined(); }
+    await pvStage({ name: 'b.csv', size: 20, arrayBuffer: ab });
+    mutate((d) => { d.pvSheet = 2; });
+    const up = vi.spyOn(api, 'ingestUpload').mockRejectedValue(new ApiError('E_FILE_INVALID_SCHEMA', 'x', 422));
+    await pvGo();
+    expect(up).toHaveBeenCalledWith(expect.anything(), expect.anything(), null, false, 2);
+  });
+
   it('uploadFile gửi file thật, commit bảng + thống kê + nhóm; lỗi máy chủ báo toast và mở lại ô chọn file', async () => {
-    mutate((d) => { d.mappings = [MAPPING] as never; });
+    mutate((d) => { d.mappings = [MAPPING] as never; d.cycleId = FIXTURE_CYCLE; });
     const up = vi.spyOn(api, 'ingestUpload').mockResolvedValue(fixtureResponse('a.csv'));
     vi.spyOn(api, 'getIngestHistory').mockResolvedValue([]);
     const file = new File(['x'], 'a.csv');
     await uploadFile(file);
-    expect(up).toHaveBeenCalledWith(file, '2026_11_w3', null, false);
+    expect(up).toHaveBeenCalledWith(file, FIXTURE_CYCLE, null, false, 0);
     const s = getState();
     expect([s.loaded, s.importing, s.busy, s.fileName, s.sessionId]).toEqual([true, null, false, 'a.csv', 'sess_test']);
     expect(s.allRows.length).toBe(56);

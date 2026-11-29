@@ -1,7 +1,7 @@
 /* Thanh trạng thái dưới bảng (prototype statusBar L4098 sau các vòng R3/R7: bỏ đếm ô trống, AI chờ duyệt, "Đã chốt", .ftcell),
    kèm selInfo L7498, zoomCtl L10269 và legendBtn/legendPop L10006. */
-import { AI_IDS, FIELDS } from '@/data/constants';
-import { displayText, fieldById } from '@/lib/cell';
+import { FIELDS } from '@/data/constants';
+import { aiFieldsOf, displayText, fieldById } from '@/lib/cell';
 import { selKeys, visibleFields } from '@/lib/grid';
 import { rowsOf, useAppState } from '@/store';
 import { trOpen } from '@/store/actions/ai';
@@ -13,7 +13,7 @@ import { SlidingNumber } from '@/components/common/Fx';
 /* Một ô AI đang chọn (không vùng): lối vào khung "AI soạn ra sao" (prototype cellInfo L9978). */
 function AiTraceLink({ s }: { s: AppState }): JSX.Element | null {
   const sel = s.sel;
-  if (!sel || s.range || s.panel === 'aitrace' || !(AI_IDS as readonly string[]).includes(sel.f)) return null;
+  if (!sel || s.range || s.panel === 'aitrace' || !(aiFieldsOf(s) as readonly string[]).includes(sel.f)) return null;
   return <span className="selinfo"><i>·</i><button className="link ai" data-act="aiTrace" onClick={() => trOpen(sel.i, sel.f)}>Xem AI soạn ra sao ›</button></span>;
 }
 
