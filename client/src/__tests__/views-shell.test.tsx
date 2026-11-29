@@ -261,7 +261,7 @@ describe('Hành động mới cho bước 1, chọn tuần, nhật ký, giao di�
     expect([getState().menu, getState().view]).toEqual([null, 'import']);
     wkOpen('w2');
     expect([getState().view, getState().verSel]).toEqual(['ver', 'w2|2']);
-    expect(getState().toast).toBe('Tuần đã chốt chỉ xem, không sửa — đang mở bản v2');
+    expect(getState().toast).toContain('Đang mở bản v2');
     resetStore(); wkHist();
     expect(getState().view).toBe('ver');
 
@@ -293,8 +293,11 @@ describe('Tuần chưa chốt và khoá bước khi chưa có file', () => {
 
   it('chưa nạp file: bước 2, 3 khoá khi chưa có lịch sử, mở được khi đã có lịch sử', () => {
     resetStore();
-    expect(renderToString(<TopBar />).match(/<button class="stp[^"]*"[^>]*disabled=""/g)).toHaveLength(2);
+    const top = renderToString(<TopBar />);
+    expect(top.match(/<button class="stp[^"]*lock[^"]*"[^>]*aria-disabled="true"/g)).toHaveLength(2);   // vẫn bấm được để được báo lý do
+    expect(top).toContain('title="Chốt &amp; xuất: nhập file ở Bước 1 trước"');
+    expect(top).not.toContain('class="tnav"');   // chưa có màn nào để quay lại: ẩn nút ‹ ›
     mutate((d) => { d.impHist = [{ session_id: 's1', name: 'a.csv', wk: 'Tuần 3', at: '', by: '', issues: 1, cols: 1, prj: 1, ver: '' }]; });
-    expect(renderToString(<TopBar />)).not.toMatch(/<button class="stp[^"]*"[^>]*disabled=""/);
+    expect(renderToString(<TopBar />)).not.toMatch(/aria-disabled="true"/);
   });
 });

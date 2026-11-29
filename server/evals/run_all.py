@@ -30,15 +30,15 @@ def _steps(ai: bool, tests: bool) -> list[tuple[str, list[str] | str, Path, dict
     if tests:
         out += [
             ('Server: pytest', [PY, '-m', 'pytest', 'tests', '-q', '-p', 'no:cacheprovider'], SERVER, {}),
+            ('Bộ 14 dự án (đáp án viết tay): tầng code', [PY, '-m', 'evals.golden14'], SERVER, {}),
             ('Giao diện: typecheck', 'npm run typecheck', CLIENT, {}),
             ('Giao diện: vitest', 'npm test', CLIENT, {}),
         ]
     if ai:
         out += [
             ('V-LLM: cấu hình + đo tốc độ', [PY, '-m', 'evals.run_all', '--status'], SERVER, {}),
-            ('Chatbot trả lời đúng file 64DA (router)', [PY, '-m', 'evals.qa_truth', '--mode', 'live'], SERVER, {'AI_AGENT_MODE': 'router'}),
-            ('Chatbot trả lời đúng file 64DA (tools)', [PY, '-m', 'evals.qa_truth', '--mode', 'live'], SERVER, {'AI_AGENT_MODE': 'tools'}),
-            ('V-LLM chọn công cụ (tools_eval)', [PY, '-m', 'evals.tools_eval'], SERVER, {}),
+            ('Chatbot trả lời đúng file 64DA', [PY, '-m', 'evals.qa_truth', '--mode', 'live'], SERVER, {'AI_AGENT_MODE': 'chat'}),
+            ('Bộ 14 dự án: AI trả lời', [PY, '-m', 'evals.golden14', '--mode', 'live'], SERVER, {'AI_AGENT_MODE': 'chat'}),
             ('V-LLM đọc ý định + sửa nối tiếp (robust_eval)', [PY, '-m', 'evals.robust_eval', '--mode', 'live'], SERVER, {}),
             (EXPERIMENT, [PY, '-m', 'evals.ingest_probe'], SERVER, {'VLLM_TIMEOUT': '300'}),
         ]

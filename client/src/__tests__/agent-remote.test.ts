@@ -99,7 +99,7 @@ describe('Câu trả lời gọn: câu dẫn ngắn + danh sách dựng từ s�
 
   it('danh sách dự án: mã là nút bấm, nhãn có màu theo ý nghĩa, rủi ro trống ghi "chưa đánh giá"', () => {
     const h = agentHtml(ans({ answer: 'Có 2 dự án khớp.', facts: facts({ kieu: 'projects', so_luong: 2, du_an: [P('I.A.1.1'), P('II.B.2.4', { tien_do: 'Đúng tiến độ', rui_ro: 'Cao' })] }) }), rows);
-    expect(h).toContain('<p>Có 2 dự án khớp.</p>');
+    expect(h).toContain('<p class="lead">Có <b class="num">2 dự án</b> khớp.</p>');
     expect(h).toContain('<li class="pi"><div class="pt"><button class="cd" data-act="exGo" data-i="3">I.A.1.1</button><span class="pn">Dự án I.A.1.1</span>');
     expect(h).toContain('<span class="pc e">Chậm tiến độ</span>');
     expect(h).toContain('<span class="pc o">Đúng tiến độ</span>');
@@ -146,17 +146,20 @@ describe('Câu trả lời gọn: câu dẫn ngắn + danh sách dựng từ s�
   it('AI viết lời thì dùng lời AI; câu mẫu thì dùng câu dẫn ngắn thay vì câu mẫu liệt kê mã', () => {
     const f = facts({ kieu: 'filter', so_luong: 2, du_an: [P('I.A.1.1'), P('II.B.2.4')] });
     const viaRule = agentHtml(ans({ by: 'rule', answer: 'Có 2/4 dự án có Tiến độ = Chậm tiến độ: I.A.1.1, II.B.2.4.', lead: 'Có 2/4 dự án có Tiến độ = Chậm tiến độ.', facts: f }), rows);
-    expect(viaRule).toContain('<p>Có 2/4 dự án có Tiến độ = Chậm tiến độ.</p>');
+    expect(viaRule).toContain('<p class="lead">Có <b class="num">2/4 dự án</b> có Tiến độ = Chậm tiến độ.</p>');
     expect(viaRule).not.toContain('Chậm tiến độ: <button');
     const viaAi = agentHtml(ans({ answer: 'Hai dự án chậm, nổi bật là I.A.1.1.', lead: 'không dùng', facts: f }), rows);
     expect(viaAi).toContain('nổi bật là <button class="cd" data-act="exGo" data-i="3">I.A.1.1</button>');
     expect(viaAi).not.toContain('không dùng');
   });
 
-  it('lời AI nhiều dòng "- " thành gạch đầu dòng, bỏ dấu ** markdown', () => {
-    const h = agentHtml(ans({ answer: 'Tìm thấy 2 ý:\n- **I.A.1.1**: chờ GPU\n- II.B.2.4: đã xong' }), rows);
-    expect(h).toContain('<p>Tìm thấy 2 ý:</p>');
-    expect(h).toContain('<ul class="bl"><li><button class="cd" data-act="exGo" data-i="3">I.A.1.1</button>: chờ GPU</li><li><button class="cd" data-act="exGo" data-i="7">II.B.2.4</button>: đã xong</li></ul>');
+  it('lời AI: câu đầu là kết luận, dòng "- MÃ: …" thành hàng dự án có chấm màu, "Lưu ý:" thành ô nhận xét, bỏ dấu ** markdown', () => {
+    const h = agentHtml(ans({ answer: 'Tìm thấy 2 ý:\n- **I.A.1.1**: chờ GPU\n- II.B.2.4: đã xong\nLưu ý: cả hai cùng nhóm.\n- ý thường không có mã' }), rows);
+    expect(h).toContain('<p class="lead">Tìm thấy 2 ý:</p>');
+    expect(h).toContain('<ul class="prl"><li class="pr" style="--i:0"><i aria-hidden="true"></i><button class="cd" data-act="exGo" data-i="3">I.A.1.1</button><span class="prb"><span class="prx">chờ GPU</span></span></li>');
+    expect(h).toContain('<li class="pr t-o" style="--i:1"><i aria-hidden="true"></i><button class="cd" data-act="exGo" data-i="7">II.B.2.4</button>');
+    expect(h).toContain('<div class="ins"><span aria-hidden="true">✦</span><p><b>Lưu ý</b> cả hai cùng nhóm.</p></div>');
+    expect(h).toContain('<ul class="bl"><li>ý thường không có mã</li></ul>');
     expect(h).not.toContain('**');
   });
 
@@ -269,7 +272,7 @@ describe('Câu trả lời gọn: câu dẫn ngắn + danh sách dựng từ s�
 
   it('backend cũ không gửi facts/lead: vẫn hiện câu trả lời như trước', () => {
     const h = agentHtml(ans({ by: 'rule', answer: 'Có 3 dự án.' }), rows);
-    expect(h).toContain('<p>Có 3 dự án.</p>');
+    expect(h).toContain('<p class="lead">Có <b class="num">3 dự án</b>.</p>');
     expect(h).not.toContain('class="pl"');
   });
 });

@@ -56,7 +56,7 @@ export function initialState(): AppState {
     realOnly: true, newCodes: 'pending', dupMerged: false, phaseBucket: {}, unsorted: [],
     cycleId: '2026_11_w3', weeks: [], activeToday: '', sessionId: null, fileCols: [], fileStats: null, groups: [], applied: null,
     orphans: [], blockers: [], warnings: [], mappings: [], mpUsed: null, mpSrc: {}, mpDirty: false, mpSave: false, busy: false, importErr: null,
-    allRows: [], sel: null, range: null, search: '', onlyFix: false, collapsed: {}, rowSel: {},
+    allRows: [], sel: null, range: null, search: '', onlyFix: false, collapsed: {}, rowSel: {}, rowSelAnchor: '', goHit: null,
     hidden: cols.hidden || { x: true, mang: true }, pinViec: cols.pin !== false, menu: null, pop: null, pk: null, pe: null, peAuto: true, svflash: [], fpop: null, ctx: null, colFilter: {}, sort: null,
     fmt: {}, wrap: {},
     find: { open: false, q: '', cs: false, whole: false, scope: 'all', all: false, filter: false, idx: -1, focus: false, caret: null },
@@ -129,6 +129,18 @@ function trackUndo(prev: AppState, next: AppState, d: Draft<AppState>): void {
   d.redoStack = [];
 }
 
+/** Vị trí màn kế theo hướng `dir` mà nút ‹ › mở được thật, -1 nếu không có.
+    Chưa nạp dữ liệu thì mọi màn đều hiện là Nhập file, nên không có màn nào để quay lại / tiến tới;
+    màn giống hệt màn đang đứng thì bỏ qua (bấm mà không đổi gì là lỗi). */
+export function navTarget(s: Pick<AppState, 'nav' | 'loaded'>, dir: -1 | 1): number {
+  if (!s.loaded) return -1;
+  const cur = s.nav.st[s.nav.ix];
+  for (let i = s.nav.ix + dir; i >= 0 && i < s.nav.st.length; i += dir) {
+    if (!cur || s.nav.st[i].key !== cur.key) return i;
+  }
+  return -1;
+}
+
 function trackNav(next: AppState, d: Draft<AppState>): void {
   const cur = next.nav.st[next.nav.ix];
   if (cur && cur.key === navKey(next)) return;
@@ -155,7 +167,7 @@ export function dropRowSession(d: Draft<AppState>): void {
   Object.values(d.stages).forEach((S) => { if (S.st === 'open') S.st = 'dropped'; });
   d.touched = {};
   /* các lớp của bảng cũng giữ chỉ số dòng cũ: khung soạn, dropdown, menu chuột phải, nhãn "cần sửa", ô nháy, duyệt từng ô, dòng đang tick */
-  d.pe = null; d.pk = null; d.ctx = null; d.fxTip = null; d.svflash = []; d.review = null; d.rowSel = {};
+  d.pe = null; d.pk = null; d.ctx = null; d.fxTip = null; d.svflash = []; d.review = null; d.rowSel = {}; d.rowSelAnchor = ''; d.goHit = null;
 }
 
 /* ---------- nhật ký & thông báo (gọi bên trong recipe) ---------- */

@@ -9,7 +9,7 @@ import { rowsOf, useAppState } from '@/store';
 import { setView } from '@/store/actions/flow';
 import { poOpen } from '@/store/actions/popout';
 import {
-  ctxOpen, fixCells, fixGo, fltOpen, grpSel, gridRows, pkCanPick, pkOpen, rowSelAll, scrollDone, selectCell, startEdit, svflashClear,
+  ctxOpen, selectCol, fixCells, fixGo, fltOpen, grpSel, gridRows, pkCanPick, pkOpen, rowSelAll, goHitClear, scrollDone, selectCell, startEdit, svflashClear,
   toggleCol, toggleGroup, toggleRowSel
 } from '@/store/actions/grid';
 import { measureText } from '@/hooks/useGridResize';
@@ -65,9 +65,12 @@ function onGridClick(e: MouseEvent<HTMLDivElement>): void {
   if (act === 'cell' || act === 'cellPick') {
     if (!e.shiftKey && !e.ctrlKey && !e.metaKey && pkOpen(+i!, fid)) return;
     selectCell(+i!, fid, e.shiftKey);
+    /* ô bắt buộc còn trống ("Nhập …"): bấm một lần là mở ô nhập, không cần nhấp đúp */
+    if (act === 'cell' && !e.shiftKey && !e.ctrlKey && !e.metaKey && el.classList.contains('err') && el.querySelector('.reqph') && !el.querySelector('.reqph.lk') && !pkCanPick(fid)) startEdit(+i!, fid);
   } else if (act === 'fixGo') { e.preventDefault(); e.stopPropagation(); fixGo(g!); }
   else if (act === 'grp') toggleGroup(g!);
   else if (act === 'fltOpen') fltOpen(fid);
+  else if (act === 'colSel') selectCol(fid, e.shiftKey);
   else if (act === 'hideCol') toggleCol(fid, true);
 }
 function onGridDblClick(e: MouseEvent<HTMLDivElement>): void {
@@ -97,6 +100,13 @@ export function Grid(): JSX.Element {
     }
     scrollDone();
   }, [s.sel, s.findScroll, s.navScroll, s.scrollSel]);
+  /* bấm mã dự án trong câu trả lời: cuộn dòng vào giữa màn hình, nháy nổi bật ~3 giây rồi tắt (hết giờ vẫn đúng dù đã chuyển màn) */
+  useEffect(() => {
+    const h = s.goHit; if (!h) return;
+    const gw = wrapRef.current, el = gw && gw.querySelector<HTMLElement>('[data-i="' + h.i + '"][data-f="ma"]');
+    if (el) el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    setTimeout(() => goHitClear(h), 3200);
+  }, [s.goHit]);
   useEffect(() => {
     const gw = wrapRef.current, band = gw && gw.querySelector('thead tr:first-child');
     if (gw && band) gw.style.setProperty('--bandH', band.getBoundingClientRect().height + 'px');
@@ -129,6 +139,11 @@ export function Grid(): JSX.Element {
   const picked = new Set(s.range ? selKeys(s.sel, s.range, order, vf.map((f) => f.id)) : []);
   const pend: Record<string, AgStageItem> = {};
   Object.values(s.stages).forEach((S) => { if (S.st === 'open') S.items.forEach((x) => { if (!x.off) pend[ck(x.i, x.f)] = x; }); });
+  /* cả cột đang được chọn (bấm tiêu đề): tô đậm tiêu đề */
+  const fi = vf.map((f) => f.id), rg = s.range;
+  const colFull = !!rg && order.length > 0 && Math.min(order.indexOf(rg.a.i), order.indexOf(rg.b.i)) === 0 && Math.max(order.indexOf(rg.a.i), order.indexOf(rg.b.i)) === order.length - 1;
+  const c0 = rg ? Math.min(fi.indexOf(rg.a.f), fi.indexOf(rg.b.f)) : -1, c1 = rg ? Math.max(fi.indexOf(rg.a.f), fi.indexOf(rg.b.f)) : -1;
+  const colOn = (id: FieldId): boolean => colFull && c0 >= 0 && fi.indexOf(id) >= c0 && fi.indexOf(id) <= c1;
   const pulse = s.fxTip ? ck(s.fxTip.i, s.fxTip.f) : '';
 
   const visRows = list.filter((r) => !s.collapsed[r.g]), nSel = visRows.filter((r) => s.rowSel[r.i]).length;
@@ -161,7 +176,7 @@ export function Grid(): JSX.Element {
               return (
                 <th key={f.id} style={{ width: w, minWidth: w, maxWidth: w, background: tplColor(f) }} className={stick(f) || undefined}>
                   <div className="thw">
-                    <button className="hd" data-f={f.id} title={f.name + ' · nguồn: ' + f.src}>
+                    <button className={'hd' + (colOn(f.id) ? ' colon' : '')} data-act="colSel" data-f={f.id} title={f.name + ' · nguồn: ' + f.src + ' · bấm để chọn cả cột'}>
                       <span className="fname"><span style={{ color: 'var(--mut2)', font: '500 10px var(--mono)' }}>{f.col}</span>{f.name}{sorted && <> <span style={{ color: 'var(--accentDk)' }}>{s.sort!.dir === 'asc' ? '↑' : '↓'}</span></>}</span>
                       <span className="fsrc"><SrcIcon f={f} /></span>
                     </button>
@@ -198,7 +213,7 @@ export function Grid(): JSX.Element {
               ...(open ? gr.map((r) => {
                 const rs = !!s.rowSel[r.i], hh = s.gx.rowH[r.i];
                 return (
-                  <tr key={r.i} className={[rs && 'rsel', hh && 'rhset'].filter(Boolean).join(' ') || undefined} style={hh ? { height: hh } : undefined}>
+                  <tr key={r.i} className={[rs && 'rsel', hh && 'rhset', s.goHit?.i === r.i && 'gohit'].filter(Boolean).join(' ') || undefined} style={hh ? { height: hh } : undefined}>
                     <td className="ckc">
                       <label title={'Chọn dự án ' + r.ma}><input type="checkbox" data-act="rowSel" data-i={r.i} aria-label={'Chọn dự án ' + r.ma} checked={rs} onChange={() => toggleRowSel(r.i)} /></label>
                       <span className="rowrz" data-rowi={r.i} title="Kéo để đổi chiều cao dòng · nhấp đúp để về mặc định" />

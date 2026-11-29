@@ -22,7 +22,7 @@ export function ContextMenu(): JSX.Element | null {
   }, [C]);
 
   if (!C || s.view !== 'grid') return null;
-  const f = fieldById(C.f)!, r = s.allRows[C.i], lk = locked(f, s) || ['calc', 'none', 'future', 'past'].includes(effectiveKind(f, s)), v = displayText(r, f, s), fk = filterKey(r, f, s);
+  const f = fieldById(C.f)!, r = s.allRows[C.i], lk = locked(f, s) || ['calc', 'none'].includes(effectiveKind(f, s)), v = displayText(r, f, s), fk = filterKey(r, f, s);
   const it = (label: string, kbd: string, dis: boolean, run: () => void): JSX.Element => (
     <button className="ctxi" disabled={dis} onClick={run}><span>{label}</span>{kbd && <kbd>{kbd}</kbd>}</button>
   );

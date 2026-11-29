@@ -2,7 +2,7 @@
    Màn nhập file không có Rail. Các lớp nổi của bảng nằm ngoài `.gridwrap` (CSS zoom/transform làm hỏng position:fixed). */
 import { useEffect } from 'react';
 import { getState, useAppState } from '@/store';
-import { curStep, initStage1Bootstrap } from '@/store/actions/flow';
+import { initStage1Bootstrap } from '@/store/actions/flow';
 import { setMenu } from '@/store/actions/grid';
 import { useKeyboard } from '@/hooks/useKeyboard';
 import { useGridResize } from '@/hooks/useGridResize';
@@ -15,6 +15,8 @@ import { EditBanner } from '@/components/layout/EditBanner';
 import { FormatBar } from '@/components/grid/FormatBar';
 import { SelBar } from '@/components/grid/SelBar';
 import { Grid } from '@/components/grid/Grid';
+import { CardBoard } from '@/components/grid/CardBoard';
+import { useGridMode } from '@/store/gridMode';
 import { PickerPop } from '@/components/grid/PickerPop';
 import { FillHandle } from '@/components/grid/FillHandle';
 import { AgentCursor } from '@/components/grid/AgentCursor';
@@ -30,6 +32,7 @@ import { HelpDrawer } from '@/components/modals/HelpDrawer';
 import { AiAssistantPanel } from '@/components/panels/AiAssistantPanel';
 import { AiTracePanel } from '@/components/panels/AiTracePanel';
 import { TplConfigPanel } from '@/components/panels/TplConfigPanel';
+import { Shimmer } from '@/components/common/Fx';
 import { ImportView } from '@/views/Import/ImportView';
 import { VersionsView } from '@/views/Versions/VersionsView';
 import { LogView } from '@/views/Log/LogView';
@@ -42,8 +45,8 @@ export function onOutsideClick(ev: MouseEvent): void {
 }
 
 export function App(): JSX.Element {
-  const s = useAppState((x) => x);
-  const onImp = !s.restoringSession && (!s.loaded || s.view === 'import' || !!s.importing), step = curStep(s);
+  const s = useAppState((x) => x), mode = useGridMode((x) => x.m);
+  const onImp = !s.restoringSession && (!s.loaded || s.view === 'import' || !!s.importing);
   useKeyboard();
   useGridResize();
 
@@ -52,19 +55,14 @@ export function App(): JSX.Element {
   useEffect(() => { document.addEventListener('click', onOutsideClick, true); return () => document.removeEventListener('click', onOutsideClick, true); }, []);
   useEffect(() => { document.body.classList.toggle('onimp', onImp); }, [onImp]);
   useEffect(() => { if (getState().menu) setMenu(null); }, [s.view]);
-  /* hiệu ứng vào màn khi đổi màn / bước, tắt sau 400ms (prototype L12496) */
-  useEffect(() => {
-    document.body.classList.add('vchg');
-    const t = setTimeout(() => document.body.classList.remove('vchg'), 400);
-    return () => clearTimeout(t);
-  }, [s.view, step]);
+  /* không còn hiệu ứng đổi màn: chuyển Mapping → Bảng bằng hiệu ứng làm bảng lớn bị giật */
 
-  const grid = s.view === 'grid' && s.loaded;
+  const grid = s.view === 'grid' && s.loaded, cards = grid && mode === 'the';
   /* màn Trợ lý đã là AI toàn trang: không mở thêm khung AI bên phải */
   const panel = s.view === 'ai' && s.panel === 'ai' ? null : s.panel === 'ai' ? <AiAssistantPanel /> : s.panel === 'aitrace' ? <AiTracePanel /> : s.panel === 'tvcfg' ? <TplConfigPanel /> : null;
   const main = (
     <main>
-      {s.restoringSession ? <div className="restoring" role="status" aria-live="polite">Đang khôi phục phiên làm việc…</div> : onImp ? <ImportView /> : s.view === 'ver' ? <VersionsView /> : s.view === 'log' ? <LogView /> : s.view === 'ai' ? <AssistantView /> : <Grid />}
+      {s.restoringSession ? <div className="restoring" role="status" aria-live="polite"><Shimmer>Đang khôi phục phiên làm việc…</Shimmer></div> : onImp ? <ImportView /> : s.view === 'ver' ? <VersionsView /> : s.view === 'log' ? <LogView /> : s.view === 'ai' ? <AssistantView /> : cards ? <CardBoard /> : <Grid />}
       {panel}
     </main>
   );
@@ -76,7 +74,7 @@ export function App(): JSX.Element {
           <Rail />
           <div className="scol">
             <EditBanner />
-            {grid && <><FormatBar /><SelBar /></>}
+            {grid && <><FormatBar />{!cards && <SelBar />}</>}
             {main}
             <StatusBar />
           </div>

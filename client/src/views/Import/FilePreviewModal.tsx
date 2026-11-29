@@ -147,7 +147,7 @@ function PvFs({ name, kind, size, sheets, k }: { name: string; kind: 'csv' | 'xl
           <button className="pvf-ib" onClick={() => jump(-1)} aria-label="Kết quả trước" title="Kết quả trước (Shift+Enter)">↑ Trước</button>
           <button className="pvf-ib" onClick={() => jump(1)} aria-label="Kết quả sau" title="Kết quả sau (Enter)">Sau ↓</button>
         </div>
-        <button className="btn pri pvf-close" onClick={close}><IcClose />Đóng <kbd>Esc</kbd></button>
+        <button className="btn pri pvf-close" onClick={close}><IcClose /><span>Đóng</span><kbd>Esc</kbd></button>
       </div>
       <div className="pvf-bar">
         <div className="pvf-addr" id="pvaddr">{sel ? pvCol(sel[1]) + (sel[0] + 1) : '—'}</div>

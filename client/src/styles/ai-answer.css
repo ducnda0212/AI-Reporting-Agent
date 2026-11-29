@@ -47,3 +47,22 @@
 .askai details>summary:focus-visible{outline:2px solid var(--accentLine);outline-offset:2px;border-radius:4px}
 .askai details>.pl{margin-top:6px}
 @media (prefers-reduced-motion:reduce){.askai details>summary::before{transition:none}}
+
+/* Cách trình bày câu trả lời (v3): câu đầu là kết luận in to, con số có đơn vị in đậm,
+   danh sách "- MÃ (tên): nội dung" thành hàng dự án có chấm màu theo ý nghĩa, "Lưu ý: …" thành ô nhận xét. */
+.askai .al p.lead{font-size:14px;line-height:1.5;font-weight:500;color:var(--ink)}
+.askai .num{font-weight:700;color:var(--ink)}
+.askai .prl{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.askai .pr{display:grid;grid-template-columns:8px auto minmax(0,1fr);column-gap:9px;align-items:baseline;padding:8px 10px;border-radius:12px;background:var(--panel);
+  animation:aa-in .45s var(--spring,cubic-bezier(.34,1.4,.64,1)) backwards;animation-delay:calc(var(--i,0) * 45ms + 120ms)}
+.askai .pr>i{width:8px;height:8px;border-radius:50%;background:var(--mut2);align-self:center}
+.askai .pr.t-e>i{background:var(--err)}.askai .pr.t-w>i{background:#D08A1C}.askai .pr.t-o>i{background:var(--ok)}
+.askai .pr .cd,.askai .pr .cdn{font-size:11.5px}
+.askai .prb{min-width:0;display:flex;flex-direction:column;gap:1px;font-size:12.5px;line-height:1.45;color:var(--ink2)}
+.askai .prn{font-weight:600;color:var(--ink)}
+.askai .ins{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--aiBg);color:var(--ink2);font-size:12.5px;line-height:1.5}
+.askai .ins>span{flex:none;color:var(--ai);font-size:13px;line-height:1.5}
+.askai .ins p{margin:0}
+.askai .ins p>b:first-child{color:var(--ai)}
+@keyframes aa-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.askai .pr{animation:none}}

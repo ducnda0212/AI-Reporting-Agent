@@ -14,6 +14,9 @@ describe('ImportView (máy chủ thật + thanh mapping)', () => {
     expect(html).toContain('Chọn file CSV / Excel');
     expect(html).not.toContain('Dùng dữ liệu mẫu');
     expect(html).toContain('Chưa có lần nhập nào');
+    expect(html).toContain('id="dropzone"');
+    expect(html).toContain('tối đa 50 MB');
+    expect(html).not.toContain('Sau khi chọn file');
   });
 
   it('file đã chọn kèm lỗi nhập: vẫn có nút Đọc file này và khung lỗi role=alert', () => {

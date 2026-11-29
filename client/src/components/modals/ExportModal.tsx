@@ -1,7 +1,7 @@
 /* Chốt & xuất (prototype modalExport L4440 + exColsBlock L9159, bản gọn): 3 bước trong một cửa sổ — 1 Kiểm tra → 2 Chốt bản vN → 3 Xuất file.
    Không có lỗi chặn (blockers() trống), chỉ xuất Excel 49 cột. Chốt bằng doLock, xuất từ ĐÚNG bản đã chốt bằng doExport (tải file khi chạy trên trình duyệt).
    Chỉ vẽ khi state.modal === 'export'. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FIELDS, WK_TXT } from '@/data/constants';
 import { activeWkOf, cellValue, effectiveKind } from '@/lib/cell';
 import { diffSnap, snapshot } from '@/lib/versions';
@@ -12,6 +12,7 @@ import { goStep, setModal, setView } from '@/store/actions/flow';
 import { fixGo } from '@/store/actions/grid';
 import { doExport, doLock, setExCols, wkName } from '@/store/actions/versions';
 import type { AppState, FieldId } from '@/types';
+import { useHighlight } from '@/components/common/Fx';
 
 const fileDefault = (s: AppState): string => (s.activeToday || '2026-11-21').replace(/-/g, '') + '_DAN_Bao-cao-PMO.xlsx';
 /** Ba cột của khối tuần trong file mẫu. */
@@ -26,6 +27,8 @@ function Body({ s }: { s: AppState }): JSX.Element {
   const rows = rowsOf(s), cur = activeWkOf(s), wk = s.editWk && s.editWk !== cur ? s.editWk : cur, lc = s.versions.find((v) => v.wk === wk);
   const ch = lc && lc.snap ? diffSnap(lc.snap, snapshot(rows, s)) : null, locked = !!lc && !!ch && !ch.length, nextV = (lc ? lc.v : 0) + 1;
   const stage = locked ? 3 : 2, wn = wkName(wk, true);
+  const segRef = useRef<HTMLDivElement>(null);
+  useHighlight(segRef, 'button.on', [s.exCols, locked, !!s.exported]);
   const empty = rows.reduce((n, r) => n + FIELDS.filter((f) => f.required && cellValue(r, f, s) === null).length, 0);
   const opt = rows.reduce((n, r) => n + FIELDS.filter((f) => !f.required && !['none', 'future', 'past'].includes(effectiveKind(f, s)) && cellValue(r, f, s) === null).length, 0);
   const noRep = rows.filter((r) => !(r as Partial<Record<FieldId, string>>)[WK_TXT[wk][0] as FieldId] && !r.ovr[WK_TXT[wk][0] as FieldId]).length, ai = pendingList(s).length;
@@ -42,7 +45,7 @@ function Body({ s }: { s: AppState }): JSX.Element {
     return (
       <div className="modal" style={{ width: 'min(520px,100%)' }} data-stop="1" role="dialog" aria-modal="true" aria-label="Đã xuất file">
         <div style={{ padding: '24px 22px 20px', textAlign: 'center' }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--okBg)', border: '1px solid var(--okLine)', color: 'var(--ok)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: 19, fontWeight: 700 }}>✓</div>
+          <div className="xdone" style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--okBg)', border: '1px solid var(--okLine)', color: 'var(--ok)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto', fontSize: 19, fontWeight: 700 }}>✓</div>
           <div style={{ fontSize: 15, fontWeight: 650, marginTop: 12 }}>{'Đã tạo file từ bản v' + (lc ? lc.v : '')}</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'center', marginTop: 9 }}>
             {s.exported.split(' · ').map((f) => <span key={f} className="mono" style={{ fontSize: 11.5, color: 'var(--ink2)', padding: '5px 10px', background: 'var(--row)', border: '1px solid var(--line2)', borderRadius: 7, wordBreak: 'break-all' }}>{f}</span>)}
@@ -68,7 +71,7 @@ function Body({ s }: { s: AppState }): JSX.Element {
               <label className="xopt on"><input type="checkbox" data-act="exOut" data-k="f49" checked readOnly /><span style={{ flex: '1 1 auto' }}><b style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>Báo cáo tuần chi tiết</b>{' '}
                 <span className="mono" style={{ fontSize: 10.5, color: 'var(--mut2)' }}>.xlsx</span><span className="d">{(s.exCols === 'all' ? FIELDS.length : nVis) + '/' + FIELDS.length + ' cột · ghi vào 20261111_DAN_Mau-bao-cao-PMO.xlsx'}</span></span></label></div>
             <div className="xs2" data-stop="1"><div className="xt">Cột đưa vào file<span>{(s.exCols === 'all' ? FIELDS.length : nVis) + '/' + FIELDS.length + ' cột'}</span></div>
-              <div className="exseg" role="group" aria-label="Cột xuất">
+              <div className="exseg fxhl" role="group" aria-label="Cột xuất" ref={segRef}>
                 <button className={s.exCols !== 'all' ? 'on' : ''} data-act="exColsSet" data-v="vis" onClick={() => setExCols('vis')}><b>Cột đang hiển thị</b><span>{nVis + ' cột, đúng như trên bảng'}</span></button>
                 <button className={s.exCols === 'all' ? 'on' : ''} data-act="exColsSet" data-v="all" onClick={() => setExCols('all')}><b>{'Đủ ' + FIELDS.length + ' cột theo mẫu'}</b><span>Gồm cả cột đang ẩn</span></button></div>
               {s.exCols !== 'all' && hg && <div className="xhint" style={{ marginTop: 7 }}>{'Không xuất các cột đang ẩn: ' + hg}</div>}</div>
