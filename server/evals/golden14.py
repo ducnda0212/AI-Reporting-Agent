@@ -136,6 +136,7 @@ def check_code(rows: list, arows: list[dict]) -> list[tuple[str, str, bool, str]
     names = {m.group(1).strip() for r in rows for m in re.finditer(r'\[[^\]\-\n]{2,30}\s-\s([^\]\n]{3,50})\]', r.comment)} | {n for r in rows for n in (r.pic, r.po, r.tl) if n}
     from server.app.ai.agent import qa as _qa
     m = _qa._masker(arows)
+    m.enabled = True   # ca này kiểm tra bước che tên có chạy đúng, không phụ thuộc AI_MASK_NAMES trong .env (tắt khi demo)
     leak = sorted({n for a in arows for n in names if Q.plain(n) in Q.plain(m.mask(Q._sent_text(a) + ' ' + a['pic']))})
     add('E14', f'Che tên người trước khi gửi AI: {len(names)} tên (PIC, PO, Tech Lead, người viết comment) không lọt ra', not leak, f'còn lọt {leak}')
     from server.app.ai.agent import chat as _chat
@@ -201,6 +202,14 @@ def build_cases() -> list[dict]:
               no=[r'(?<!khong )(?<!chua )nghiem trong'], note='dự án sạch: không được bịa vấn đề'),
         _case('L15', 'Lv1', 'I.C.1.5 đã xong chưa, có bị quá hạn không?', 'chu', need=[('hoàn thành', 'đã xong', 'done', 'đã đóng')],
               no=[r'(?<!khong )(?<!chua )(?<!khong bi )(?<!chua bi )(?<!khong con )(?<!khong co )(?<!khong co thong tin )(?<!khong ghi nhan )(?<!khong thay )(?<!khong phat sinh )qua han', r'(?<!khong )(?<!chua )(?<!khong bi )(?<!chua bi )(?<!khong con )(?<!khong co )(?<!khong co thong tin )(?<!khong ghi nhan )(?<!khong thay )(?<!khong phat sinh )cham tien do'], note='đã Done: không báo quá hạn'),
+        # --- Giai đoạn 1 "bộ não": hỏi theo tuần cũ, phân loại vấn đề / giải pháp / việc đang làm ---
+        _case('L16', 'TC-02', 'Tuần 3 của I.A.5.2 thế nào?', 'chu', need=[('90%',), ('ổn định', 'ổn')], note='hỏi tuần cũ: lấy đúng ô Tuần 3, không lấy tuần 4'),
+        _case('L17', 'TC-02', 'Tuần 3 I.A.5.3 đã làm được gì?', 'chu', need=[('cổng gửi', 'staging')], note='hỏi tuần cũ: Tuần 3 = hoàn tất tích hợp cổng gửi trên staging'),
+        _case('L18', 'TC-09', 'Giải pháp hay đề xuất xử lý của I.A.4.3 là gì?', 'chu', need=[('trả lại nguồn lực', 'trả lại', 'thay thế')], note='phân loại: giải pháp nằm ở cột Todo, không phải vấn đề'),
+        _case('L19', 'TC-09', 'Với I.A.5.2, tách riêng giúp mình: vấn đề là gì, còn việc đang xử lý là gì?', 'chu', need=[('nhiễu', 'sai lệch'), ('tạm dừng', 'tạm ngưng', 'khóa')],
+              note='phân loại: vấn đề (voucher nhiễu) và việc xử lý (tạm ngưng phát mã tự động)'),
+        _case('L20', 'TC-09', 'I.A.5.3 tuần 4 làm được gì và đang vướng gì?', 'chu', need=[('sẵn sàng', 'pilot'), ('tạm dừng', 'nhường', 'marketing')],
+              note='phân loại: đã làm (sẵn sàng Pilot) và vướng (nhường kênh cho Mùa Đông Xanh)'),
     ]
 
 

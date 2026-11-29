@@ -57,6 +57,10 @@ export const draftRemote = (rows: DraftRequestRow[]) =>
 export interface AgentRow {
   code: string; name: string; group: string; status: string; progress: string; risk: string;
   pic: string; start: string; end: string; pending: boolean;
+  /** Người theo từng vai trò (cột tổ chức): "Product Owner: A; AI researcher: B". */
+  team?: string;
+  /** Các cột còn lại của bảng (Domain, Market, Loại dự án, Next Step, Link…): tên cột → giá trị đang hiển thị, ô trống bỏ. */
+  cells?: Record<string, string>;
   /** Cột chữ để Trợ lý tìm theo nội dung (RAG): mục tiêu, KPI, milestone, ghi chú, báo cáo tuần này/tuần trước, vấn đề, comment. */
   goal?: string; kpi?: string; milestone?: string; note?: string; done?: string; plan?: string; issue?: string; prev?: string; comment?: string;
   /** Bước (AJ), Ưu tiên (Z), Tiến độ gốc trên Jira trước khi quy đổi, và tóm tắt subtask ("3/5 subtask đã xong…"). */

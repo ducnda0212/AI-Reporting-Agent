@@ -20,7 +20,7 @@ def _line(table: str, code: str) -> str:
 def test_table_shows_comment_and_done_text_so_ai_can_see_every_problem(crows):
     m = qa._masker(crows)
     t = chat.table_text(crows, m)
-    assert 'đã làm (trích)' in t.split('\n')[1] and 'comment (trích)' in t.split('\n')[1]
+    assert 'đã làm tuần đang xem (trích)' in t.split('\n')[1] and 'comment (trích)' in t.split('\n')[1]
     assert 'Mùa Đông Xanh' in _line(t, 'I.A.5.3')             # rủi ro chỉ ghi ở Comment 2 và 3, Risk Notes trống
     assert 'bản đồ nhiệt' in _line(t, 'I.C.1.1')               # vấn đề nhỏ nằm trong tiến độ tuần 4 viết ở Comment
     assert '712020' not in t and '/Nov/' not in t               # bỏ phần đầu thô của comment (giờ, mã tài khoản)
@@ -32,12 +32,12 @@ def test_big_table_gets_shorter_step_by_step_but_keeps_comments_longest(crows, m
     m = qa._masker(crows)
     def head(): return chat.table_text(crows, m).split('\n')[1]
     full = chat.table_text(crows, m)
-    assert all(w in head() for w in ('vấn đề (trích)', 'kế hoạch (trích)', 'đã làm (trích)', 'comment (trích)'))
+    assert all(w in head() for w in ('vấn đề tuần đang xem (trích)', 'kế hoạch tuần sau (trích)', 'đã làm tuần đang xem (trích)', 'comment (trích)'))
     monkeypatch.setattr(chat, 'TABLE_MAX_CHARS', len(full) - 50)
     mid = chat.table_text(crows, m)
-    assert 'comment (trích)' in head() and 'đã làm (trích)' in head() and 'kế hoạch (trích)' not in head() and len(mid) < len(full)
+    assert 'comment (trích)' in head() and 'đã làm tuần đang xem (trích)' in head() and 'kế hoạch tuần sau (trích)' not in head() and len(mid) < len(full)
     monkeypatch.setattr(chat, 'TABLE_MAX_CHARS', len(mid) - 50)
-    assert 'comment (trích)' not in head() and 'vấn đề (trích)' in head()
+    assert 'comment (trích)' not in head() and 'vấn đề tuần đang xem (trích)' in head()
     monkeypatch.setattr(chat, 'TABLE_MAX_CHARS', len(chat.table_text(crows, m)) - 50)
     assert '(trích)' not in head() and chat.table_text(crows, m).startswith('Bảng có 14 dự án.')
 

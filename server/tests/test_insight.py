@@ -85,7 +85,7 @@ def test_groups_are_checked_and_ranked_by_code():
                   {'ten': 'Mùa Đông Xanh', 'ma': ['I.A.1.1', 'I.A.1.2', 'I.A.1.77', 'I.A.1.1']},  # mã bịa và mã lặp bị bỏ
                   {'ten': 'Trùng', 'ma': ['I.A.1.2', 'I.A.1.4']}]}                         # I.A.1.2 đã ở nhóm trước: chỉ còn I.A.1.4 => bỏ
     out = insight.review(ROWS, qa._masker(ROWS), type('C', (), {'chat_json': staticmethod(fake([], V, g))}), 'm', group=True)
-    assert out['nhom'] == [{'ten': 'Mùa Đông Xanh', 'ma': ['I.A.1.1', 'I.A.1.2'], 'so_du_an': 2, 'so_nghiem_trong': 2, 'hang': 1}]
+    assert out['nhom'] == [{'ten': 'Mùa Đông Xanh', 'ma': ['I.A.1.1', 'I.A.1.2'], 'so_du_an': 2, 'so_nghiem_trong': 2, 'nghiem_trong_ma': ['I.A.1.1', 'I.A.1.2'], 'nho_ma': [], 'hang': 1}]
     assert out['rieng'] == ['I.A.1.4']
 
 
