@@ -87,7 +87,7 @@ export interface FactAnalysis {
 }
 /** Số liệu backend tính sẵn cho câu trả lời; giao diện dùng để dựng danh sách và thống kê. Mọi trường đều tuỳ chọn. */
 export interface AgentFacts {
-  kieu?: string; so_luong?: number; so_doan?: number; tong?: number; con_lai?: number; tim_thay?: boolean; khop?: boolean;
+  kieu?: string; nguon?: { tuan?: string; du_an?: string[] }; so_luong?: number; so_doan?: number; tong?: number; con_lai?: number; tim_thay?: boolean; khop?: boolean;
   du_an?: FactProject | FactProject[] | null;
   doan?: FactPassage[];
   theo_tien_do?: Record<string, number>; theo_muc_do_rui_ro?: Record<string, number>;
@@ -111,6 +111,8 @@ export interface AgentAnswer {
   /** Câu dẫn ngắn khi dùng câu mẫu (không liệt kê mã; danh sách do giao diện dựng từ `facts`). Chuỗi rỗng = chỉ hiện danh sách. */
   lead?: string;
   facts?: AgentFacts;
+  /** Thời gian xử lý; `chanDoan` có khi câu trả lời lâu hơn 30 giây: backend đã kiểm tra là lỗi kết nối, V-LLM quá tải hay chỉ nhiều lượt. */
+  timing?: { chanDoan?: { loai: string; ket_luan: string; tong_giay?: number } };
   /** Mã các dự án câu trả lời vừa nêu (tối đa 12), dùng làm ngữ cảnh cho câu hỏi kế tiếp. */
   scope?: string[];
   /** V-LLM đọc ra người dùng muốn làm gì trên giao diện (intent = 'view' | 'draft' | 'approve'): backend chỉ nói ý định, giao diện thực hiện. */
@@ -122,8 +124,9 @@ export interface AgentAnswer {
 export interface AgentTurn { q: string; codes: string[]; a?: string }
 
 /** `columns` (tên cột, sửa được không, giá trị cho phép) để Agent trả lời "cột này là gì / điền được không"; chỉ là thông tin, không làm câu hỏi thành lệnh sửa. */
-export const agentAsk = (question: string, rows: AgentRow[], history: AgentTurn[] = [], columns: AgentEditField[] = []) =>
-  req<AgentAnswer>('/api/agent/ask', { method: 'POST', body: JSON.stringify({ question, rows, history, columns }) }, 60000);
+/** `week` = nhãn tuần đang xem ("Tuần 04/11 · 23–30/11"): backend chỉ đọc comment trong tuần đó và ghi tuần vào nguồn câu trả lời. */
+export const agentAsk = (question: string, rows: AgentRow[], history: AgentTurn[] = [], columns: AgentEditField[] = [], week = '') =>
+  req<AgentAnswer>('/api/agent/ask', { method: 'POST', body: JSON.stringify({ question, rows, history, columns, week }) }, 60000);
 
 /** Nạp sẵn embeddings cho bảng khi mở Trợ lý; không bao giờ làm hỏng luồng chính. */
 export const agentWarm = (rows: AgentRow[]) =>

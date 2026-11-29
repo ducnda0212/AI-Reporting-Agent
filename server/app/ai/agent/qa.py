@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 import unicodedata
 from datetime import date, datetime, timedelta
 
@@ -1486,7 +1487,23 @@ def warm(raw_rows: list) -> dict:
     return rag.warm(rows, _masker(rows).mask)
 
 
-def ask(question: str, raw_rows: list, fields: list | None = None, history: list | None = None, edit: bool = False, columns: list | None = None) -> dict:
+SLOW_SECONDS = 30   # câu trả lời lâu hơn mức này thì tự chẩn đoán vì sao (lỗi kết nối, V-LLM quá tải hay chỉ là nhiều lượt)
+
+
+def _slow_check(res: dict | None, t0: float, error: Exception | None = None) -> None:
+    """Chậm quá SLOW_SECONDS: hỏi V-LLM client xem các lần gọi vừa rồi lỗi gì, ghi vào log máy chủ và đính `timing.chanDoan` vào câu trả lời."""
+    now = time.time()
+    if now - t0 < SLOW_SECONDS:
+        return
+    d = client.diagnose(t0, now)
+    if error is not None:
+        d['loi'] = str(error)[:200]
+    logging.getLogger('uvicorn.error').warning('[agent] câu trả lời chậm %.0fs: %s (%s) · %d lượt gọi V-LLM, chậm nhất %.1fs', now - t0, d['ket_luan'], d['loai'], d['so_lan_goi'], d['cham_nhat_ms'] / 1000)
+    if isinstance(res, dict):
+        res.setdefault('timing', {})['chanDoan'] = d
+
+
+def ask(question: str, raw_rows: list, fields: list | None = None, history: list | None = None, edit: bool = False, columns: list | None = None, week: str = '') -> dict:
     """Trước khi hiểu ý: đối chiếu cách gọi của người dùng với giá trị có trong file (tên gọi tắt, "cô ấy", "bước 10", "ưu tiên cao").
     Khớp một giá trị thì thay và báo "Mình hiểu … là …"; khớp nhiều giá trị thì hỏi lại kèm lựa chọn."""
     from . import understand
@@ -1497,7 +1514,13 @@ def ask(question: str, raw_rows: list, fields: list | None = None, history: list
         hl = u['hoi_lai']
         return {'intent': 'unknown', 'answer': hl['cau_hoi'], 'lead': hl['cau_hoi'], 'codes': [], 'scope': [], 'facts': {'kieu': 'hoi_lai', 'lua_chon': hl['lua_chon']},
                 'route': {'query': 'unknown'}, 'by': 'rule', 'routedBy': 'rule', 'grounded': True, 'warnings': [], 'timing': {}, 'mode': settings.mode}
-    res = _ask(u['question'], raw_rows, fields, history, edit, columns)
+    t0 = time.time()
+    try:
+        res = _ask(u['question'], raw_rows, fields, history, edit, columns, week)
+    except VllmError as e:
+        _slow_check(None, t0, e)
+        raise
+    _slow_check(res, t0)
     if u['notes'] and isinstance(res, dict):
         res['understood'] = u['notes']
         line = understand.note_text(u['notes'])
@@ -1507,7 +1530,7 @@ def ask(question: str, raw_rows: list, fields: list | None = None, history: list
     return res
 
 
-def _ask(question: str, raw_rows: list, fields: list | None = None, history: list | None = None, edit: bool = False, columns: list | None = None) -> dict:
+def _ask(question: str, raw_rows: list, fields: list | None = None, history: list | None = None, edit: bool = False, columns: list | None = None, week: str = '') -> dict:
     question = (question or '').strip()
     rows = _clean_rows(raw_rows)
     if edit and fields:  # giao diện đã xác định đây là lệnh sửa bảng mà luật tại chỗ không hiểu: bỏ qua bước phân loại, để AI đọc ý
@@ -1520,7 +1543,7 @@ def _ask(question: str, raw_rows: list, fields: list | None = None, history: lis
     if settings.mode == 'vllm' and mode == 'chat':   # V-LLM thấy bảng + cả hội thoại, tự tra; lỗi thì chuyển sang chế độ tools
         from . import chat as agent_chat
         try:
-            got = agent_chat.run(question, rows, timing, _clean_history(history, rows))
+            got = agent_chat.run(question, rows, timing, _clean_history(history, rows), week)
         except VllmError as e:
             timing['chatError'] = str(e)
             logging.getLogger('uvicorn.error').warning('[agent] chế độ chat lỗi, chuyển sang tools: %s', e)   # để thấy ngay trên cửa sổ server vì sao câu trả lời không đi đường chat

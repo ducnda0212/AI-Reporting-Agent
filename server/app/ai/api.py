@@ -133,7 +133,8 @@ async def agent_ask(request: Request):
         fields = body.get('fields') if isinstance(body.get('fields'), list) else None
         history = body.get('history') if isinstance(body.get('history'), list) else None
         columns = body.get('columns') if isinstance(body.get('columns'), list) else None   # danh sách cột để giải thích cột; khác `fields` (có `fields` thì hiểu là lệnh sửa)
-        return JSONResponse(await run_in_threadpool(agent.ask, question, rows, fields, history, body.get('edit') is True, columns))
+        week = str(body.get('week') or '')[:60]   # nhãn tuần đang xem ("Tuần 04/11 · 23–30/11"): để chỉ đọc comment của tuần đó
+        return JSONResponse(await run_in_threadpool(agent.ask, question, rows, fields, history, body.get('edit') is True, columns, week))
     except VllmError as e:
         return err(str(e), 502, e.detail)
 

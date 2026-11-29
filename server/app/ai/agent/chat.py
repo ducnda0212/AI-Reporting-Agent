@@ -179,6 +179,45 @@ def _cmt_date(x) -> str:
 _CMT_TAG = re.compile(r'\[([^\]\-\n]{2,30})\s-\s[^\]\n]{3,50}\]')                                # "[PO - Tên người]" -> "PO:"
 
 
+_WEEK_A = re.compile(r'(\d{1,2})\s*[–\-]\s*(\d{1,2})/(\d{1,2})')                 # "23–30/11"
+_WEEK_B = re.compile(r'(\d{1,2})/(\d{1,2})\s*[–\-]\s*(\d{1,2})/(\d{1,2})')        # "31/10–06/11"
+
+
+def week_window(week: str):
+    """Khoảng ngày của tuần đang xem, đọc từ nhãn "Tuần 04/11 · 23–30/11": ((tháng, ngày) đầu, (tháng, ngày) cuối); không đọc được thì None."""
+    w = str(week or '')
+    b = _WEEK_B.search(w)
+    if b:
+        d1, m1, d2, m2 = (int(x) for x in b.groups())
+    else:
+        a = _WEEK_A.search(w)
+        if not a:
+            return None
+        d1, d2, m1 = (int(x) for x in a.groups())
+        m2 = m1
+    lo, hi = (m1, d1), (m2, d2)
+    return (lo, hi) if lo <= hi and 1 <= m1 <= 12 and 1 <= m2 <= 12 else None
+
+
+def comments_in_week(raw: str, week: str) -> str:
+    """Chỉ giữ các comment ghi trong tuần đang xem. Comment của tuần cũ không phải vấn đề của tuần này nhưng trước đây vẫn bị tính vào.
+    Không đọc được tuần hoặc ngày của comment thì giữ nguyên (không bỏ nhầm)."""
+    win = week_window(week)
+    text = str(raw or '')
+    if not win or not text:
+        return text
+    heads = list(_CMT_HEAD.finditer(text))
+    if not heads:
+        return text
+    keep = []
+    for i, h in enumerate(heads):
+        mo = _MON.get(h.group(2).lower()[:3])
+        chunk = text[h.start():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        if not mo or win[0] <= (mo, int(h.group(1))) <= win[1]:
+            keep.append(chunk.strip('\n'))
+    return '\n'.join(keep)
+
+
 def comment_text(raw: str) -> str:
     """Chữ của các comment, giữ ngày [ngày/tháng], bỏ giờ, mã tài khoản và tên người (chỉ giữ vai trò): để AI thấy được nội dung mà không tốn chỗ vào phần đầu thô."""
     t = _CMT_TAG.sub(lambda x: x.group(1).strip() + ':', _CMT_HEAD.sub(_cmt_date, str(raw or '')))
@@ -440,6 +479,7 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
     """Trả {'kind': 'answer', 'answer', 'codes', 'facts', 'by', 'warnings'} hoặc {'kind': 'spec', 'spec'} (việc làm thay đổi bảng / công cụ cũ).
     Lỗi V-LLM thì ném VllmError để nơi gọi chuyển sang chế độ tools."""
     from . import tools as old
+    rows = [{**r, 'comment': comments_in_week(r.get('comment', ''), week)} if r.get('comment') else r for r in rows]   # comment tuần cũ không tính là của tuần này
     m = qa._masker(rows)
     action_defs = [t for t in old.TOOLS if t['name'] in ACTION_TOOLS]
     system = SYSTEM.format(today=_today().strftime('%d/%m/%Y'), week=week or 'tuần hiện tại') + '\n' + table_text(rows, m) + full_text(rows, m) + past_week_context(question, rows, history, week, m)

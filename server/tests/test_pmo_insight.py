@@ -125,3 +125,29 @@ def test_score_source_case():
     assert G.score(c, {'facts': {'nguon': {'tuan': 'Tuần 3', 'du_an': ['I.A.5.2']}}})[0]
     assert not G.score(c, {'facts': {'nguon': {'tuan': 'Tuần 4', 'du_an': ['I.A.5.2']}}})[0]
     assert not G.score(c, {'facts': {}})[0]
+
+
+def test_xu_ly_theo_tieu_chi_scores_projects_in_parallel_and_keeps_order():
+    """Nhiều dự án: các lần chấm chạy cùng lúc, kết quả vẫn theo thứ tự hỏi; một dự án lỗi không làm hỏng các dự án khác."""
+    import threading, time
+    from server.app.ai import risk
+    _rows, arows = G.load()
+    active = {'now': 0, 'max': 0}
+    lock = threading.Lock()
+
+    def fake(text, ctx):
+        with lock:
+            active['now'] += 1
+            active['max'] = max(active['max'], active['now'])
+        time.sleep(0.05)
+        with lock:
+            active['now'] -= 1
+        if ctx['code'] == 'I.A.6.3':
+            raise RuntimeError('V-LLM lỗi')
+        return {'case': {'kind': 'Dependency', 'category': 'C7', 'confidence': 'high', 'uncertainty': '', 'missingInfo': [], 'closeWhen': 'x', 'actions': []},
+                'score': {'impact': 3, 'urgency': 3, 'priority': 'P2', 'color': 'Vàng'}, 'standardAction': risk.MATRIX['C7'][2], 'criteria': 'v1'}
+    res = pmo_insight.xu_ly_theo_tieu_chi(arows, Masker(False), G.TODAY, ['I.A.4.3', 'I.A.6.2', 'I.A.6.3', 'I.A.4.1'], assess=fake)
+    codes = [x['ma'] for x in res['du_an']]
+    assert codes == [c for c in ['I.A.4.3', 'I.A.6.2', 'I.A.4.1'] if c in codes]   # đúng thứ tự hỏi, bỏ dự án lỗi
+    assert res['loi'] and 'I.A.6.3: RuntimeError' in res['loi'][0]
+    assert active['max'] > 1   # có chấm song song

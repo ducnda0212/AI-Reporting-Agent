@@ -16,8 +16,8 @@ import unicodedata
 # Gõ có dấu phải đúng dấu ("Có bao nhiêu" không phải "cô Bảo"); gõ không dấu chỉ nhận xưng hô không trùng từ thường ("co", "ba", "a" thì trùng).
 HONOR = {'anh', 'chị', 'cô', 'em', 'chú', 'bác', 'ông', 'bà', 'bạn', 'mr', 'ms', 'sếp'}
 HONOR_PLAIN = {'anh', 'chi', 'em', 'chu', 'bac', 'ong', 'sep', 'mr', 'ms'}
-# Đại từ trỏ lại người vừa nhắc. Không dấu chỉ nhận các cách chắc chắn ("co ay", "nguoi do"); "co y" (cố ý) không tính.
-PERSON_REF = re.compile(r'(?<!\w)(?:(?:cô|anh|chị|ông|bà|em|bạn|chú|bác)\s+(?:ấy|ý|ta)|người\s+(?:đó|này|ấy|kia|vừa\s+rồi)'
+# Đại từ trỏ lại người vừa nhắc. "chú ý" (lưu ý) không phải "chú ấy": chỉ nhận "chú ấy/chú ta". Không dấu chỉ nhận các cách chắc chắn ("co ay", "nguoi do"); "co y" (cố ý) không tính.
+PERSON_REF = re.compile(r'(?<!\w)(?:(?:cô|anh|chị|ông|bà|em|bạn|bác)\s+(?:ấy|ý|ta)|chú\s+(?:ấy|ta)|người\s+(?:đó|này|ấy|kia|vừa\s+rồi)'
                         r'|(?:co|anh|chi|ong|ba|em|chu|bac)\s+(?:ay|ta)|nguoi\s+(?:do|nay|ay|kia))(?!\w)', re.I)
 PRONOUN_AFTER = {'ấy', 'ý', 'ta', 'ay'}
 BLOCK_PREV = {'tieng', 'nuoc', 'nguoi', 'tinh', 'thanh', 'pho', 'song', 'nui', 'quan', 'huyen', 'cong', 'hang', 'nha'}

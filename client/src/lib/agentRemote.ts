@@ -555,7 +555,11 @@ export function agentHtml(res: AgentAnswer, rows: Pick<Row, 'i' | 'ma'>[]): stri
     : res.grounded
       ? 'Số liệu tính từ bảng hiện tại'
       : 'Số liệu tính từ bảng hiện tại · AI trả lời lệch số liệu nên dùng câu mẫu';
-  return '<div class="am">' + (lines ? '<div class="al">' + lines + '</div>' : '') + extra + '</div><div class="src"' + why + '>' + src + '</div>' + followHtml(nextQuestions(res, rows.map((r) => r.ma)));
+  const nguon = res.facts?.nguon;
+  const from = nguon && (nguon.tuan || nguon.du_an?.length) ? ' · Nguồn: ' + [nguon.tuan, nguon.du_an?.slice(0, 6).join(', ')].filter(Boolean).join(' · ') : '';
+  const slow = res.timing?.chanDoan;
+  const slowNote = slow && slow.loai !== 'nhieu_luot' && slow.loai !== 'may_chu' && slow.loai !== 'model_cham' ? ' · ' + slow.ket_luan : '';   // chỉ nhắc khi có lỗi kết nối / quá tải thật; chậm thường thì không làm phiền
+  return '<div class="am">' + (lines ? '<div class="al">' + lines + '</div>' : '') + extra + '</div><div class="src"' + why + '>' + esc(src + from + slowNote) + '</div>' + followHtml(nextQuestions(res, rows.map((r) => r.ma)));
 }
 
 /** Lệnh chuẩn cho chức năng có sẵn của giao diện, theo ý định V-LLM đọc được. `null` = thiếu thông tin (vd ẩn cột nào?). */
