@@ -193,6 +193,33 @@ def _journey(res: dict, want: str | None) -> list[dict]:
     return out
 
 
+def from_comment(res: dict) -> list[dict]:
+    """Khối cho nhận xét PMO (soan_nhan_xet): thẻ số, phân bố tiến độ, dự án cần chú ý (kèm lý do), phân bố mức rủi ro khi có từ 2 mức."""
+    if not res or res.get('kieu') != 'nhan_xet' or not res.get('tong'):
+        return []
+    out = [_block('the_so', 'Con số chính của tuần', 'Đưa các con số của nhận xét lên đầu để đọc ngay.', None, the=[
+        {'nhan': 'Đúng tiến độ', 'gia_tri': f"{res.get('ty_le_dung_tien_do', 0)}%", 'phu': f"trên {res['tong']} dự án"},
+        {'nhan': 'Chậm tiến độ', 'gia_tri': res.get('so_cham', 0), 'phu': f"{res.get('so_nguy_co_cham', 0)} dự án có nguy cơ chậm"},
+        {'nhan': 'Quá hạn', 'gia_tri': res.get('so_qua_han', 0), 'phu': f"{res.get('so_sap_han', 0)} dự án đến hạn trong {res.get('so_ngay_sap_han', 14)} ngày"},
+    ])]
+    tier = res.get('theo_tien_do') or {}
+    if len(tier) >= 2:
+        muc = _top(tier)
+        out.append(_block('phan_bo', 'Tiến độ các dự án', f"So tỷ lệ các nhóm trên tổng {res['tong']} dự án.", None, muc=muc, tong=sum(x['so'] for x in muc)))
+    items = res.get('du_an_chu_y') or []
+    if items:
+        hang = [{'ma': str(x.get('code') or ''), 'ten': str(x.get('name') or ''),
+                 'o': {'tien_do': _cell(x.get('tien_do')), 'han': _cell(x.get('han')), 'ly_do': ', '.join(x.get('ly_do') or []) or None}} for x in items[:MAX_ROWS]]
+        more = res.get('con_lai_chu_y') or 0
+        out.append(_block('danh_sach', f'{len(items) + more} dự án cần chú ý', 'Dự án chậm, quá hạn hoặc rủi ro cao, kèm lý do.', None,
+                          cot=[{'k': 'tien_do', 'nhan': 'Tiến độ'}, {'k': 'han', 'nhan': 'Hạn'}, {'k': 'ly_do', 'nhan': 'Lý do chú ý'}], hang=hang, tong=len(items) + more))
+    risk_ = res.get('theo_muc_do_rui_ro') or {}
+    if len(risk_) >= 2:
+        muc = _top(risk_)
+        out.append(_block('phan_bo', 'Mức độ rủi ro', 'Ô chưa đánh giá không có nghĩa là không có rủi ro.', None, muc=muc, tong=sum(x['so'] for x in muc)))
+    return out[:MAX_BLOCKS]
+
+
 def _weeks_block(res: dict, want: str | None) -> list[dict]:
     trend = res.get('xu_huong_cac_tuan') or []
     return [_block('xu_huong', f'Các tuần: tuần {res.get("tuan_a")} so với tuần {res.get("tuan_b")}', 'So số lượng giữa các tuần liền kề.', want,

@@ -4,12 +4,12 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { FIELDS, GRP } from '@/data/constants';
 import { activeWkOf, cellValue, ck, fieldById, grpName } from '@/lib/cell';
-import { groupedRows, headerWidth, needsFix, scopeHas, selKeys, sortRows, tplColor, visibleFields } from '@/lib/grid';
+import { groupedRows, headerWidth, scopeHas, selKeys, sortRows, tplColor, visibleFields } from '@/lib/grid';
 import { rowsOf, useAppState } from '@/store';
 import { setView } from '@/store/actions/flow';
 import { poOpen } from '@/store/actions/popout';
 import {
-  ctxOpen, selectCol, fixCells, fixGo, fltOpen, grpSel, gridRows, pkCanPick, pkOpen, rowSelAll, goHitClear, scrollDone, selectCell, startEdit, svflashClear,
+  ctxOpen, selectCol, fixGo, fltOpen, grpSel, gridRows, pkCanPick, pkOpen, rowSelAll, goHitClear, scrollDone, selectCell, startEdit, svflashClear,
   toggleCol, toggleGroup, toggleRowSel
 } from '@/store/actions/grid';
 import { measureText } from '@/hooks/useGridResize';
@@ -191,7 +191,7 @@ export function Grid(): JSX.Element {
         </thead>
         <tbody>
           {groups.length ? groups.map(({ g, gr }) => {
-            const all = rows.filter((r) => r.g === g.k), fix = all.filter((r) => needsFix(r, s)).length, open = !s.collapsed[g.k];
+            const all = rows.filter((r) => r.g === g.k), open = !s.collapsed[g.k];
             const gSel = gr.filter((r) => s.rowSel[r.i]).length;
             return [
               <tr key={g.k} className="grp">
@@ -202,11 +202,6 @@ export function Grid(): JSX.Element {
                   <button className="grpbtn" data-act="grp" data-g={g.k} aria-expanded={open}>
                     <span>{open ? '▾' : '▸'}</span><span>{g.name}</span>
                     <span style={{ fontWeight: 400, color: 'var(--mut)' }}>{all.length + ' dự án'}</span>{grpLate(all, s)}
-                    <span style={{ fontWeight: 400, color: 'var(--mut)' }}>
-                      {fix > 0 && <> · <span className="fixgo" role="link" tabIndex={0} data-act="fixGo" data-g={g.k} title="Tới ô cần sửa đầu tiên · bấm tiếp để sang ô kế">
-                        {(fixCells(s, g.k).length || fix) + ' ô cần sửa' + (fix > 1 ? ' · ' + fix + ' dòng' : '') + ' →'}
-                      </span></>}
-                    </span>
                   </button>
                 </td>
               </tr>,

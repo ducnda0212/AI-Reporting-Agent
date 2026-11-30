@@ -438,3 +438,17 @@
 .phub.phai .aisp:focus-visible{outline:2px solid #C9276D;outline-offset:2px}
 @keyframes aisug-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.phub.phai .aisug{animation:none}}
+
+/* lịch sử trò chuyện (cột trái màn Trợ lý): chừa đủ chỗ cho nút xoá, chữ tiêu đề không chạy dưới biểu tượng thùng rác */
+.asv-side.phai .chho{padding-right:42px}
+/* bong bóng xem trước câu hỏi khi rê chuột / Tab vào biểu tượng ở màn chào (cả màn Trợ lý lẫn khung Trợ lý AI) */
+.ah-lpi{position:relative}
+.ah-tip{position:absolute;left:50%;bottom:calc(100% + 6px);z-index:6;width:max-content;max-width:min(260px,70vw);padding:8px 11px;border-radius:10px;background:#1F2230;color:#fff;font:500 12.5px/1.45 'Be Vietnam Pro',var(--font);text-align:left;white-space:normal;box-shadow:0 10px 24px -12px rgba(15,18,30,.55);pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,4px);transition:opacity .15s ease,transform .15s ease,visibility 0s linear .15s}
+.ah-tip small{display:block;margin-bottom:2px;font-size:11px;font-weight:500;color:#C9CBD6}
+.ah-tip::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:#1F2230}
+.ah-tip.l{left:0;transform:translate(0,4px)}.ah-tip.l::after{left:28px}
+.ah-tip.r{left:auto;right:0;transform:translate(0,4px)}.ah-tip.r::after{left:auto;right:22px}
+.ah-tip.on{opacity:1;visibility:visible;transform:translate(-50%,-6px);transition-delay:.12s,.12s,0s}
+.ah-tip.l.on,.ah-tip.r.on{transform:translate(0,-6px)}
+:root[data-theme="dark"] .ah-tip{background:#F1ECFF;color:#1B1530}:root[data-theme="dark"] .ah-tip small{color:#5A5468}:root[data-theme="dark"] .ah-tip::after{border-top-color:#F1ECFF}
+@media (prefers-reduced-motion:reduce){.ah-tip,.ah-tip.on{transition:none}}

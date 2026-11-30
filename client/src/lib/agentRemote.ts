@@ -97,6 +97,8 @@ function lineTone(t: string): Tone {
 const PROJ_LINE = new RegExp('^(' + CODE_SRC + String.raw`)\s*(?:\(([^)]*)\))?\s*[:\-–]\s*(.*)$`);
 const NOTE_LINE = /^(lưu ý|nhận xét|gợi ý|đề xuất|cần chú ý)\s*[:：]\s*(.*)$/i;
 const SHOW_LINES = 6;
+/** Dòng tiêu đề phần ("Dự án chậm (8):", "Rủi ro cần chú ý:"): ngắn, kết thúc bằng dấu hai chấm, không phải dòng đầu. */
+const SEC_LINE = /^[^-•*:]{2,48}:$/;
 
 /** Văn bản trả lời: câu đầu là kết luận (in to), danh sách dự án thành hàng có chấm màu,
     dòng "Lưu ý: …" thành ô nhận xét, các dòng gạch đầu khác giữ là danh sách gọn. */
@@ -124,6 +126,9 @@ function textBlock(text: string, byCode: Map<string, number>): string {
     } else if (m) {
       if (projs.length) flush();
       bul.push('<li>' + emph(body, byCode) + '</li>');
+    } else if (!lead && SEC_LINE.test(line) && !PROJ_LINE.test(line)) {
+      flush();
+      out.push('<p class="sec">' + emph(line.slice(0, -1), byCode) + '</p>');
     } else if (note) {
       flush();
       out.push('<div class="ins"><span aria-hidden="true">✦</span><p><b>' + esc(note[1].charAt(0).toUpperCase() + note[1].slice(1)) + '</b> ' + emph(note[2], byCode) + '</p></div>');

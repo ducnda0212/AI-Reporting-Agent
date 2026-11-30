@@ -123,18 +123,26 @@ export interface AskAnswer { html: string; act: { label: string; act: string; v?
 /** `scope`: mã các dự án câu trả lời vừa nêu, gửi lại backend để hiểu câu nối tiếp ("dự án đó"). Không lưu vào lịch sử. */
 export interface AskMessage { q: string; a: AskAnswer; busy?: boolean; stage?: string; scope?: string[] }
 /** Một cuộc trò chuyện với Trợ lý AI đã lưu vào lịch sử (chỉ lưu chữ: câu hỏi và HTML câu trả lời). */
-export interface ChatRec { id: string; title: string; at: number; log: { q: string; html: string }[] }
+/** `named`: tiêu đề do AI đặt (V-LLM đọc các câu hỏi đầu); chưa có thì tiêu đề tạm lấy từ câu hỏi đầu. */
+export interface ChatRec { id: string; title: string; at: number; log: { q: string; html: string }[]; named?: boolean }
 
 export interface AgStageItem {
   i: number;
   f: FieldId;
   from: string;
   to: string;
-  kind: 'edit' | 'approve';
+  /** edit: sửa ô; approve: duyệt nháp AI có sẵn; draft: nháp AI mới (chưa ghi vào bảng), duyệt thì mới ghi. */
+  kind: 'edit' | 'approve' | 'draft';
   off?: boolean;
+  /** Nháp: AI dựa vào đâu (hiện dưới dòng) và đoạn nguồn (lưu cùng ô AI khi duyệt). */
+  why?: string;
+  src?: string;
+  /** Nháp đã xử lý từng ô: ok = đã duyệt (đã ghi), no = đã bỏ. */
+  st?: 'ok' | 'no';
 }
-/** `n`: số ô đã áp dụng; `more`: đang xem hết danh sách. */
-export interface AgStage { q: string; items: AgStageItem[]; st: 'open' | 'applied' | 'dropped'; n?: number; more?: boolean }
+/** `n`: số ô đã áp dụng; `more`: đang xem hết danh sách.
+ *  `draft`: bản xem trước của "nhờ AI soạn": list = danh sách duyệt từng dòng (cột ngắn), card = thẻ lần lượt sửa được (cột chữ dài); `cur` = thẻ đang xem. */
+export interface AgStage { q: string; items: AgStageItem[]; st: 'open' | 'applied' | 'dropped'; n?: number; more?: boolean; draft?: { mode: 'list' | 'card'; cur: number } }
 
 export interface TraceTarget { i: number; f: FieldId }
 

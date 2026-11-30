@@ -79,26 +79,32 @@ export const HINT_IDLE = 'Chạm vào một biểu tượng để hỏi nhanh, h
 export function Launchpad({ ask, edit, note, noteClass, onAsk }: { ask: Tile[]; edit: Tile[]; note?: string; noteClass?: string; onAsk: (q: string) => void }): JSX.Element {
   const [hv, setHv] = useState('');
   const cols = { gridTemplateColumns: 'repeat(' + Math.max(4, ask.length, edit.length) + ', minmax(0, 1fr))' };   // hai hàng cùng số cột để biểu tượng thẳng hàng
-  const row = (list: Tile[], off: number, label: string): JSX.Element => (
+  const n = Math.max(4, ask.length, edit.length);
+  /* rê chuột / Tab vào biểu tượng: bong bóng ngay trên biểu tượng cho biết câu sẽ gửi, để người dùng quyết định có hỏi không */
+  const row = (list: Tile[], off: number, label: string, verb: string): JSX.Element => (
     <ul className="ah-lps" aria-label={label} style={cols}>
-      {list.map((t, i) => (
-        <li key={t.label}>
-          <button type="button" className="ah-lp" data-act="askIdea" data-q={t.q} style={{ '--i': i + off } as CSSProperties}
-            onClick={() => onAsk(t.q)} onMouseEnter={() => setHv(t.q)} onMouseLeave={() => setHv('')} onFocus={() => setHv(t.q)} onBlur={() => setHv('')}>
-            <span className="ah-tl" style={{ background: 'linear-gradient(145deg,' + t.a + ',' + t.b + ')' }}>{svg(t.icon)}</span>
-            <span>{t.label}</span>
-          </button>
-        </li>
-      ))}
+      {list.map((t, i) => {
+        const id = 'ah-tip-' + (i + off), on = hv === t.q, side = i === 0 ? ' l' : i === n - 1 || i === list.length - 1 ? ' r' : '';
+        return (
+          <li key={t.label} className="ah-lpi">
+            <button type="button" className="ah-lp" data-act="askIdea" data-q={t.q} style={{ '--i': i + off } as CSSProperties} aria-describedby={id}
+              onClick={() => onAsk(t.q)} onMouseEnter={() => setHv(t.q)} onMouseLeave={() => setHv('')} onFocus={() => setHv(t.q)} onBlur={() => setHv('')}>
+              <span className="ah-tl" style={{ background: 'linear-gradient(145deg,' + t.a + ',' + t.b + ')' }}>{svg(t.icon)}</span>
+              <span>{t.label}</span>
+            </button>
+            <span id={id} role="tooltip" className={'ah-tip' + side + (on ? ' on' : '')}><small>{verb}</small>{t.q}</span>
+          </li>
+        );
+      })}
     </ul>
   );
   return (
     <>
       <div className={'ah-hint' + (noteClass ? ' ' + noteClass : '')} role="status">{note || (hv ? 'Sẽ hỏi: ' + hv : HINT_IDLE)}</div>
       <div className="ah-lb"><span>Hỏi nhanh về số liệu</span></div>
-      {row(ask, 0, 'Hỏi nhanh về số liệu')}
+      {row(ask, 0, 'Hỏi nhanh về số liệu', 'Bấm để hỏi')}
       <div className="ah-lb r2"><span>Nhờ Agent soạn thay đổi</span><span>Chỉ hiện bản xem trước, bạn duyệt rồi mới áp dụng</span></div>
-      {row(edit, ask.length, 'Nhờ Agent soạn thay đổi')}
+      {row(edit, ask.length, 'Nhờ Agent soạn thay đổi', 'Bấm để nhờ Agent')}
     </>
   );
 }

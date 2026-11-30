@@ -26,6 +26,7 @@ import '@/styles/ai-answer.css';
 import '@/styles/insight.css';
 import '@/styles/assistant-home.css';
 import { AgentRun } from './AgentRun';
+import { DraftStage } from './DraftStage';
 import { PanelShell, PnClose, PnExpand } from './PanelShell';
 
 const short = (name: string): string => name.split(' (')[0];
@@ -232,7 +233,7 @@ export function AiAssistantPanel(): JSX.Element {
                 <div className={'askme' + (nw && x.busy ? ' nw' : '')}>{x.q}</div>
                 {x.busy
                   ? <div className="askai nw agrun"><AgentRun q={x.q} /></div>
-                  : <div className={'askai' + (nw ? ' nw' : '')} data-ans={k}>{answer(k, x.q, parsed[k]?.html ?? x.a.html, parsed[k]?.blocks ?? [], nw)}{S && x.stage && <Stage id={x.stage} S={S} s={s} />}</div>}
+                  : <div className={'askai' + (nw ? ' nw' : '')} data-ans={k}>{answer(k, x.q, parsed[k]?.html ?? x.a.html, parsed[k]?.blocks ?? [], nw)}{S && x.stage && (S.draft ? <DraftStage id={x.stage} S={S} s={s} /> : <Stage id={x.stage} S={S} s={s} />)}</div>}
               </Fragment>
             );
           })}

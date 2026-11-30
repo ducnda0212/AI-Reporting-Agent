@@ -53,6 +53,11 @@ export async function aiStatus(): Promise<AiStatus | null> {
 export const draftRemote = (rows: DraftRequestRow[]) =>
   req<DraftResult>('/api/ai/draft', { method: 'POST', body: JSON.stringify({ rows }) });
 
+/** Soạn nháp MỘT cột bất kỳ còn trống (Note, Đề xuất Next Step…) cho nhiều dự án. Chỉ đề xuất, không ghi; `loi` khi V-LLM không dùng được. */
+export interface ColumnDrafts { drafts: Record<string, { text: string; why: string }>; errors: Record<string, string>; model: string; mode: string; loi?: string }
+export const draftColumn = (field: { id: string; name: string; options: string[] }, rows: AgentRow[], week = '') =>
+  req<ColumnDrafts>('/api/ai/draft-col', { method: 'POST', body: JSON.stringify({ field, rows, week }) }, 120000);
+
 /** Một dòng bảng gửi cho Agent hỏi đáp. Giá trị lấy đúng như bảng đang hiển thị. */
 export interface AgentRow {
   code: string; name: string; group: string; status: string; progress: string; risk: string;
@@ -139,6 +144,8 @@ export interface AgentAnswer {
   view?: { action?: string; column?: string };
   /** Mã dự án trong câu (do code đọc) khi intent = 'approve'. */
   target?: string[];
+  /** intent = 'draft': cột người dùng nhờ soạn (id theo danh sách cột giao diện gửi), tên gốc, tên chưa khớp. */
+  draft?: { fields: string[]; cot: string[]; chua_ro: string[] };
 }
 /** Một câu trước đó gửi kèm để backend hiểu câu nối tiếp. */
 export interface AgentTurn { q: string; codes: string[]; a?: string }
@@ -147,6 +154,10 @@ export interface AgentTurn { q: string; codes: string[]; a?: string }
 /** `week` = nhãn tuần đang xem ("Tuần 04/11 · 23–30/11"): backend chỉ đọc comment trong tuần đó và ghi tuần vào nguồn câu trả lời. */
 export const agentAsk = (question: string, rows: AgentRow[], history: AgentTurn[] = [], columns: AgentEditField[] = [], week = '') =>
   req<AgentAnswer>('/api/agent/ask', { method: 'POST', body: JSON.stringify({ question, rows, history, columns, week }) }, 60000);
+
+/** Tiêu đề ngắn cho một cuộc trò chuyện (V-LLM đọc 1–3 câu hỏi đầu, như ChatGPT). `source: 'rule'` = V-LLM không dùng được, tiêu đề theo luật. */
+export const agentTitle = (questions: string[]) =>
+  req<{ title: string; source: 'ai' | 'rule' }>('/api/agent/title', { method: 'POST', body: JSON.stringify({ questions }) }, 20000);
 
 /** Nạp sẵn embeddings cho bảng khi mở Trợ lý; không bao giờ làm hỏng luồng chính. */
 export const agentWarm = (rows: AgentRow[]) =>

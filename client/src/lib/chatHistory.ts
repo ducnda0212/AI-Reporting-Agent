@@ -9,16 +9,26 @@ const PREVIEW_NOTE = '<div class="src">Bản xem trước không được lưu l
 export const textOf = (html: string): string =>
   html.replace(/<[^>]*>/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
+/* từ đệm đầu / cuối câu bỏ khỏi tiêu đề tạm ("cho tôi xem …", "… nhé") */
+const LEAD = /^(?:(?:ê|ơi|bạn ơi|agent ơi|làm ơn|vui lòng|hãy|(?:cho|giúp) (?:tôi|mình|em|t)(?: biết| xem| hỏi)?)\s+)+/iu;
+const TAIL = /(?:\s+(?:cho (?:tôi|mình|em|t)|giúp (?:tôi|mình|em|t)|với|nhé|nha|nhá|đi|ạ|vậy|thế))+\s*$/iu;
+
+/** Tiêu đề tạm từ câu hỏi đầu (trước khi AI đặt tên): bỏ từ đệm và dấu câu cuối, viết hoa chữ đầu, tối đa 60 ký tự. */
 export function chatTitle(q: string): string {
-  const t = q.replace(/\s+/g, ' ').trim();
-  return !t ? 'Cuộc trò chuyện mới' : t.length > 60 ? t.slice(0, 57) + '…' : t;
+  const raw = q.replace(/\s+/g, ' ').trim();
+  if (!raw) return 'Cuộc trò chuyện mới';
+  const p = raw.replace(/[\s?!.,;:]+$/u, '');
+  const t = p.replace(LEAD, '').replace(TAIL, '').replace(/[\s?!.,;:]+$/u, '').trim() || p || raw;
+  const c = t.charAt(0).toUpperCase() + t.slice(1);
+  return c.length > 60 ? c.slice(0, 57) + '…' : c;
 }
 
-/** Đóng gói cuộc trò chuyện đang mở; `null` khi chưa có câu nào trả lời xong. */
-export function toRec(id: string, at: number, log: readonly AskMessage[]): ChatRec | null {
+/** Đóng gói cuộc trò chuyện đang mở; `null` khi chưa có câu nào trả lời xong. `prev`: bản đã lưu, giữ tiêu đề AI đã đặt. */
+export function toRec(id: string, at: number, log: readonly AskMessage[], prev?: ChatRec): ChatRec | null {
   const done = log.filter((m) => !m.busy);
   if (!done.length) return null;
-  return { id, at, title: chatTitle(done[0].q), log: done.map((m) => ({ q: m.q, html: m.stage ? m.a.html + PREVIEW_NOTE : m.a.html })) };
+  const log2 = done.map((m) => ({ q: m.q, html: m.stage ? m.a.html + PREVIEW_NOTE : m.a.html }));
+  return prev?.named ? { id, at, title: prev.title, log: log2, named: true } : { id, at, title: chatTitle(done[0].q), log: log2 };
 }
 
 export const fromRec = (r: ChatRec): AskMessage[] => r.log.map((m) => ({ q: m.q, a: { html: m.html, act: [] } }));
@@ -37,7 +47,7 @@ export function parseChats(raw: string | null): ChatRec[] {
     const log = (c.log as Record<string, unknown>[])
       .filter((m) => m && typeof m.q === 'string' && typeof m.html === 'string')
       .map((m) => ({ q: m.q as string, html: m.html as string }));
-    if (log.length) out.push({ id: c.id, title: c.title, at: c.at, log });
+    if (log.length) out.push(c.named === true ? { id: c.id, title: c.title, at: c.at, log, named: true } : { id: c.id, title: c.title, at: c.at, log });
   }
   return out.sort((a, b) => b.at - a.at).slice(0, MAX_CHATS);
 }

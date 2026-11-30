@@ -52,13 +52,14 @@ TOOLS = [
      'kèm MỘT GIÁ TRỊ MỚI cho một cột (tiến độ, rủi ro, trạng thái, note, ghi chú…) đi với động từ gán (cho, để, đặt, ghi, note, sửa, đổi, gán…) hoặc CÂU KHẲNG ĐỊNH không có từ hỏi ("I.C.1.1 vẫn có nguy cơ chậm nha", "td i.c.1.1 la cham", '
      '"i.a.1.1 note cho hop khoi"), kể cả viết tắt hoặc không dấu. Mẫu "cho / để / đặt + tên cột + giá trị" ("cho tiến độ có nguy cơ chậm") nghĩa là ĐẶT cột đó thành giá trị đó, không phải lọc dự án có giá trị đó. ĐIỀN / GÁN HÀNG LOẠT cũng là sửa: "điền các ô còn thiếu / còn trống / chưa có … thành X", "điền domain còn thiếu thành Food hết", "gán X cho mọi dự án chưa có nhóm" (tên cột có thể là tên tiếng Anh hoặc viết tắt: domain, nhóm, status, note, risk…; giá trị mới là một giá trị cụ thể như Food, Voice, Chậm tiến độ). Câu có từ hỏi (nào, bao nhiêu, ?, không) là hỏi, không phải sửa.',
      'parameters': {'type': 'object', 'properties': {}}},
-    {'name': 'soan_nhap', 'description': 'Người dùng nhờ AI điền nháp CÁC Ô CÒN TRỐNG trong bảng (Mức độ rủi ro, Vấn đề & rủi ro, Progress Report của từng dự án; "soạn nháp các ô trống", "AI viết nháp giúp tôi", kể cả không dấu). Chưa ghi gì. KHÔNG dùng khi nhờ viết nhận xét / đoạn tổng kết bằng chữ cho tuần (dùng soan_nhan_xet).',
-     'parameters': {'type': 'object', 'properties': {}}},
+    {'name': 'soan_nhap', 'description': 'Người dùng nhờ AI điền nháp CÁC Ô CÒN TRỐNG của một hoặc vài cột trong bảng (Mức độ rủi ro, Vấn đề & rủi ro, Progress Report / Kế hoạch tuần sau, Note, Đề xuất Next Step, Action… của từng dự án; "soạn các mức độ rủi ro", "điền note còn trống", "soạn nháp các ô trống", kể cả không dấu). Chưa ghi gì: giao diện hiện bản xem trước để duyệt từng ô. KHÔNG dùng khi nhờ viết nhận xét / đoạn tổng kết bằng chữ cho tuần (dùng soan_nhan_xet).',
+     'parameters': {'type': 'object', 'properties': {
+         'cot': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Tên các cột người dùng muốn soạn, đúng như họ nói ("mức độ rủi ro", "note", "next step"). Để trống khi họ không nói cột nào (vd "soạn nháp đi"); "các ô còn trống" chung chung cũng để trống.'}}}},
     {'name': 'duyet_nhap', 'description': 'Người dùng NÓI RÕ bằng chữ duyệt / chấp nhận / áp dụng nháp AI. Câu đồng ý chung chung hoặc mơ hồ ("ok", "ừ", "làm tiếp đi") KHÔNG phải duyệt.', 'parameters': {'type': 'object', 'properties': {}}},
     {'name': 'doi_cach_xem', 'description': 'Đổi cách XEM bảng trên giao diện, không trả số liệu: ẩn / hiện một cột ("ẩn cột note đi", kể cả không dấu), chỉ xem dòng còn lỗi, hoặc bỏ lọc để hiện lại toàn bộ bảng / mọi dòng ("cho tôi nhìn lại toàn bộ bảng", "xem lại hết", "hiện tất cả các dòng": muốn THẤY bảng, không hỏi số liệu).',
      'parameters': {'type': 'object', 'properties': {'hanh_dong': {'type': 'string', 'enum': qa.VIEW_ACTIONS, 'description': 'hide = ẩn cột; show = hiện cột; only_fix = chỉ xem dòng còn lỗi; show_all = bỏ lọc, hiện lại toàn bộ bảng'}, 'cot': {'type': 'string', 'description': 'tên cột (với hide / show)'}}, 'required': ['hanh_dong']}},
     {'name': 'gioi_thieu', 'description': 'CHỈ khi người dùng hỏi trợ lý làm được gì, có tính năng nào (vẽ biểu đồ, ma trận, xuất file…) hoặc cách dùng. Một mệnh lệnh làm việc cụ thể trên bảng (điền, đổi, gán, soạn…) KHÔNG phải câu hỏi về tính năng. Cũng dùng khi hỏi trợ lý là ai / là gì ("bạn là ai", "bạn là gì").', 'parameters': {'type': 'object', 'properties': {}}},
-    {'name': 'soan_nhan_xet', 'description': 'Người dùng nhờ SOẠN / VIẾT nhận xét PMO bằng chữ cho tuần (mọi câu có "nhận xét" + soạn/viết đều vào đây, KHÔNG phải soan_nhap): tình hình chung, dự án chậm, rủi ro cần chú ý ("soạn nhận xét PMO ngắn", "viết đoạn nhận xét tuần này", "tổng kết tuần bằng vài câu"). Trả một đoạn văn ngắn có tên dự án cụ thể, không vẽ thẻ hay biểu đồ. '
+    {'name': 'soan_nhan_xet', 'description': 'Người dùng nhờ SOẠN / VIẾT nhận xét PMO bằng chữ cho tuần (mọi câu có "nhận xét" + soạn/viết đều vào đây, KHÔNG phải soan_nhap): tình hình chung, dự án chậm, rủi ro cần chú ý ("soạn nhận xét PMO ngắn", "viết đoạn nhận xét tuần này", "tổng kết tuần bằng vài câu"). Trả nhận xét ngắn có tên dự án cụ thể; panel Insight tự vẽ thẻ số và biểu đồ từ cùng số liệu. '
      'KHÔNG dùng khi chỉ hỏi số liệu hay xem tóm tắt (dùng tong_quan).',
      'parameters': {'type': 'object', 'properties': {}}},
     {'name': 'kiem_tra_du_lieu', 'description': 'Kiểm tra bảng còn thiếu hoặc mâu thuẫn gì trước khi chốt: ô rủi ro / tiến độ / nhóm còn trống, chậm tiến độ mà rủi ro thấp, quá hạn mà ghi đúng tiến độ, dự án chưa có hạn ("bảng còn thiếu gì", "kiểm tra giúp trước khi chốt", "có chỗ nào sai sai không", "đủ dữ liệu chưa"). Không sửa gì.',
@@ -109,6 +110,8 @@ def _to_d(name: str, a: dict, rows: list[dict], question: str, cands: list[dict]
         return {'query': 'summary', **_va(a)}, ''
     if name == 'soan_nhan_xet':
         return {'query': 'nhan_xet'}, ''
+    if name == 'soan_nhap':   # cột cần soạn: giao diện đối chiếu tên cột với danh sách cột của nó
+        return {'query': 'draft', **({'cot': cols} if (cols := [str(c).strip()[:60] for c in (a.get('cot') or []) if str(c).strip()][:6]) else {})}, ''
     if name == 'kiem_tra_du_lieu':
         return {'query': 'kiem_tra'}, ''
     if name == 'giai_thich_cot':
