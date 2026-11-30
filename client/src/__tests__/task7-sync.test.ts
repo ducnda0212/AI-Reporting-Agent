@@ -27,7 +27,7 @@ describe('task 7: 4 giá trị Tiến độ, 12 bước, mã trùng', () => {
   });
   it('snapshot khoá mã trùng bằng #n và giữ dữ liệu cả hai dòng', () => {
     const s = snapshot([row(0, 'x.x.x', { viec: 'A' }), row(1, 'x.x.x', { viec: 'B' })], ctx);
-    expect(s['x.x.x|viec']).toBe('A');
+    expect(s['x.x.x#1|viec']).toBe('A');
     expect(s['x.x.x#2|viec']).toBe('B');
   });
   it('vCompare2 chỉ đếm Chậm tiến độ vào late', () => {
@@ -42,7 +42,7 @@ describe('task 7: 4 giá trị Tiến độ, 12 bước, mã trùng', () => {
     const all = [row(0, 'd', { viec: 'A' }), row(1, 'd', { viec: 'B', isNew: true }), row(2, 'd', { viec: 'C' })];
     const vis = [all[0], all[2]]; // dòng B bị ẩn lúc chốt
     const snap = snapshot(vis, ctx, all);
-    expect(snap['d|viec']).toBe('A');
+    expect(snap['d#1|viec']).toBe('A');
     expect(snap['d#3|viec']).toBe('C');
     expect(snap['d#2|viec']).toBeUndefined();
     // lúc so sánh mọi dòng hiển thị: d#3 phải trỏ đúng dòng C
@@ -53,9 +53,9 @@ describe('task 7: 4 giá trị Tiến độ, 12 bước, mã trùng', () => {
   });
   it('ghi chú nháp theo uid: dòng trùng mã không đè nhau', () => {
     const rows = [row(0, 'd', { ovr: { tt: 'A' } }), row(1, 'd', { ovr: {} }), row(2, 'd', { ovr: { tt: 'C' } })];
-    expect(uidsOf(rows)).toEqual(['d', 'd#2', 'd#3']);
+    expect(uidsOf(rows)).toEqual(['d#1', 'd#2', 'd#3']);
     const p = buildDraftPayload({ allRows: rows, sessionId: 's', cycleId: 'c' } as unknown as AppState);
-    expect(p.overrides).toEqual({ d: { tt: 'A' }, 'd#2': {}, 'd#3': { tt: 'C' } });
+    expect(p.overrides).toEqual({ 'd#1': { tt: 'A' }, 'd#2': {}, 'd#3': { tt: 'C' } });
     const d = { allRows: [] } as unknown as AppState;
     hydrateDraft(d as never, { rows, overrides: p.overrides } as unknown as SessionDraftOut);
     expect(d.allRows.map((r) => r.ovr)).toEqual([{ tt: 'A' }, {}, { tt: 'C' }]);

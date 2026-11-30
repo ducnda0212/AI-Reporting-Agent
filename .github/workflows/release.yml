@@ -1,0 +1,65 @@
+name: Release Windows desktop
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write  # softprops/action-gh-release publishes the release
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Verify report template
+        shell: pwsh
+        run: |
+          if (-not (Test-Path server/storage/templates/report_template.xlsx)) { throw "Missing server/storage/templates/report_template.xlsx" }
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r desktop/requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix client ci
+
+      - name: Quality gate - Python tests
+        run: python -m pytest server/tests -v
+
+      - name: Quality gate - client typecheck and tests
+        shell: bash
+        run: npm --prefix client run typecheck && npm --prefix client test
+
+      - name: Build portable zip
+        shell: pwsh
+        env:
+          # tag builds use the tag; manual runs on a branch (ref_name may contain "/") get a safe dev name
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('dev-{0}', github.run_number) }}
+        run: powershell -ExecutionPolicy Bypass -File desktop/build.ps1 -Version $env:VERSION -UseActivePython
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AI-Reporting-Agent-win64
+          path: dist/AI-Reporting-Agent-*.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/AI-Reporting-Agent-*.zip
+          generate_release_notes: true

@@ -23,6 +23,9 @@ PRD_COLUMN = re.compile(r"Custom field \(PRD( \(URL\))?\)(_\d+)?")
 URL_RE = re.compile(r"https?://[^\s\]|)]+")
 LABELS_COLUMN = re.compile(r"Labels(_\d+)?")
 COMMENT_COLUMN = re.compile(r"Comment(_\d+)?")  # Jira xuất nhiều cột "Comment"; bộ đọc file đánh số lại thành Comment_0, Comment_1...
+TECH_LEAD_COLUMNS = ("Custom field (Tech lead)", "Custom field (Tech Lead )", "Custom field (Tech Lead)")
+PIC_COLUMNS = ("Assignee", "Custom field (PO)", *TECH_LEAD_COLUMNS)
+TEAM_COLUMNS = ("Team Name", "Custom field (Team Name)")
 DATE_FIELDS = ("start", "end")
 CODE_ONLY_RE = re.compile(r"\s*((?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.(?:[A-Z0-9]+|x))+)\s*")
 _GROUP_CODE = re.compile(r"^(?:[IVX]+\.[A-Z0-9]+|x\.x)(?:\.\d+)*")
@@ -51,8 +54,18 @@ def issue_code(issue: dict, mp) -> str | None:
     return code
 
 
+EXCEL_ERRORS = frozenset({"#NAME?", "#VALUE!", "#REF!", "#DIV/0!", "#N/A", "#NUM!"})  # formula errors leaked into a Jira export
+
+
 def _get(issue: dict, *cols: str) -> str:
-    return next((str(issue[c]).strip() for c in cols if issue.get(c) and str(issue[c]).strip()), "")
+    vals = (str(issue.get(c) or "").strip() for c in cols)
+    return next((v for v in vals if v and v not in EXCEL_ERRORS), "")
+
+
+def _people(issue: dict, cols: tuple[str, ...]) -> str:
+    """Every distinct name of the given columns in order; a cell may list several names separated by , or ;."""
+    names = [n.strip() for c in cols for n in re.split(r"[,;]", _get(issue, c)) if n.strip()]
+    return ", ".join(dict.fromkeys(names))
 
 
 def _comments(issue: dict) -> str:
@@ -90,7 +103,7 @@ def _goal(issue: dict) -> str:
     desc = issue.get("Description") or ""
     if re.search(r"MILESTONES?", desc, re.I) and (goal := _paragraphs(parse_milestones(desc)[0])):
         return goal
-    return _paragraphs(sanitize_jira_markup(_get(issue, "Custom field (Goals)", "Custom field (Business Goal)")))
+    return _paragraphs(sanitize_jira_markup(_get(issue, "Custom field (Goals)", "Custom field (Business Goal)", "Description")))
 
 
 def _developers(issue: dict) -> str:
@@ -130,10 +143,10 @@ def _stages(step: int) -> list[str]:
     return ["done" if k < step - 2 else "doing" if k < step else "todo" for k in range(12)]
 
 
-def _clean(fid: str, text: str, mp) -> str:
+def _clean(fid: str, text: str, mp, day_first: bool = False) -> str:
     """Value of a column read straight from the Jira column the mapping points at."""
     if fid in DATE_FIELDS:
-        return _fmt(parse_jira_date(text))
+        return _fmt(parse_jira_date(text, day_first))
     if fid == "tt":
         return normalize_status(text, mp.status)
     if fid == "td":
@@ -152,16 +165,18 @@ def _clean(fid: str, text: str, mp) -> str:
 def map_jira_issue_to_row(
     issue: dict, catalog_entry: dict | None, week_boundaries: list[dict], i: int, mapping_config=None,
     ref_date: date | None = None, fallback_code: str = "", missing_parent: bool = False,
+    epic_info: dict | None = None, day_first: bool = False,
 ) -> ReportRow:
     """`mapping_config`: MappingConfig / ResolvedMapping / None (= the Phase-1 PMO defaults).
-    `fallback_code`: `ma` of a ticket without a DA code. `missing_parent`: its parent is not in the file -> "<group> - mới"."""
+    `fallback_code`: `ma` of a ticket without a DA code. `missing_parent`: its parent is not in the file -> "<group> - mới".
+    `day_first`: the file's date columns read D/M/Y. `epic_info`: the Epic ticket (or {"Summary": name}) whose Summary / Epic Name / ID Epic name the workstream."""
     mp = resolve_mapping(mapping_config)
     src = mp.cols
     code = issue_code(issue, mp)
     ma = code or fallback_code or issue.get("Issue key", "")
     viec = extract_project_code_and_name(issue.get("Summary", ""))[1]
     _, milestone = parse_milestones(issue.get("Description"))
-    year = (due_year := parse_jira_date(_get(issue, "Due date"))) and due_year.year or (ref_date.year if ref_date else date.today().year)
+    year = (due_year := parse_jira_date(_get(issue, "Due date"), day_first)) and due_year.year or (ref_date.year if ref_date else date.today().year)
     comments_raw = _comments(issue)
     if not re.search(r"MILESTONES?", issue.get("Description") or "", re.I):
         # Không có "MILESTONES:": thử đoạn "Lịch trình/Thời gian triển khai" hoặc comment nêu mốc (chỉ khi có ngày cụ thể)
@@ -169,7 +184,7 @@ def map_jira_issue_to_row(
 
     raw_phase = _get(issue, *src("buocso", PHASE_COLUMNS))
     step = phase_number(raw_phase, mp.bucket)
-    due = parse_jira_date(_get(issue, *src("end", ("Due date",))))
+    due = parse_jira_date(_get(issue, *src("end", ("Due date",))), day_first)
     status = normalize_status(_get(issue, *src("tt", ("Status", "Status category"))), mp.status)
     progress = normalize_progress(_get(issue, *src("td", ("Custom field (Progress)",))), mp.progress)
 
@@ -185,7 +200,7 @@ def map_jira_issue_to_row(
     entries = progress_entries(issue.get("Custom field (Progress Report)"), week_boundaries)
     # Tiến độ tuần viết ngoài bảng (văn xuôi, hoặc "Cập nhật tiến độ tuần N" trong comment): chỉ điền tuần bảng chưa có
     for w, e in free_progress(issue.get("Custom field (Progress Report)"), comments_raw, week_boundaries, set(weekly), year,
-                                 parse_jira_date(issue.get("Updated"))).items():
+                                 parse_jira_date(issue.get("Updated"), day_first)).items():
         tag = f"[{e['date']}] " if e["date"] else ""
         weekly[w] = {"completed": tag + e["done"], "plan": (tag + e["plan"]) if e["plan"] else "", "blockers": ""}
         blocks[f"w{w}ht" if w != 3 else "ht"] = weekly[w]["completed"]
@@ -195,12 +210,14 @@ def map_jira_issue_to_row(
     prw = {f"w{e['week']}": WeekReportEntry(date=e["date"], done=e["done"], plan=e["plan"])
            for e in sorted(entries, key=lambda e: e["date"]) if e["week"] in (1, 2, 3, 4)}
 
-    # Method 3: DA-code prefix, else the ticket's team
-    g = code.rsplit(".", 1)[0] if code else (
-        _get(issue, "Custom field (Team Name)", "Custom field (Team)", "Custom field (Department)") or "Chưa phân mảng")
-    mang = (catalog_entry or {}).get("mang_viec") or ""
-    # blank column A in the template makes rows inherit the previous workstream; ignore a name of another group
-    if not mang or ((m := _GROUP_CODE.match(mang)) and m.group() != g):
+    # Workstream: parent Epic first, then the template catalog; group key from the Epic's ID, else the DA-code prefix / team
+    epic = epic_info or {}
+    epic_name = _get(epic, "Summary", "Custom field (Epic Name)")
+    g = _get(epic, "Custom field (ID Epic)") or (code.rsplit(".", 1)[0] if code else (
+        _get(issue, *TEAM_COLUMNS, "Custom field (Team)", "Custom field (Department)") or "Chưa phân mảng"))
+    mang = epic_name or (catalog_entry or {}).get("mang_viec") or ""
+    # blank column A in the template makes rows inherit the previous workstream; ignore a catalog name of another group
+    if not epic_name and (not mang or ((m := _GROUP_CODE.match(mang)) and m.group() != g)):
         mang = g
     if missing_parent:
         mang = g = f"{g} - mới"
@@ -208,13 +225,15 @@ def map_jira_issue_to_row(
         "mang": mang,
         "ma": ma, "viec": viec, "muctieu": _goal(issue),
         "kpi": _kpi(_get(issue, *src("kpi", ("Custom field (KPI/Outcome)",)))),
-        "pic": _get(issue, *src("pic", ("Assignee", "Custom field (PO)", "Custom field (Tech lead)"))),
-        "start": _fmt(parse_jira_date(_get(issue, *src("start", ("Custom field (Start date)",))))),
+        "pic": _people(issue, src("pic", PIC_COLUMNS)),
+        "start": _fmt(parse_jira_date(_get(issue, *src("start", ("Custom field (Start date)",))), day_first)),
         "end": _fmt(due), "tt": status, "td": progress, "milestone": milestone,
         "buocso": f"Bước {step}" if step else "",
         "buoc": normalize_phase(raw_phase, mp.phase, mp.bucket),
-        "gdk": _get(issue, *src("gdk", ("Custom field (Board of Management)", "Custom field (Team Name)"))),
-        "phong": _get(issue, *src("phong", ("Custom field (Team Name)", "Custom field (Department)"))),
+        "gdk": "",  # GĐK QLTT is typed by hand unless a mapping points it at a Jira column
+        "phong": _get(issue, *src("phong", TEAM_COLUMNS)),
+        "loai": _get(issue, *src("loai", ("Custom field (Focus Areas)", "Custom field (Work category)"))),
+        "market": _get(issue, *src("market", ("Custom field (Region)",))),
         "bo": _get(issue, *src("bo", ("Custom field (Business Owner)",))),
         "po": _get(issue, *src("po", ("Custom field (PO)", "Custom field (Product manager)"))),
         "swe": _developers(issue),
@@ -230,7 +249,7 @@ def map_jira_issue_to_row(
         if not cols:
             v[fid] = ""
         elif cols != (SMART_SOURCES.get(fid),):
-            v[fid] = _clean(fid, _get(issue, *cols), mp)
+            v[fid] = _people(issue, cols) if fid == "pic" else _clean(fid, _get(issue, *cols), mp, day_first)
     if mp.sources.get("mang") and v["mang"]:  # a mapped workstream column also names the group (blank cell: Method 3)
         g = v["mang"]
 
@@ -240,9 +259,9 @@ def map_jira_issue_to_row(
         tplRow=(catalog_entry or {}).get("template_row") or 0,
         rawStatus=_get(issue, "Status"), rawProgress=_get(issue, "Custom field (Progress)"), rawPhase=raw_phase,
         labels=", ".join(val.strip() for k, val in issue.items() if LABELS_COLUMN.fullmatch(k) and (val or "").strip()),
-        jira=JiraPeople(pic=_get(issue, "Assignee"), po=poff, gdk=_get(issue, "Custom field (Team Name)")),
-        tl=_get(issue, "Custom field (Tech lead)"), poField=poff, riskNotes=_get(issue, "Custom field (Risk Notes)"),
+        jira=JiraPeople(pic=_get(issue, "Assignee"), po=poff, gdk=_get(issue, *TEAM_COLUMNS)),
+        tl=_people(issue, src("tl", TECH_LEAD_COLUMNS)), poField=poff, riskNotes=_get(issue, "Custom field (Risk Notes)"),
         pr=pr, prw=prw, comment=sanitize_jira_markup(_comments(issue)),
-        updated=_fmt(parse_jira_date(issue.get("Updated"))),
+        updated=_fmt(parse_jira_date(issue.get("Updated"), day_first)),
         done=step, total=len(PHASE_NAMES), stages=_stages(step), **v,
     )

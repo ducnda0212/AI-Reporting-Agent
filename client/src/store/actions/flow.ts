@@ -11,7 +11,7 @@ import type {
   AiFieldId, AppState, IngestResponse, MappingColumnDef, MappingConfigOut, ModalType, PanelType, PreviewFile, ValueMappings, ViewType
 } from '@/types';
 import {
-  cancelPendingDraftSave, dropRowSession, getActiveSessionStorage, getState, hydrateDraft, inBrowser, log, lsGet, lsSet, LS, mutate, navTarget, rowsOf,
+  dropRowSession, flushPendingDraftSave, initialState, getActiveSessionStorage, getState, hydrateDraft, inBrowser, log, lsGet, lsSet, LS, mutate, navTarget, rowsOf,
   setActiveSessionStorage, sortVersions, toast, withSuppressedDraftSync
 } from '@/store';
 import { startTour } from './help';
@@ -69,7 +69,7 @@ export async function initStage1Bootstrap(): Promise<void> {
 
 /** Phiên chưa có bản nháp: đưa phần định dạng/nhật ký về mặc định để không rò từ phiên trước sang. */
 const resetDraftFields = (d: Draft<AppState>): void => {
-  d.fmt = {}; d.wrap = {}; d.touched = {}; d.hidden = { x: true }; d.pinViec = true; d.exCols = 'vis'; d.lockBy = 'Khuê';
+  d.fmt = {}; d.wrap = {}; d.touched = {}; d.hidden = { x: true }; d.pinViec = true; d.exCols = 'vis'; d.lockBy = '';
   d.log = []; d.logSeq = 0; d.lockSeq = 0;
 };
 
@@ -87,6 +87,12 @@ const refreshMappings = async (): Promise<MappingConfigOut[]> => {
 
 /* ---------- Bước 1 · nạp / mở lại / tính lại ---------- */
 function commit(d: Draft<AppState>, res: IngestResponse, mappings: MappingConfigOut[]): void {
+  if (d.sessionId !== res.session_id) { // phiên khác: không để định dạng, nhật ký, vùng chọn, bộ lọc, "đang sửa bản cũ" của phiên trước rò sang
+    const z = initialState();
+    d.fmt = {}; d.wrap = {}; d.log = []; d.logSeq = 0; d.lockSeq = 0; d.editWk = null; d.openedVer = null; d.exported = null;
+    d.sel = null; d.range = null; d.colFilter = {}; d.sort = null; d.search = ''; d.onlyFix = false; d.collapsed = {};
+    d.po = z.po; d.find = z.find;
+  }
   d.allRows = castDraft(res.rows);
   d.realOnly = true; d.newCodes = 'added'; d.dupMerged = true; d.unsorted = [];
   d.sessionId = res.session_id; d.fileName = res.file_name; d.fileCols = res.file_cols; d.fileStats = res.file_stats;
@@ -113,7 +119,7 @@ export async function uploadFile(file: File, mappingId?: string | null, forceRel
   if (getState().busy) return;
   mutate((d) => { d.busy = true; d.importErr = null; d.importing = { name: file.name, step: 0 }; d.view = 'import'; d.modal = null; });
   skipRequested = false;
-  cancelPendingDraftSave();
+  flushPendingDraftSave(); // bản nháp đang chờ của phiên cũ đi nốt trước khi bảng bị thay
   try {
     const res = await api.ingestUpload(file, getState().cycleId, mappingId ?? getState().mpUsed, forceReload, sheetIndex);
     const draft = res.is_duplicate_file ? await api.getDraft(res.session_id).catch(() => null) : null;
@@ -132,7 +138,7 @@ export async function uploadFile(file: File, mappingId?: string | null, forceRel
     withSuppressedDraftSync(() => mutate((d) => {
       commit(d, res, getState().mappings); d.mpSrc = {}; d.mpDirty = false; d.mpSave = false;
       if (d.pv) d.pv.done = true;
-      if (draft) hydrateDraft(d, draft);
+      if (draft) hydrateDraft(d, draft); else if (res.is_duplicate_file) resetDraftFields(d);
       if (res.is_duplicate_file) toast(d, 'File này đã nhập trước đó, đang mở lại kết quả cũ');
       if (!draft) importLog(d, res);
     }, { resetUndo: true }));
@@ -145,7 +151,7 @@ export async function reopenSession(sessionId: string): Promise<void> {
   if (getState().busy) return;
   mutate((d) => { d.busy = true; });
   try {
-    cancelPendingDraftSave();
+    flushPendingDraftSave();
     const [res, draft] = await Promise.all([api.getSession(sessionId), api.getDraft(sessionId)]);
     withSuppressedDraftSync(() => {
       applyIngest(res);

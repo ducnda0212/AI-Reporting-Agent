@@ -95,7 +95,7 @@ class SessionDraftState(ApiModel):
     hidden: dict[str, bool] = Field(default_factory=dict)
     pin_viec: bool = True
     ex_cols: Literal["vis", "all"] = "vis"
-    lock_by: str = "Khuê"
+    lock_by: str = ""
     log_seq: int = 0
     lock_seq: int = 0
     audit_logs: list[AuditLogEntry] = Field(default_factory=list)

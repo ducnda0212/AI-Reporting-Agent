@@ -1,7 +1,7 @@
 /* Màn Phiên bản bản cuối (prototype vbBlock L11993 + vlTable3 L12118): so sánh 2 bản (4 thẻ số + biểu đồ cột ghép SVG + dự án đổi tình trạng)
    ở trên, danh sách bản đã chốt theo tuần ở dưới; bấm một dòng xổ 5 chỉ số, "Mở trên bảng" mở lại bản đó trên bảng tính. */
 import type { KeyboardEvent, MouseEvent } from 'react';
-import { WEEKS } from '@/data/constants';
+import { weeksOf } from '@/lib/cell';
 import { activeWkOf } from '@/lib/cell';
 import { vCompare2, vhList, vKey, vSide, type Compare, type CmpOverview } from '@/lib/versions';
 import { rowsOf, useAppState } from '@/store';
@@ -28,7 +28,7 @@ const M: [k: 'ok' | 'risk' | 'late' | 'high', label: string, upGood: boolean][] 
 const W = 560, H = 190, PAD = 28, BW = 30;
 
 function VbBlock({ s }: { s: AppState }): JSX.Element | null {
-  const K = vhList(s.versions).map((x) => x.k);
+  const K = vhList(s.versions, s).map((x) => x.k);
   if (K.length < 2) return null;
   const b = s.vbB && K.includes(s.vbB) ? s.vbB : K[0];
   const a = s.vbA != null && K.includes(s.vbA) && s.vbA !== b ? s.vbA : K[K.indexOf(b) + 1] || '';
@@ -84,7 +84,7 @@ function VbBlock({ s }: { s: AppState }): JSX.Element | null {
 
 function versionRows(s: AppState): JSX.Element[] {
   const out: JSX.Element[] = [];
-  WEEKS.forEach((w) => {
+  weeksOf(s).forEach((w) => {
     const L = s.versions.filter((v) => v.wk === w.k).sort((x, y) => y.v - x.v);
     if (!L.length) return;
     out.push(<tr key={w.k} className="vlg"><td colSpan={6}>{wkName(w.k, true)}<span>{w.name.split(' · ')[1] || ''}</span></td></tr>);

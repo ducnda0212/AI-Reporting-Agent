@@ -62,3 +62,12 @@ def test_lock_extracts_edits_after_lock_seq_and_syncs_draft(sid):
         assert [(e.a, e.o) for e in v.edits] == [("Sửa ô", "I.C.1.2 · F PIC")]
         draft = db.get(SessionDraft, sid)
         assert (draft.lock_by, draft.lock_seq) == ("Khuê", 3)
+
+
+def test_diff_labels_rows_by_ma_not_by_jira_key():
+    from server.app.modules.reporting.service import _diff
+
+    old = {"PKD-2|ma": "I.A.3.1", "PKD-2|pic": "An"}
+    new = {"PKD-2|ma": "I.A.3.1", "PKD-2|pic": "Bình"}
+    assert _diff(old, new) == [["I.A.3.1", "F PIC", "An", "Bình"]]
+    assert _diff({}, {"x.x.x#2|pic": "B"})[0][0] == "x.x.x"  # legacy ma#n keys without a |ma entry

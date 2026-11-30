@@ -124,7 +124,7 @@ def test_auto_fit_widths_and_heights():
     ws = _ws(_ver(snap=snap))
     assert ws.column_dimensions["D"].width >= 35 and ws["D3"].alignment.wrap_text is True
     assert ws.column_dimensions["B"].width <= 20
-    assert ws.row_dimensions[3].height > 40 and ws.row_dimensions[4].height <= 30
+    assert ws.row_dimensions[3].height > 51.6 and ws.row_dimensions[4].height == 51.6  # never below the template row height
     assert ws["AR3"].alignment.wrap_text is True
 
 
@@ -132,3 +132,28 @@ def test_filename_sanitized():
     assert sanitize_export_filename("../..\\evil/x", "d.xlsx") == "x.xlsx"
     assert sanitize_export_filename("", "d.xlsx") == "d.xlsx"
     assert sanitize_export_filename("a.xlsx", "d.xlsx") == "a.xlsx"
+
+
+def test_excel_preserves_template_styles_merges_validations_over_70_rows():
+    ws = _ws(_ver(snap={f"I.A.{i}.1|ma": f"I.A.{i}.1" for i in range(75)}))
+    assert {str(r) for r in ws.merged_cells.ranges} >= {"AL1:AN1", "AO1:AQ1", "AR1:AT1", "AU1:AW1"}
+    assert ws["C3"].font.name == "Times New Roman" and ws["C70"].font.name == "Arial"
+    for r in (3, 70, 71, 77):
+        assert (ws[f"E{r}"].alignment.horizontal, ws[f"E{r}"].alignment.vertical, ws[f"E{r}"].alignment.wrap_text) == ("left", "top", True)
+    assert ws["C71"].font.name == ws["C77"].font.name == "Arial"  # extra rows continue the template's last body row
+    assert {str(d.sqref) for d in ws.data_validations.dataValidation} == {"I3:I77", "J3:J77"}
+    assert abs(ws.column_dimensions["C"].width - 22.6) < 0.1 and abs(ws.column_dimensions["D"].width - 39.9) < 0.1  # template widths stay
+
+
+def test_excel_vis_mode_blanks_hidden_column_values():
+    snap = {"m|ma": "m", "m|kpi": "secret KPI", "m|viec": "Visible"}
+    ws = _ws(_ver(snap=snap, hidden={"kpi": True}), ex_cols="vis")
+    assert ws["E3"].value is None and ws.column_dimensions["E"].hidden is True and ws["C3"].value == "Visible"
+    ws_all = _ws(_ver(snap=snap, hidden={"kpi": True}), ex_cols="all")
+    assert ws_all["E3"].value == "secret KPI" and ws_all.column_dimensions["E"].hidden is not True
+
+
+def test_excel_only_current_week_blanks_other_week_blocks():
+    snap = {"m|ma": "m", "m|w1ht": "W1", "m|w2ht": "W2", "m|ht": "W3", "m|w4ht": "W4"}
+    ws = _ws(_ver(wk="w2", snap=snap), only_current_week=True)
+    assert [ws[c].value for c in ("AL3", "AO3", "AR3", "AU3")] == [None, "W2", None, None]

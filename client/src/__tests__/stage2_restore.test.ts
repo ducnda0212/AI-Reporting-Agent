@@ -49,7 +49,7 @@ describe('Stage 2 Draft Restoration (F5, Reopen, Duplicate & Recalculate)', () =
   });
 
   it('applyIngest keeps fmt, wrap, touched, log, hidden, pinViec', () => {
-    mutate((d) => { d.fmt = { '0|ht': { b: true } } as never; d.wrap = { '0|ht': true }; d.touched = { '0|pic': 1 }; d.pinViec = true; d.hidden = { x: true } as never; });
+    mutate((d) => { d.sessionId = fixtureResponse().session_id; d.fmt = { '0|ht': { b: true } } as never; d.wrap = { '0|ht': true }; d.touched = { '0|pic': 1 }; d.pinViec = true; d.hidden = { x: true } as never; });
     applyIngest(fixtureResponse(), { keepTouched: true });
     const s = getState();
     expect([s.fmt['0|ht']?.b, s.wrap['0|ht'], s.touched['0|pic'], s.pinViec, s.hidden.x]).toEqual([true, true, 1, true, true]);

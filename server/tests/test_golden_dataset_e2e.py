@@ -50,10 +50,8 @@ def test_e2e_golden_dataset_processing():
     rows = {r["ma"]: r for r in data["rows"]}
     assert set(rows) == {"I.A.3.1", "I.A.4.1", "I.A.4.2", "I.A.4.3", "I.A.5.2", "I.C.1.2", "IV.Z.99.99"}
 
-    # Choice A: children (incl. grandchildren and the x.x.x placeholder) are audit subtasks only
-    assert [s["key"] for s in rows["I.C.1.2"]["subtasks"]] == [f"PMOGOLD-{n}" for n in (15, 16, 17, 21, 22)]
-    assert [s["key"] for s in rows["I.A.3.1"]["subtasks"]] == [f"PMOGOLD-{n}" for n in (8, 9, 10, 19, 20)]
-    assert [s["key"] for s in rows["I.A.5.2"]["subtasks"]] == ["PMOGOLD-13", "PMOGOLD-14"]
+    # Children (incl. grandchildren and the x.x.x placeholder) and Subtasks are dropped: no audit subtasks anymore
+    assert all(r["subtasks"] == [] and r["nChild"] == 0 for r in rows.values())
     assert rows["I.A.5.2"]["tt"] == "Đang thực hiện"  # not rolled up from Done/Monitoring children
 
     assert data["orphans"] == []
@@ -74,7 +72,6 @@ def test_e2e_golden_dataset_processing():
     warn = {(w["code"], w["key"]) for w in data["warnings"]}
     assert ("W_PROGRESS_CONFLICT", "PMOGOLD-7") in warn  # on-track but Blockers recorded
     assert ("W_UNMAPPED_VALUE", "PMOGOLD-5") not in warn and rows["I.A.4.1"]["td"] == "Chậm tiến độ"  # Jira 'Late' = Chậm tiến độ
-    assert ("W_UNMAPPED_VALUE", "PMOGOLD-17") in warn  # spec §7.5 example: typo 'Cancled'
     assert "Phạm D" not in ic["muctieu"] and ic["muctieu"].startswith("1. BÀI TOÁN")
 
 

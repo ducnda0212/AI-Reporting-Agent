@@ -4,6 +4,9 @@ import type { AiFieldId, AppState, Field, FieldGroup, FieldId, FieldKind, Row, W
 
 /** Các tuần của kỳ đang mở (không có thì đọc `WEEKS` toàn cục do `setCycle` cập nhật). */
 export type WeeksCtx = Partial<Pick<AppState, 'weeks'>>;
+/** Các tuần đã tới của kỳ, mới nhất lên trước: lấy từ state, không có thì từ `WEEKS` toàn cục. */
+export const weeksOf = (s?: WeeksCtx): { k: WeekKey; name: string; cur?: boolean }[] =>
+  s?.weeks?.length ? s.weeks.filter((w) => !w.future).reverse().map((w) => ({ k: w.k as WeekKey, name: w.name, cur: w.cur || undefined })) : WEEKS;
 /** Phần state mà cellValue cần: bảng quy đổi Phase → bước, và các tuần của kỳ. */
 export type CellCtx = Pick<AppState, 'phaseBucket'> & WeeksCtx;
 

@@ -79,7 +79,7 @@ def test_search_in_one_project_uses_the_code_in_the_question(monkeypatch, rows):
 def test_project_card_carries_subtask_counts(monkeypatch, rows):
     _router_says(monkeypatch, {'query': 'project', 'value': 'I.A.3.1', 'ma_du_an': 'I.A.3.1'})
     out = agent.ask('I.A.3.1 còn bao nhiêu subtask chưa xong?', rows)
-    assert out['facts']['du_an']['subtask'] == '3/5 subtask đã xong, còn 2 chưa xong'
+    assert 'subtask' not in out['facts']['du_an']   # Subtasks are no longer imported
 
 
 def test_rare_term_keeps_every_project_that_has_it(rows):

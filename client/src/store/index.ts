@@ -5,7 +5,7 @@ import { castDraft, produce, type Draft } from 'immer';
 import { FIELDS } from '@/data/constants';
 import { api } from '@/services/api';
 import { parseChats } from '@/lib/chatHistory';
-import { uidsOf } from '@/lib/versions';
+import { legacyUidsOf, uidsOf } from '@/lib/versions';
 import type { AppState, FieldId, LogResult, NavSnap, Row, SessionDraftIn, SessionDraftOut, UndoSnap, VersionItem, ViewType } from '@/types';
 
 /* ---------- trình duyệt & localStorage ---------- */
@@ -85,7 +85,7 @@ export function initialState(): AppState {
     },
     versions: [], verSel: null, vlView: 'lib', vlA: null, vlB: null, editWk: null,
     vlOpen: null, vbA: null, vbB: null, vbMore: false, openedVer: null,
-    lockBy: 'Khuê', lockMsg: null, exported: null, exCols: 'vis',
+    lockBy: '', lockMsg: null, exported: null, exCols: 'vis',
     log: [], lgQ: '', lgF: '', lgW: '',
     help: false, helpQ: '', helpOpen: null, tour: null, tourKey: 'all', toast: null, pv: null, pvSheet: 0, pvFs: false, impHist: [], replaceFile: false, impF: 'all', histOpen: false,
     nav: { st: [], ix: -1 }, undoStack: [], redoStack: [],
@@ -235,7 +235,12 @@ export function buildDraftPayload(s: AppState): SessionDraftIn {
 }
 
 export function hydrateDraft(d: Draft<AppState>, draft: SessionDraftOut): void {
-  if (Array.isArray(draft.rows)) { const uid = uidsOf(draft.rows); d.allRows = castDraft(draft.rows.map((r, k) => ({ ...r, ovr: draft.overrides?.[uid[k]] ?? r.ovr ?? {} }))); }
+  if (Array.isArray(draft.rows)) {
+    const uid = uidsOf(draft.rows), old = legacyUidsOf(draft.rows), ma = new Map<string, number>();
+    draft.rows.forEach((r) => ma.set(r.ma, (ma.get(r.ma) ?? 0) + 1));
+    // nháp cũ lưu theo mã DA: chỉ dùng khi mã đó thuộc đúng một dòng
+    d.allRows = castDraft(draft.rows.map((r, k) => ({ ...r, ovr: draft.overrides?.[uid[k]] ?? (ma.get(r.ma) === 1 ? draft.overrides?.[old[k]] : undefined) ?? r.ovr ?? {} })));
+  }
   if (draft.fmt) d.fmt = castDraft(draft.fmt);
   if (draft.wrap) d.wrap = draft.wrap;
   if (Array.isArray(draft.audit_logs)) d.log = castDraft(draft.audit_logs);
@@ -264,6 +269,14 @@ export function flushPendingDraftSave(): void {
   if (cur.loaded && cur.sessionId && !cur.editWk) saveDraftNow(cur);
 }
 
+/** Đóng tab / ẩn trang: gửi nốt bản nháp đang chờ bằng fetch `keepalive` (setTimeout 800ms sẽ không kịp chạy). */
+export function flushDraftKeepalive(): void {
+  if (draftTimer === null) return;
+  const cur = getState();
+  cancelPendingDraftSave();
+  if (cur.loaded && cur.sessionId && !cur.editWk) api.saveDraftKeepalive(cur.sessionId, buildDraftPayload(cur));
+}
+
 export function scheduleDraftSync(s: AppState): void {
   if (!s.loaded || !s.sessionId || suppressDraftSync || s.editWk) return;
   cancelPendingDraftSave();
@@ -276,6 +289,8 @@ export function scheduleDraftSync(s: AppState): void {
 }
 
 if (inBrowser()) {
+  window.addEventListener('pagehide', flushDraftKeepalive);
+  window.addEventListener('beforeunload', flushDraftKeepalive);
   useAppState.subscribe((next, prev) => {
     if (next.loaded && next.sessionId && (next.sessionId !== prev.sessionId || next.view !== prev.view || !prev.loaded)) setActiveSessionStorage(next.sessionId, next.view);
     if (DRAFT_KEYS.some((k) => next[k] !== prev[k])) scheduleDraftSync(next);

@@ -278,6 +278,7 @@ export interface LockReportIn {
 export interface ExportExcelIn {
   version_id: string; file_name?: string; ex_cols?: 'vis' | 'all'; hidden?: Record<string, boolean>;
   only_current_week?: boolean; append_override_note?: boolean;
+  commit_export?: boolean; is_edit_wk?: boolean;
 }
 export interface SessionDraftSaveRes { success: boolean; session_id: string; updated_at: string }
 

@@ -17,7 +17,6 @@ export const MAN3: readonly string[] = ['Thấp','Trung bình','Cao'];
 /* câu hỏi mẫu của Trợ lý AI (prototype ASKQ L4168) */
 export const ASKQ: readonly string[] = ['Dự án nào có nguy cơ trễ?', 'Dự án nào đến hạn trong 14 ngày tới?', 'Tóm tắt tuần này', 'Dự án nào còn nhiều ô trống?'];
 
-export const MARKETS: readonly string[] = ['VN','Indo','Malay','Thái','Phil','Sing','Toàn khu vực'];
 
 export const DOMAINS: readonly string[] = ['Food','Ride','Express','Driver','Fleet','Payment','Platform'];
 
@@ -27,7 +26,7 @@ export const FIELDS: Field[] = [
   { col:'A',  id:'mang',     name:'Mảng việc',             grp:'info', kind:'cfg',    src:'Labels', w:210, required:true },
   { col:'D',  id:'muctieu',  name:'Mục tiêu',              grp:'info', kind:'cfg',   src:'Description', w:200 },
   { col:'E',  id:'kpi',      name:'KPI',                   grp:'info', kind:'cfg',   src:'Custom field (KPI/Outcome)', w:150 },
-  { col:'F',  id:'pic',      name:'PIC',                   grp:'info', kind:'cfg',   src:'Custom field (Tech lead)', w:130, required:true },
+  { col:'F',  id:'pic',      name:'PIC',                   grp:'info', kind:'cfg',   src:'Assignee + PO + Tech lead', w:130, required:true },
   { col:'G',  id:'start',    name:'Ngày bắt đầu',          grp:'info', kind:'cfg',   src:'Custom field (Start date)', w:118 },
   { col:'H',  id:'end',      name:'Ngày kết thúc',         grp:'info', kind:'cfg',   src:'Due date', w:118 },
   { col:'I',  id:'tt',       name:'Trạng thái',            grp:'prog', kind:'bucket', src:'Status', w:130, required:true },
@@ -36,8 +35,8 @@ export const FIELDS: Field[] = [
   { col:'L',  id:'buocso',   name:'Bước trong AI Lifecycle', grp:'prog', kind:'bucket', src:'Custom field (Phase)', w:130, required:true },
   { col:'M',  id:'output',   name:'Output',                grp:'prog', kind:'jira',   src:'Tài liệu AI Lifecycle (chưa có)', w:160 },
   { col:'N',  id:'note',     name:'Note',                  grp:'prog', kind:'manual', src:'nhập tay · tự thêm lý do chỉnh tay', w:180 },
-  { col:'O',  id:'gdk',      name:'GĐK QLTT',              grp:'org',  kind:'cfg',   src:'Custom field (Team Name)', w:120 },
-  { col:'P',  id:'phong',    name:'Phòng chịu trách nhiệm',grp:'org',  kind:'cfg',   src:'Hệ thống (theo Mảng việc)', w:150 },
+  { col:'O',  id:'gdk',      name:'GĐK QLTT',              grp:'org',  kind:'manual', src:'nhập tay', w:120 },
+  { col:'P',  id:'phong',    name:'Phòng chịu trách nhiệm',grp:'org',  kind:'cfg',   src:'Team Name', w:150 },
   { col:'Q',  id:'tp',       name:'TP',                    grp:'org',  kind:'cfg', src:'Hệ thống (theo Mảng việc)', w:120 },
   { col:'R',  id:'bo',       name:'Business Owner',        grp:'org',  kind:'cfg', src:'Hệ thống', w:120 },
   { col:'S',  id:'po',       name:'Product Owner',         grp:'org',  kind:'cfg',   src:'Custom field (PO)', w:150 },
@@ -54,10 +53,10 @@ export const FIELDS: Field[] = [
   { col:'AD', id:'action',   name:'Action',                grp:'eval', kind:'manual', src:'nhập tay', w:100, opts:['Đi tiếp','Đã đóng','Tạm dừng'] },
   { col:'AE', id:'nextstep', name:'Đề xuất Next Step',     grp:'eval', kind:'manual', src:'nhập tay', w:190,
     opts:['Tiếp tục Duy trì (Maintain)','Mở rộng Quy mô (Scale)','Dừng / Đóng dự án'] },
-  { col:'AF', id:'loai',     name:'Loại dự án',            grp:'eval', kind:'manual', src:'nhập tay', w:110, required:true },
+  { col:'AF', id:'loai',     name:'Loại dự án',            grp:'eval', kind:'jira',  src:'Custom field (Focus Areas)', w:110, required:true },
   { col:'AG', id:'link',     name:'Link Confluence',       grp:'eval', kind:'manual', src:'nhập tay', w:170 },
   { col:'AH', id:'domain',   name:'Domain',                grp:'eval', kind:'manual', src:'chọn từ danh sách', w:100, opts:DOMAINS },
-  { col:'AI', id:'market',   name:'Market',                grp:'eval', kind:'manual', src:'chọn từ danh sách', w:100, required:true, opts:MARKETS },
+  { col:'AI', id:'market',   name:'Market',                grp:'eval', kind:'jira',  src:'Custom field (Region)', w:100, required:true },
   { col:'AJ', id:'buoc',     name:'AI Lifecycle',          grp:'eval', kind:'bucket', src:'Custom field (Phase)', w:200, required:true },
   { col:'AK', id:'uoctinh',  name:'Ước tính chi tiết giá trị mang lại', grp:'eval', kind:'manual', src:'nhập tay', w:200 },
   { col:'AL', id:'w1ht',     name:'Công việc đã hoàn thành trong tuần', grp:'w1', kind:'report', src:'Progress Report · Tiến độ · Tuần 1', w:230 },

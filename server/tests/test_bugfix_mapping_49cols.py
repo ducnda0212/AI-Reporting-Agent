@@ -23,7 +23,8 @@ def test_default_mapping_is_he_thong_cannot_delete_even_when_not_default_and_all
     sys_cfg = next(m for m in maps if m["id"] == "map_default_pmo_49col")
     assert sys_cfg["name"] == "Hệ thống"
     cols = {c["field_id"]: c for c in sys_cfg["columns"]}
-    assert cols["loai"]["source_field"] == "" and cols["market"]["source_field"] == ""
+    assert cols["loai"]["source_field"] == "Custom field (Focus Areas)" and cols["market"]["source_field"] == "Custom field (Region)"
+    assert cols["gdk"]["source_type"] == "manual" and cols["phong"]["source_field"] == "Team Name"
     assert cols["muctieu"]["source_field"] == "Description" and cols["mang"]["source_field"] == ""
 
     cloned = client.post("/api/v1/mappings/map_default_pmo_49col/clone", json={"new_name": "Custom"}).json()
@@ -66,4 +67,4 @@ def test_old_stored_default_is_renamed_and_loses_constants():
         db.commit()
         cfg = seed_default_mapping(db)
         loai = next(c for c in json.loads(cfg.columns_json) if c["field_id"] == "loai")
-        assert cfg.name == "Hệ thống" and loai["source_type"] == "manual" and loai["source_field"] == ""
+        assert cfg.name == "Hệ thống" and loai["source_type"] == "jira" and loai["source_field"] == "Custom field (Focus Areas)"

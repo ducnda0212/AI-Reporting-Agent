@@ -10,9 +10,10 @@ try:
 except ImportError:  # chạy được cả khi chưa cài python-dotenv
     load_dotenv = None
 
-SERVER_DIR = Path(__file__).resolve().parents[2]  # server/
+from server.app.core.paths import SERVER_DIR, env_file_path, resolve_app_relative  # noqa: F401  (SERVER_DIR re-exported)
+
 if load_dotenv and os.getenv('PMO_SKIP_DOTENV') != '1':
-    load_dotenv(SERVER_DIR / '.env')
+    load_dotenv(env_file_path())
 
 
 def _b(name: str, default: str = '0') -> bool:
@@ -81,8 +82,7 @@ def _cache_path(v: str) -> str:
     v = v.strip()
     if v.lower() in ('', '0', 'off', 'no', 'none', 'false'):
         return ''
-    p = Path(v)
-    return str(p if p.is_absolute() else SERVER_DIR / p)
+    return resolve_app_relative(v)
 
 
 def load(env: dict | None = None) -> Settings:
@@ -118,7 +118,7 @@ def load(env: dict | None = None) -> Settings:
         json_mode=g('VLLM_JSON_MODE', 'schema').strip().lower(),
         max_tokens=int(g('VLLM_MAX_TOKENS', '2048')),
         timeout=float(g('VLLM_TIMEOUT', '90')),
-        ca_bundle=g('VLLM_CA_BUNDLE', '').strip(),
+        ca_bundle=resolve_app_relative(g('VLLM_CA_BUNDLE', '').strip()),
         insecure=b('VLLM_INSECURE', '0'),
         concurrency=max(1, int(g('AI_CONCURRENCY', '3'))),
         mask_names=b('AI_MASK_NAMES', '1'),

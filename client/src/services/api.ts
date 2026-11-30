@@ -100,11 +100,17 @@ export const api = {
     try { return await request('/sessions/' + encodeURIComponent(sessionId) + '/draft'); }
     catch (e) { if (e instanceof ApiError && e.code === 'E_DRAFT_NOT_FOUND') return null; throw e; }
   },
+  /** Đóng tab: yêu cầu `keepalive` còn chạy sau khi trang đã đóng (không đợi kết quả). */
+  saveDraftKeepalive(sessionId: string, req: SessionDraftIn): void {
+    void fetch(BASE + '/sessions/' + encodeURIComponent(sessionId) + '/draft', { ...json('PUT', req), keepalive: true }).catch(() => undefined);
+  },
   recalculate: (req: RecalculateIn): Promise<IngestResponse> => request('/mapping/recalculate', json('POST', req)),
   listVersions: (cycleMonth?: string): Promise<VersionItem[]> =>
     request('/reports/versions' + (cycleMonth ? '?cycle_month=' + encodeURIComponent(cycleMonth) : '')),
   lockReport: (req: LockReportIn): Promise<VersionItem> => request('/reports/lock', json('POST', req)),
   exportExcel: (req: ExportExcelIn): Promise<ExportBlobRes> => requestBlob('/reports/export-excel', json('POST', req)),
+  confirmExport: (versionId: string, req: { file_name: string; is_edit_wk: boolean }): Promise<VersionItem> =>
+    request('/reports/versions/' + encodeURIComponent(versionId) + '/confirm-export', json('POST', req)),
   downloadVersionExcel: (versionId: string): Promise<ExportBlobRes> =>
     requestBlob('/reports/export-excel?version_id=' + encodeURIComponent(versionId))
 };

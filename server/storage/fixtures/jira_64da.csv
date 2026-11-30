@@ -1,5 +1,5 @@
 ﻿Summary,Issue key,Issue id,Issue Type,Status,Project key,Project name,Project type,Project lead,Project lead id,Project description,Priority,Resolution,Assignee,Assignee Id,Reporter,Reporter Id,Creator,Creator Id,Created,Updated,Last Viewed,Resolved,Due date,Votes,Labels,Labels,Labels,Labels,Labels,Description,Environment,Watchers,Watchers Id,Original estimate,Remaining Estimate,Time Spent,Work Ratio,Σ Original Estimate,Σ Remaining Estimate,Σ Time Spent,Security Level,Custom field (Atlassian project),Custom field (Atlassian project status),Custom field (Comments),Custom field (Delivery progress),Custom field (Delivery status),Custom field (Delivery status),Custom field (Design file),Custom field (Designs ready),Custom field (Development),Custom field (Documents),Custom field (Effort),Custom field (Goals),Custom field (Idea archived),Custom field (Idea archived on),Custom field (Idea short description),Custom field (Impact),Custom field (Insights),Custom field (Issue color),Custom field (KPI/Outcome),Custom field (Linked items),Custom field (Multi Tags),Custom field (Multi Tags),Custom field (Multi Tags),Custom field (Multi Tags),Custom field (PO),Custom field (PRD),Custom field (Phase),Custom field (Progress),Custom field (Progress Report),Custom field (Project),Custom field (Project start),Custom field (Project target),Custom field (Rank),Custom field (Risk Notes),Custom field (Roadmap),Custom field (Score),Custom field (Start date),Custom field (State),Custom field (Story point estimate),Custom field (Team),Custom field (Team Name),Custom field (Tech lead),Custom field (Vulnerability),Parent,Parent key,Parent summary,Status category,Status category changed,Comment,Comment,Comment
-I.A.3.1 Điều phối thích ứng cho tài xế theo thời gian thực,PMO-1,20002,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,10/Dec/26 12:00 AM,0,I.A.3.PAI,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.3.1 Điều phối thích ứng cho tài xế theo thời gian thực,PMO-1,20002,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,10/Dec/26 12:00 AM,0,I.A.3.PAI,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.3.1 (Điều phối thích ứng cho tài xế theo thời gian thực) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -28,7 +28,7 @@ Dự án I.A.3.1 (Điều phối thích ứng cho tài xế theo thời gian th�
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00002:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.A.3.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Nguyễn Minh Đức|2026-11-28|",,,01/May/26 12:00 AM,,,,Tổ Điều phối Thông minh & Trải nghiệm Khách hàng,Nguyễn Minh Đức,,,,,In Progress,24/Nov/26 4:30 PM,"14/Nov/26 3:20 PM;Lưu Quốc Tuấn;Kết quả pilot đợt 1 (tỉ lệ chuyển đổi 13.8%, P95 210ms) vượt kỳ vọng. Đề nghị PO bổ sung rõ số lượng tài xế tham gia đợt 2 và cập nhật ngày dự kiến đóng hồ sơ DPO trong Progress Report tuần 3.",19/Nov/26 10:15 AM;Lê Ngọc Anh;Đã cập nhật kế hoạch mở rộng 25% đội xe Hà Nội và nộp bổ sung tài liệu mã hóa GPS cho DPO ngày 18/11. Dự kiến hoàn tất đánh giá ANBM ngày 27/11.,"24/Nov/26 4:40 PM;Nguyễn Thị Quỳnh Mai;Dự án đi đúng hướng và có số liệu định lượng rõ ràng. Trước buổi họp giao ban thứ Sáu, team chốt phương án rollout toàn quốc và ước tính tác động doanh thu/giờ xe để báo cáo Ban Giám đốc Khối."
-I.A.4.1 Tối ưu ghép đơn kép Food & Express (Dynamic Batching),PMO-2,20003,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,I.A.4.FOOD,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.4.1 Tối ưu ghép đơn kép Food & Express (Dynamic Batching),PMO-2,20003,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,I.A.4.FOOD,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.4.1 (Tối ưu ghép đơn kép Food & Express (Dynamic Batching)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -60,7 +60,7 @@ Dự án I.A.4.1 (Tối ưu ghép đơn kép Food & Express (Dynamic Batching)) 
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00003:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của I.A.4.1|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Hoàng Nhật Minh|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Trần Minh Tuấn|2026-11-29|",,,01/Jun/26 12:00 AM,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,Hoàng Nhật Minh,,,,,In Progress,24/Nov/26 4:30 PM,18/Nov/26 4:35 PM;Lưu Quốc Tuấn;Tiến độ vẫn đang ở mức At risk do thời gian chờ quán làm món giờ cao điểm. Cần PO chốt cứng ngưỡng tự động tách đơn (unbatch > 8 phút) và báo cáo lại tỉ lệ ghép đơn sau khi áp dụng.,"21/Nov/26 9:50 AM;Trần Minh Tuấn;Đã bật quy tắc unbatch 8 phút từ ngày 19/11 tại Quận 1 & Quận 3: thời gian giao trung bình giảm từ 31.5 phút xuống 28.4 phút, tỉ lệ ghép đơn tăng lên 33.8%.","24/Nov/26 2:10 PM;Nguyễn Thị Quỳnh Mai;Số liệu đã cải thiện sát mục tiêu 28 phút. Đề nghị phối hợp thêm bộ phận đối tác quán ăn top 20 để xử lý tận gốc khâu chuẩn bị món, tránh phải tách đơn quá nhiều."
-I.A.4.2 Gợi ý món ăn cá nhân hóa theo thói quen đặt hàng,PMO-3,20004,Epic,To Do,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,12/Dec/26 12:00 AM,0,I.A.4.FOOD,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.4.2 Gợi ý món ăn cá nhân hóa theo thói quen đặt hàng,PMO-3,20004,Task,To Do,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,12/Dec/26 12:00 AM,0,I.A.4.FOOD,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.4.2 (Gợi ý món ăn cá nhân hóa theo thói quen đặt hàng) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -84,7 +84,7 @@ Dự án I.A.4.2 (Gợi ý món ăn cá nhân hóa theo thói quen đặt hàng)
 |{{2026-11-18}}|*Mục tiêu:* Hoàn thiện đặc tả yêu cầu nghiệp vụ (PRD).
 *Tiến độ:* Đang rà soát luồng dữ liệu nguồn cùng đội Data Engineering.|* Trình duyệt PRD đầu tuần 4
 * Chốt kế hoạch phân bổ nguồn lực tháng 12|",,,,0|i00004:,,,,01/Jul/26 12:00 AM,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,Bùi Xuân Trường,,,,,To Do,18/Nov/26 10:00 AM,,,
-I.A.4.3 Tối ưu định tuyến đơn hàng đa điểm giao (VRP Engine),PMO-4,20005,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,I.A.4.FOOD,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.4.3 Tối ưu định tuyến đơn hàng đa điểm giao (VRP Engine),PMO-4,20005,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,I.A.4.FOOD,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.4.3 (Tối ưu định tuyến đơn hàng đa điểm giao (VRP Engine)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -116,7 +116,7 @@ Dự án I.A.4.3 (Tối ưu định tuyến đơn hàng đa điểm giao (VRP En
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00005:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của I.A.4.3|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Trần Quốc Bảo|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Nguyễn Hoàng Long|2026-11-29|",,,01/Aug/26 12:00 AM,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,Trần Quốc Bảo,,,,,In Progress,24/Nov/26 4:30 PM,15/Nov/26 5:10 PM;Lưu Quốc Tuấn;Dự án đang Late so với mốc STAGING 15/11 do thời gian giải bài toán VRP cho 50 điểm vượt 3 giây. Tech lead cập nhật cụ thể giải pháp tối ưu và mốc hoàn thành mới trong tuần 4.,"23/Nov/26 11:20 AM;Nguyễn Minh Đức;Đã chuyển sang solver phân cụm 2 tầng (Cluster-first Route-second), thời gian giải giảm còn 680ms. Đang chạy kiểm thử hồi quy, cam kết lên STAGING ngày 28/11.",
-I.A.5.1 Nền tảng thực nghiệm khuyến mại A/B (Experimentation Platform),PMO-5,20006,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,I.A.5.MKT,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.5.1 Nền tảng thực nghiệm khuyến mại A/B (Experimentation Platform),PMO-5,20006,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,I.A.5.MKT,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.5.1 (Nền tảng thực nghiệm khuyến mại A/B (Experimentation Platform)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -145,7 +145,7 @@ Dự án I.A.5.1 (Nền tảng thực nghiệm khuyến mại A/B (Experimentati
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00006:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.A.5.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Vũ Đình Phong|2026-11-28|",,,01/May/26 12:00 AM,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,Vũ Đình Phong,,,,,In Progress,24/Nov/26 4:30 PM,"17/Nov/26 2:30 PM;Lưu Quốc Tuấn;Đã rà soát cấu trúc tài liệu kiến trúc và kết quả SIT. Đề nghị làm rõ phương án tích hợp với team Frontend để PMO theo dõi mốc bàn giao đầy đủ, không chỉ dừng ở backend test.",24/Nov/26 9:40 AM;Nguyễn Thị Quỳnh Mai;Cần chuẩn hóa mẫu báo cáo kết quả A/B test đầu ra từ nền tảng này để các đội Marketing và Growth dùng thống nhất từ tháng 12.,
-I.A.5.2 Tối ưu khuyến mại và thông báo dựa trên Causal Uplift,PMO-6,20007,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,15/Dec/26 12:00 AM,0,I.A.5.MKT,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.5.2 Tối ưu khuyến mại và thông báo dựa trên Causal Uplift,PMO-6,20007,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,15/Dec/26 12:00 AM,0,I.A.5.MKT,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.5.2 (Tối ưu khuyến mại và thông báo dựa trên Causal Uplift) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -177,7 +177,7 @@ Dự án I.A.5.2 (Tối ưu khuyến mại và thông báo dựa trên Causal Up
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00007:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của I.A.5.2|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Đặng Quốc Việt|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Vũ Quang Huy|2026-11-29|",,,01/Jun/26 12:00 AM,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,Đặng Quốc Việt,,,,,In Progress,24/Nov/26 4:30 PM,"19/Nov/26 4:10 PM;Nguyễn Thị Quỳnh Mai;Đề nghị team cập nhật rõ tiến độ xử lý thiếu event tracking trên iOS 18 và ảnh hưởng đến chiến dịch khuyến mại cuối tháng 11. Nếu SDK Mobile App dời lịch, cần có phương án dự phòng ngay.",20/Nov/26 5:05 PM;Lưu Quốc Tuấn;Đồng ý với góp ý của chị Mai. PO làm việc trực tiếp với Lead Mobile App chốt ngày hotfix SDK; trước mắt chuẩn bị phương án chạy ưu tiên trên tệp Android (chiếm 62% người dùng).,"24/Nov/26 3:30 PM;Phạm Thùy Dương;Đã chốt hotfix SDK iOS phát hành ngày 26/11. Nhóm đã kích hoạt mô hình dự phòng theo hành vi in-app cho iOS và chạy full Uplift cho Android, tiết kiệm ước tính 580 triệu VNĐ trong tuần 3."
-I.A.5.3 Tối ưu tần suất và thời điểm gửi Push Notification đa kênh,PMO-7,20008,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,16/Dec/26 12:00 AM,0,I.A.5.MKT,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.5.3 Tối ưu tần suất và thời điểm gửi Push Notification đa kênh,PMO-7,20008,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,16/Dec/26 12:00 AM,0,I.A.5.MKT,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.5.3 (Tối ưu tần suất và thời điểm gửi Push Notification đa kênh) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -206,7 +206,7 @@ Dự án I.A.5.3 (Tối ưu tần suất và thời điểm gửi Push Notificat
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00008:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.A.5.3|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Phan Tuấn Kiệt|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,Phan Tuấn Kiệt,,,,,In Progress,24/Nov/26 4:30 PM,"18/Nov/26 11:00 AM;Lưu Quốc Tuấn;Open Rate đạt 8.3% ở tuần 2 là tín hiệu rất tốt. Nhắc team theo dõi sát tỉ lệ opt-out khi mở rộng lên 300,000 khách hàng tại Đà Nẵng để không gây phản tác dụng.","24/Nov/26 10:25 AM;Nguyễn Thị Quỳnh Mai;Tốt, giữ kỷ luật đo lường nhóm đối chứng (holdout group 5%) để chứng minh hiệu quả thực chất khi tổng kết tháng 11.",
-I.A.6.1 Hệ thống cảnh báo sớm hành vi lái xe mất an toàn qua cảm biến,PMO-8,20009,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,17/Dec/26 12:00 AM,0,I.A.6.SAFE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.6.1 Hệ thống cảnh báo sớm hành vi lái xe mất an toàn qua cảm biến,PMO-8,20009,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,17/Dec/26 12:00 AM,0,I.A.6.SAFE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.6.1 (Hệ thống cảnh báo sớm hành vi lái xe mất an toàn qua cảm biến) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -235,7 +235,7 @@ Dự án I.A.6.1 (Hệ thống cảnh báo sớm hành vi lái xe mất an toàn
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00009:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.A.6.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Phạm Anh Khoa|2026-11-28|",,,01/Aug/26 12:00 AM,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,Phạm Anh Khoa,,,,,In Progress,24/Nov/26 4:30 PM,"20/Nov/26 3:15 PM;Lưu Quốc Tuấn;Cần phối hợp sớm với đội IoT/Firmware xe điện để chốt tần suất lấy mẫu gia tốc kế, tránh tiêu hao pin thiết bị và dung lượng đường truyền.",,
-I.A.6.2 Nhận diện và xác thực khuôn mặt tài xế trước ca làm việc,PMO-9,20010,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,18/Dec/26 12:00 AM,0,I.A.6.SAFE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.6.2 Nhận diện và xác thực khuôn mặt tài xế trước ca làm việc,PMO-9,20010,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,18/Dec/26 12:00 AM,0,I.A.6.SAFE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.6.2 (Nhận diện và xác thực khuôn mặt tài xế trước ca làm việc) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -264,7 +264,7 @@ Dự án I.A.6.2 (Nhận diện và xác thực khuôn mặt tài xế trước 
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00010:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.A.6.2|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Lê Trung Kiên|2026-11-28|",,,01/May/26 12:00 AM,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,Lê Trung Kiên,,,,,In Progress,24/Nov/26 4:30 PM,22/Nov/26 4:00 PM;Nguyễn Thị Quỳnh Mai;Kiểm thử kỹ điều kiện ánh sáng yếu ban đêm và trường hợp tài xế đeo kính/khẩu trang để không gây kẹt thao tác nhận ca buổi sáng.,,
-I.A.6.3 Hồ sơ cá nhân hóa thống nhất đa dịch vụ (Unified User Profile),PMO-10,20011,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,19/Dec/26 12:00 AM,0,I.A.6.SAFE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.A.6.3 Hồ sơ cá nhân hóa thống nhất đa dịch vụ (Unified User Profile),PMO-10,20011,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,19/Dec/26 12:00 AM,0,I.A.6.SAFE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.A.6.3 (Hồ sơ cá nhân hóa thống nhất đa dịch vụ (Unified User Profile)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -292,7 +292,7 @@ Dự án I.A.6.3 (Hồ sơ cá nhân hóa thống nhất đa dịch vụ (Unifie
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00011:,,,,01/Jun/26 12:00 AM,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,Đỗ Mạnh Cường,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.1 Dự báo nhu cầu đặt xe ngắn hạn theo lưới lục giác H3 (15 phút),PMO-11,20012,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,20/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.1 Dự báo nhu cầu đặt xe ngắn hạn theo lưới lục giác H3 (15 phút),PMO-11,20012,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,20/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.1 (Dự báo nhu cầu đặt xe ngắn hạn theo lưới lục giác H3 (15 phút)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -321,7 +321,7 @@ Dự án I.C.1.1 (Dự báo nhu cầu đặt xe ngắn hạn theo lưới lục 
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00012:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.C.1.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Nguyễn Minh Đức|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Nguyễn Minh Đức,,,,,In Progress,24/Nov/26 4:30 PM,19/Nov/26 2:45 PM;Lưu Quốc Tuấn;MAPE 10.6% giờ cao điểm đã đạt KPI <= 11%. Chuyển sang chuẩn bị checklist nghiệm thu Pilot và phối hợp đội Điều phối Trung tâm đo tác động thực tế lên Fulfillment Rate.,,
-I.C.1.2 Bộ giải pháp Điều phối Cung - Cầu và Tối ưu Phát cuốc,PMO-12,20013,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,21/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.2 Bộ giải pháp Điều phối Cung - Cầu và Tối ưu Phát cuốc,PMO-12,20013,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,21/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.2 (Bộ giải pháp Điều phối Cung - Cầu và Tối ưu Phát cuốc) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -350,7 +350,7 @@ Dự án I.C.1.2 (Bộ giải pháp Điều phối Cung - Cầu và Tối ưu Ph
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00013:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.C.1.2|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Hoàng Nhật Minh|2026-11-28|",,,01/Aug/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Hoàng Nhật Minh,,,,,In Progress,24/Nov/26 4:30 PM,"16/Nov/26 5:00 PM;Lưu Quốc Tuấn;Sau khi mở rộng cụm Kafka lên 5 node, độ trễ P99 giữ ổn định 240ms và tỉ lệ hủy cuốc giảm còn 7.2%. Cần kiểm chứng kỹ cơ chế fallback heuristic khi mất sóng 4G ở hầm gửi xe.",23/Nov/26 4:20 PM;Nguyễn Thị Quỳnh Mai;Đây là dự án lõi quan trọng của mảng Điều phối. Chuẩn bị slide báo cáo hiệu quả trước/sau Pilot để trình Hội đồng Kiến trúc duyệt Go-Live toàn quốc đầu tháng 12.,
-I.C.1.3 Điều phối tái phân bổ đội xe rỗng đón đầu điểm nóng,PMO-13,20014,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,22/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.3 Điều phối tái phân bổ đội xe rỗng đón đầu điểm nóng,PMO-13,20014,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,22/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.3 (Điều phối tái phân bổ đội xe rỗng đón đầu điểm nóng) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -378,7 +378,7 @@ Dự án I.C.1.3 (Điều phối tái phân bổ đội xe rỗng đón đầu �
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00014:,,,,01/May/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Bùi Xuân Trường,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.4 Tối ưu thuật toán gán cuốc theo chuỗi (Back-to-Back Dispatch),PMO-14,20015,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,23/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.4 Tối ưu thuật toán gán cuốc theo chuỗi (Back-to-Back Dispatch),PMO-14,20015,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,23/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.4 (Tối ưu thuật toán gán cuốc theo chuỗi (Back-to-Back Dispatch)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -406,7 +406,7 @@ Dự án I.C.1.4 (Tối ưu thuật toán gán cuốc theo chuỗi (Back-to-Back
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00015:,,,,01/Jun/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Trần Quốc Bảo,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.5 Ước lượng thời gian đón khách ETA thời gian thực trên bản đồ số,PMO-15,20016,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.5 Ước lượng thời gian đón khách ETA thời gian thực trên bản đồ số,PMO-15,20016,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.5 (Ước lượng thời gian đón khách ETA thời gian thực trên bản đồ số) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -430,7 +430,7 @@ Dự án I.C.1.5 (Ước lượng thời gian đón khách ETA thời gian thự
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00016:,,,,01/Jul/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Vũ Đình Phong,,,,,Done,15/Nov/26 5:00 PM,,,
-I.C.1.6 Tối ưu phát cuốc ưu tiên tại khu vực sân bay và nhà ga,PMO-16,20017,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,25/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.6 Tối ưu phát cuốc ưu tiên tại khu vực sân bay và nhà ga,PMO-16,20017,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,25/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.6 (Tối ưu phát cuốc ưu tiên tại khu vực sân bay và nhà ga) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -459,7 +459,7 @@ Dự án I.C.1.6 (Tối ưu phát cuốc ưu tiên tại khu vực sân bay và 
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00017:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.C.1.6|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Đặng Quốc Việt|2026-11-28|",,,01/Aug/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Đặng Quốc Việt,,,,,In Progress,24/Nov/26 4:30 PM,21/Nov/26 10:30 AM;Lưu Quốc Tuấn;Phụ thuộc dữ liệu lịch bay thực tế từ cảng hàng không — PM cần ghi rõ đầu mối phụ thuộc và phương án nguồn dữ liệu dự phòng trong Risk Notes.,,
-I.C.1.7 Phát cuốc đa mục tiêu cân bằng mức pin xe điện (EV-Aware Dispatch),PMO-17,20018,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,26/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.7 Phát cuốc đa mục tiêu cân bằng mức pin xe điện (EV-Aware Dispatch),PMO-17,20018,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,26/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.7 (Phát cuốc đa mục tiêu cân bằng mức pin xe điện (EV-Aware Dispatch)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -491,7 +491,7 @@ Dự án I.C.1.7 (Phát cuốc đa mục tiêu cân bằng mức pin xe điện 
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00018:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của I.C.1.7|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Phan Tuấn Kiệt|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Bùi Thanh Hằng|2026-11-29|",,,01/May/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Phan Tuấn Kiệt,,,,,In Progress,24/Nov/26 4:30 PM,19/Nov/26 3:50 PM;Lưu Quốc Tuấn;Dự án đang At risk do API trạng thái trạm sạc V-Green có thời điểm trễ 3–5 phút giờ cao điểm. Đề nghị làm rõ phương án cache và ngưỡng SOC an toàn tối thiểu.,24/Nov/26 11:10 AM;Nguyễn Thị Quỳnh Mai;Ưu tiên trải nghiệm tài xế chạy cuốc dài sân bay/liên tỉnh — thà cảnh báo sớm còn hơn để tài xế nhận cuốc rồi phải hủy vì lo hết pin.,
-I.C.1.9 Phân bổ cuốc đặt trước theo lịch hẹn (Scheduled Ride Optimizer),PMO-18,20019,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,27/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.9 Phân bổ cuốc đặt trước theo lịch hẹn (Scheduled Ride Optimizer),PMO-18,20019,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,27/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.9 (Phân bổ cuốc đặt trước theo lịch hẹn (Scheduled Ride Optimizer)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -519,7 +519,7 @@ Dự án I.C.1.9 (Phân bổ cuốc đặt trước theo lịch hẹn (Scheduled
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00019:,,,,01/Jun/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Phạm Anh Khoa,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.10 Giảm hủy cuốc từ tài xế bằng mô hình dự đoán rủi ro hủy,PMO-19,20020,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,28/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.10 Giảm hủy cuốc từ tài xế bằng mô hình dự đoán rủi ro hủy,PMO-19,20020,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,28/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.10 (Giảm hủy cuốc từ tài xế bằng mô hình dự đoán rủi ro hủy) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -548,7 +548,7 @@ Dự án I.C.1.10 (Giảm hủy cuốc từ tài xế bằng mô hình dự đo�
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00020:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.C.1.10|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Lê Trung Kiên|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Lê Trung Kiên,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.11 Cơ chế phát cuốc theo lô động (Dynamic Batch Window),PMO-20,20021,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,29/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.11 Cơ chế phát cuốc theo lô động (Dynamic Batch Window),PMO-20,20021,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,29/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.11 (Cơ chế phát cuốc theo lô động (Dynamic Batch Window)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -576,7 +576,7 @@ Dự án I.C.1.11 (Cơ chế phát cuốc theo lô động (Dynamic Batch Window
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00021:,,,,01/Aug/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Đỗ Mạnh Cường,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.12 Tối ưu định tuyến ghép khách đi chung tuyến sân bay (Carpooling),PMO-21,20022,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,10/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.12 Tối ưu định tuyến ghép khách đi chung tuyến sân bay (Carpooling),PMO-21,20022,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,10/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.12 (Tối ưu định tuyến ghép khách đi chung tuyến sân bay (Carpooling)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -604,7 +604,7 @@ Dự án I.C.1.12 (Tối ưu định tuyến ghép khách đi chung tuyến sân
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00022:,,,,01/May/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Nguyễn Minh Đức,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.13 Phát hiện vùng nghẽn cục bộ và mở rộng bán kính tìm xe tự động,PMO-22,20023,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.13 Phát hiện vùng nghẽn cục bộ và mở rộng bán kính tìm xe tự động,PMO-22,20023,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.13 (Phát hiện vùng nghẽn cục bộ và mở rộng bán kính tìm xe tự động) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -632,7 +632,7 @@ Dự án I.C.1.13 (Phát hiện vùng nghẽn cục bộ và mở rộng bán k�
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00023:,,,,01/Jun/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Hoàng Nhật Minh,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.1.14 Nghiên cứu mô hình điều phối học tăng cường sâu (Deep RL Dispatch),PMO-23,20024,Epic,Pending,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,12/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.1.14 Nghiên cứu mô hình điều phối học tăng cường sâu (Deep RL Dispatch),PMO-23,20024,Task,Pending,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,12/Dec/26 12:00 AM,0,I.C.1.CORE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.1.14 (Nghiên cứu mô hình điều phối học tăng cường sâu (Deep RL Dispatch)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -655,7 +655,7 @@ Dự án I.C.1.14 (Nghiên cứu mô hình điều phối học tăng cường s
 |{{2026-11-18}}|# *Mục tiêu và tiến độ:* Đã rà soát lại độ ưu tiên danh mục Q4 cùng lãnh đạo PMO.
 # *Blockers:* Thống nhất tạm dừng triển khai để tập trung nguồn lực GPU cho các dự án ROI ngắn hạn.|* Lưu trữ hồ sơ nghiên cứu để tái đánh giá Q1/2027|",,,,0|i00024:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.C.1.14|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Bùi Xuân Trường|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Bùi Xuân Trường,,,,,In Progress,18/Nov/26 10:00 AM,18/Nov/26 9:45 AM;Nguyễn Thị Quỳnh Mai;Thống nhất tạm dừng (Pending) triển khai Deep RL để tập trung nguồn lực GPU và kỹ sư cho các dự án có ROI ngắn hạn trong Q4; giữ nguyên báo cáo nghiên cứu để tái đánh giá Q1/2027.,,
-I.C.2.1 Hệ thống định giá động theo độ co giãn cung cầu (Dynamic Pricing),PMO-24,20025,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,I.C.2.PRICE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.2.1 Hệ thống định giá động theo độ co giãn cung cầu (Dynamic Pricing),PMO-24,20025,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,I.C.2.PRICE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.2.1 (Hệ thống định giá động theo độ co giãn cung cầu (Dynamic Pricing)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -687,7 +687,7 @@ Dự án I.C.2.1 (Hệ thống định giá động theo độ co giãn cung c�
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00025:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của I.C.2.1|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Trần Quốc Bảo|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Nguyễn Hoàng Long|2026-11-29|",,,01/Aug/26 12:00 AM,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,Trần Quốc Bảo,,,,,In Progress,24/Nov/26 4:30 PM,20/Nov/26 4:50 PM;Lưu Quốc Tuấn;Tiến độ đang At risk do cần chốt lại biên độ hệ số tăng giá giờ mưa với khối Kinh doanh. Đề nghị PO tổ chức họp chốt trong đầu tuần 4.,"24/Nov/26 5:15 PM;Nguyễn Thị Quỳnh Mai;Tuyệt đối tuân thủ trần giá cam kết với khách hàng thân thiết (liên kết với I.C.2.3), không tối ưu doanh thu ngắn hạn làm ảnh hưởng thương hiệu Xanh SM.",
-I.C.2.2 Tối ưu cước phí cạnh tranh theo tuyến và khung giờ thấp điểm,PMO-25,20026,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,I.C.2.PRICE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.2.2 Tối ưu cước phí cạnh tranh theo tuyến và khung giờ thấp điểm,PMO-25,20026,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,I.C.2.PRICE,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.2.2 (Tối ưu cước phí cạnh tranh theo tuyến và khung giờ thấp điểm) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -715,7 +715,7 @@ Dự án I.C.2.2 (Tối ưu cước phí cạnh tranh theo tuyến và khung gi�
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00026:,,,,01/May/26 12:00 AM,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,Vũ Đình Phong,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.C.2.3 Kiểm soát trần hệ số tăng giá và bảo vệ khách hàng thân thiết,PMO-26,20027,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,I.C.2.PRICE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.C.2.3 Kiểm soát trần hệ số tăng giá và bảo vệ khách hàng thân thiết,PMO-26,20027,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,I.C.2.PRICE,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.C.2.3 (Kiểm soát trần hệ số tăng giá và bảo vệ khách hàng thân thiết) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -739,7 +739,7 @@ Dự án I.C.2.3 (Kiểm soát trần hệ số tăng giá và bảo vệ khách
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00027:,,,,01/Jun/26 12:00 AM,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,Đặng Quốc Việt,,,,,Done,15/Nov/26 5:00 PM,,,
-II.A.1.1 Bộ tiêu chí chấm điểm và huấn luyện chất lượng tài xế 5 sao,PMO-27,20028,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,16/Dec/26 12:00 AM,0,II.A.1.SVC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.A.1.1 Bộ tiêu chí chấm điểm và huấn luyện chất lượng tài xế 5 sao,PMO-27,20028,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,16/Dec/26 12:00 AM,0,II.A.1.SVC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.A.1.1 (Bộ tiêu chí chấm điểm và huấn luyện chất lượng tài xế 5 sao) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -767,7 +767,7 @@ Dự án II.A.1.1 (Bộ tiêu chí chấm điểm và huấn luyện chất lư�
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00028:,,,,01/Jul/26 12:00 AM,,,,Tổ Chất lượng Dịch vụ & Trải nghiệm 5 Sao,Phan Tuấn Kiệt,,,,,In Progress,24/Nov/26 4:30 PM,23/Nov/26 9:30 AM;Nguyễn Thị Quỳnh Mai;Tỉ lệ 5 sao tăng lên 96.4% rất tích cực. Cần liên kết trực tiếp đầu ra chấm điểm này sang module đào tạo ngắn I.4.3.1 để khép kín vòng cải tiến.,,
-II.A.2.1 Trợ lý AI tư vấn tối ưu thu nhập theo ca cho tài xế (Driver Copilot),PMO-28,20029,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,17/Dec/26 12:00 AM,0,II.A.2.DRV,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.A.2.1 Trợ lý AI tư vấn tối ưu thu nhập theo ca cho tài xế (Driver Copilot),PMO-28,20029,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,17/Dec/26 12:00 AM,0,II.A.2.DRV,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.A.2.1 (Trợ lý AI tư vấn tối ưu thu nhập theo ca cho tài xế (Driver Copilot)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -796,7 +796,7 @@ Dự án II.A.2.1 (Trợ lý AI tư vấn tối ưu thu nhập theo ca cho tài 
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00029:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên II.A.2.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Phạm Anh Khoa|2026-11-28|",,,01/Aug/26 12:00 AM,,,,Tổ Khoa học Dữ liệu Hỗ trợ Tài xế,Phạm Anh Khoa,,,,,In Progress,24/Nov/26 4:30 PM,22/Nov/26 2:15 PM;Lưu Quốc Tuấn;Đã hoàn tất 6 subtask UAT. Đề nghị thu thập thêm phản hồi định tính từ nhóm tài xế mới (thâm niên < 3 tháng) xem gợi ý thu nhập có dễ hiểu không.,,
-II.A.2.2 Dự báo nguy cơ tài xế nghỉ việc sớm (Driver Churn Prediction),PMO-29,20030,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,18/Dec/26 12:00 AM,0,II.A.2.DRV,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.A.2.2 Dự báo nguy cơ tài xế nghỉ việc sớm (Driver Churn Prediction),PMO-29,20030,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,18/Dec/26 12:00 AM,0,II.A.2.DRV,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.A.2.2 (Dự báo nguy cơ tài xế nghỉ việc sớm (Driver Churn Prediction)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -828,7 +828,7 @@ Dự án II.A.2.2 (Dự báo nguy cơ tài xế nghỉ việc sớm (Driver Chur
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00030:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của II.A.2.2|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Lê Trung Kiên|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Đinh Hải Yến|2026-11-29|",,,01/May/26 12:00 AM,,,,Tổ Khoa học Dữ liệu Hỗ trợ Tài xế,Lê Trung Kiên,,,,,In Progress,24/Nov/26 4:30 PM,19/Nov/26 5:20 PM;Lưu Quốc Tuấn;Dự án bị chậm do dữ liệu khảo sát lý do nghỉ việc từ đội Vận hành vùng cập nhật thiếu đồng nhất. Cần chuẩn hóa lại biểu mẫu nhập lý do trong tuần 4.,24/Nov/26 3:00 PM;Nguyễn Thị Quỳnh Mai;Tỉ lệ 68% tài xế được chăm sóc quay lại chạy ca là con số rất thuyết phục. Đề nghị PMO hỗ trợ làm việc với các trưởng vùng chuẩn hóa quy trình gọi chăm sóc hàng tuần.,
-II.B.1.1 Hệ thống bảo dưỡng dự đoán sức khỏe pin và linh kiện xe điện,PMO-30,20031,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,19/Dec/26 12:00 AM,0,II.B.1.FLEET,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.B.1.1 Hệ thống bảo dưỡng dự đoán sức khỏe pin và linh kiện xe điện,PMO-30,20031,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,19/Dec/26 12:00 AM,0,II.B.1.FLEET,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.B.1.1 (Hệ thống bảo dưỡng dự đoán sức khỏe pin và linh kiện xe điện) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -860,7 +860,7 @@ Dự án II.B.1.1 (Hệ thống bảo dưỡng dự đoán sức khỏe pin và 
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00031:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của II.B.1.1|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Đỗ Mạnh Cường|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Ngô Đức Mạnh|2026-11-29|",,,01/Jun/26 12:00 AM,,,,Tổ Quản trị Phương tiện Điện & Bảo dưỡng Dự đoán,Đỗ Mạnh Cường,,,,,In Progress,24/Nov/26 4:30 PM,20/Nov/26 11:40 AM;Lưu Quốc Tuấn;Phụ thuộc dữ liệu telemetry BMS theo dòng xe mới — đang At risk tiến độ làm sạch dữ liệu. PM theo sát đầu mối kỹ thuật xưởng dịch vụ để gỡ chặn.,,
-II.D.1.2 Hệ thống phát hiện gian lận cuốc ảo và lạm dụng mã khuyến mại,PMO-31,20032,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,20/Dec/26 12:00 AM,0,II.D.1.TRUST,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.D.1.2 Hệ thống phát hiện gian lận cuốc ảo và lạm dụng mã khuyến mại,PMO-31,20032,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,20/Dec/26 12:00 AM,0,II.D.1.TRUST,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.D.1.2 (Hệ thống phát hiện gian lận cuốc ảo và lạm dụng mã khuyến mại) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -889,7 +889,7 @@ Dự án II.D.1.2 (Hệ thống phát hiện gian lận cuốc ảo và lạm d�
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00032:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên II.D.1.2|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Nguyễn Minh Đức|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Tin cậy Thị trường & Chống Gian lận,Nguyễn Minh Đức,,,,,In Progress,24/Nov/26 4:30 PM,21/Nov/26 3:30 PM;Nguyễn Thị Quỳnh Mai;Giữ chặt tiêu chí tỉ lệ báo nhầm (false positive) < 0.5% để không khóa nhầm tài khoản tài xế làm ăn chân chính.,,
-II.D.2.1 Trợ lý AI tổng hợp báo cáo tuần và cảnh báo rủi ro PMO (PMO Agent),PMO-32,20033,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,21/Dec/26 12:00 AM,0,II.D.2.PMO,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.D.2.1 Trợ lý AI tổng hợp báo cáo tuần và cảnh báo rủi ro PMO (PMO Agent),PMO-32,20033,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,21/Dec/26 12:00 AM,0,II.D.2.PMO,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.D.2.1 (Trợ lý AI tổng hợp báo cáo tuần và cảnh báo rủi ro PMO (PMO Agent)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -918,7 +918,7 @@ Dự án II.D.2.1 (Trợ lý AI tổng hợp báo cáo tuần và cảnh báo r�
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00033:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên II.D.2.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Hoàng Nhật Minh|2026-11-28|",,,01/Aug/26 12:00 AM,,,,Tổ AI Quản trị Nội bộ & Tự động hóa PMO,Hoàng Nhật Minh,,,,,In Progress,24/Nov/26 4:30 PM,"20/Nov/26 4:00 PM;Lưu Quốc Tuấn;Bản prototype v5 đã bám rất sát quy trình lập báo cáo tuần của PMO. Ưu tiên chốt độ chính xác mapping 49 cột, giữ nguyên format file Excel mẫu và đảm bảo AI chỉ trích xuất rủi ro có căn cứ thực.","24/Nov/26 5:00 PM;Nguyễn Thị Quỳnh Mai;Kỳ vọng bản dùng thử 25–26/11 chạy mượt trên tập dữ liệu thực tế ~60–70 dự án để team PMO trải nghiệm trực tiếp từ khâu nhập CSV, rà soát comment tiến độ đến xuất Excel nộp thứ Sáu.",
-II.D.2.2 Kho tri thức nội bộ và hỏi đáp quy trình quản trị dự án (PMO RAG),PMO-33,20034,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,23/Dec/26 12:00 AM,0,II.D.2.PMO,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+II.D.2.2 Kho tri thức nội bộ và hỏi đáp quy trình quản trị dự án (PMO RAG),PMO-33,20034,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,23/Dec/26 12:00 AM,0,II.D.2.PMO,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.D.2.2 (Kho tri thức nội bộ và hỏi đáp quy trình quản trị dự án (PMO RAG)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -946,7 +946,7 @@ Dự án II.D.2.2 (Kho tri thức nội bộ và hỏi đáp quy trình quản t
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00034:,,,,01/Jun/26 12:00 AM,,,,Tổ AI Quản trị Nội bộ & Tự động hóa PMO,Trần Quốc Bảo,,,,,In Progress,24/Nov/26 4:30 PM,,,
-II.E.1.1 Nền tảng Feature Store tập trung cho toàn khối AI/Data Science,PMO-34,20035,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,24/Dec/26 12:00 AM,0,II.E.1.MLOPS,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.E.1.1 Nền tảng Feature Store tập trung cho toàn khối AI/Data Science,PMO-34,20035,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,24/Dec/26 12:00 AM,0,II.E.1.MLOPS,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.E.1.1 (Nền tảng Feature Store tập trung cho toàn khối AI/Data Science) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -975,7 +975,7 @@ Dự án II.E.1.1 (Nền tảng Feature Store tập trung cho toàn khối AI/Da
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00035:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên II.E.1.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Vũ Đình Phong|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Nền tảng MLOps & Hạ tầng V-LLM,Vũ Đình Phong,,,,,In Progress,24/Nov/26 4:30 PM,22/Nov/26 10:15 AM;Lưu Quốc Tuấn;Đã đạt 62% tỉ lệ tái sử dụng đặc trưng lõi cho 4 đội AI. Chuẩn bị tài liệu hướng dẫn onboard cho các nhóm dự án mới trong tháng 12.,,
-II.E.1.2 Tự động hóa luồng CI/CD triển khai và giám sát mô hình ML/vLLM,PMO-35,20036,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,25/Dec/26 12:00 AM,0,II.E.1.MLOPS,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.E.1.2 Tự động hóa luồng CI/CD triển khai và giám sát mô hình ML/vLLM,PMO-35,20036,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,25/Dec/26 12:00 AM,0,II.E.1.MLOPS,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.E.1.2 (Tự động hóa luồng CI/CD triển khai và giám sát mô hình ML/vLLM) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1007,7 +1007,7 @@ Dự án II.E.1.2 (Tự động hóa luồng CI/CD triển khai và giám sát m
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00036:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-12|Quy trình thẩm định bảo mật dữ liệu (DPO) và ANBM kéo dài hơn kế hoạch, cần xin lùi mốc Go-Live sang 15/12|Nộp bổ sung tài liệu kiến trúc L2 và kết quả pentest|Đặng Quốc Việt|2026-11-28|
 |2|2026-11-24|Cần PMO hỗ trợ escalate lịch họp duyệt liên phòng để kịp đợt phát hành đầu tháng 12|Chốt lịch họp liên phòng cùng anh Tuấn & chị Mai|Vũ Quang Huy|2026-11-27|",,,01/Aug/26 12:00 AM,,,,Tổ Nền tảng MLOps & Hạ tầng V-LLM,Đặng Quốc Việt,,,,,In Progress,24/Nov/26 4:30 PM,18/Nov/26 4:45 PM;Lưu Quốc Tuấn;Lưu ý: Jira đang để Progress = On track nhưng trong Progress Report ngày 12/11 và 18/11 có ghi Blocker xin lùi lịch Go-Live sang 15/12 để chờ PD DPO và ANBM. Tech lead cập nhật lại trạng thái tiến độ cho khớp thực tế trước kỳ chốt.,24/Nov/26 11:30 AM;Nguyễn Thị Quỳnh Mai;PMO sẽ hỗ trợ escalate hồ sơ thẩm định ANBM & DPO trong tuần này. Team gửi đủ tài liệu giải trình bảo mật L2 trước 17h00 ngày 25/11.,
-II.E.1.5 Cổng theo dõi chi phí GPU và tối ưu hiệu suất suy luận V-LLM,PMO-36,20037,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.E.1.MLOPS,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.E.1.5 Cổng theo dõi chi phí GPU và tối ưu hiệu suất suy luận V-LLM,PMO-36,20037,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.E.1.MLOPS,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.E.1.5 (Cổng theo dõi chi phí GPU và tối ưu hiệu suất suy luận V-LLM) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1031,7 +1031,7 @@ Dự án II.E.1.5 (Cổng theo dõi chi phí GPU và tối ưu hiệu suất suy
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00037:,,,,01/May/26 12:00 AM,,,,Tổ Nền tảng MLOps & Hạ tầng V-LLM,Phan Tuấn Kiệt,,,,,Done,15/Nov/26 5:00 PM,,,
-II.I.1.7 Bảng điều khiển giám sát vận hành thời gian thực toàn quốc (MOC Live),PMO-37,20038,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+II.I.1.7 Bảng điều khiển giám sát vận hành thời gian thực toàn quốc (MOC Live),PMO-37,20038,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án II.I.1.7 (Bảng điều khiển giám sát vận hành thời gian thực toàn quốc (MOC Live)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1055,7 +1055,7 @@ Dự án II.I.1.7 (Bảng điều khiển giám sát vận hành thời gian th�
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00038:,,,,01/Jun/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Phạm Anh Khoa,,,,,Done,15/Nov/26 5:00 PM,23/Nov/26 8:45 AM;Nguyễn Thị Quỳnh Mai;Hệ thống MOC Live đã Go-Live và chạy ổn định độ trễ < 8 giây. Đề nghị duy trì theo dõi bước 12 và tổng kết bài học triển khai cho các công cụ MOC vệ tinh.,,
-x.x.20 Công cụ cảnh báo bất thường SLA phản hồi tổng đài CSKH,PMO-38,20039,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,28/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.20 Công cụ cảnh báo bất thường SLA phản hồi tổng đài CSKH,PMO-38,20039,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,28/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.20 (Công cụ cảnh báo bất thường SLA phản hồi tổng đài CSKH) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1083,7 +1083,7 @@ Dự án x.x.20 (Công cụ cảnh báo bất thường SLA phản hồi tổng 
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00039:,,,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Lê Trung Kiên,,,,,In Progress,24/Nov/26 4:30 PM,,,
-x.x.10 Tích hợp bản đồ trạng thái trạm sạc V-Green lên màn hình MOC,PMO-39,20040,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,29/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.10 Tích hợp bản đồ trạng thái trạm sạc V-Green lên màn hình MOC,PMO-39,20040,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,29/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.10 (Tích hợp bản đồ trạng thái trạm sạc V-Green lên màn hình MOC) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1112,7 +1112,7 @@ Dự án x.x.10 (Tích hợp bản đồ trạng thái trạm sạc V-Green lên
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00040:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên x.x.10|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Đỗ Mạnh Cường|2026-11-28|",,,01/Aug/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Đỗ Mạnh Cường,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.1.6.5 Chuẩn hóa quy trình ghi nhận và phân loại sự cố vận hành hiện trường,PMO-40,20041,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,10/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.6.5 Chuẩn hóa quy trình ghi nhận và phân loại sự cố vận hành hiện trường,PMO-40,20041,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,10/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.6.5 (Chuẩn hóa quy trình ghi nhận và phân loại sự cố vận hành hiện trường) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1140,7 +1140,7 @@ Dự án I.1.6.5 (Chuẩn hóa quy trình ghi nhận và phân loại sự cố 
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00041:,,,,01/May/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Nguyễn Minh Đức,,,,,In Progress,24/Nov/26 4:30 PM,,,
-x.x.17 Báo cáo tự động hiệu suất đội xe theo ca và theo bãi đỗ,PMO-41,20042,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.17 Báo cáo tự động hiệu suất đội xe theo ca và theo bãi đỗ,PMO-41,20042,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.17 (Báo cáo tự động hiệu suất đội xe theo ca và theo bãi đỗ) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1168,7 +1168,7 @@ Dự án x.x.17 (Báo cáo tự động hiệu suất đội xe theo ca và theo
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00042:,,,,01/Jun/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Hoàng Nhật Minh,,,,,In Progress,24/Nov/26 4:30 PM,,,
-x.x.19 Hệ thống cảnh báo xe dừng đỗ bất thường kéo dài ngoài vùng quy định,PMO-42,20043,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,12/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.19 Hệ thống cảnh báo xe dừng đỗ bất thường kéo dài ngoài vùng quy định,PMO-42,20043,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,12/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.19 (Hệ thống cảnh báo xe dừng đỗ bất thường kéo dài ngoài vùng quy định) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1196,7 +1196,7 @@ Dự án x.x.19 (Hệ thống cảnh báo xe dừng đỗ bất thường kéo d
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00043:,,,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Bùi Xuân Trường,,,,,In Progress,24/Nov/26 4:30 PM,,,
-x.x.21 Tự động phân luồng ticket khiếu nại khách hàng bằng NLP,PMO-43,20044,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.21 Tự động phân luồng ticket khiếu nại khách hàng bằng NLP,PMO-43,20044,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.21 (Tự động phân luồng ticket khiếu nại khách hàng bằng NLP) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1225,7 +1225,7 @@ Dự án x.x.21 (Tự động phân luồng ticket khiếu nại khách hàng b�
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00044:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên x.x.21|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Trần Quốc Bảo|2026-11-28|",,,01/Aug/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Trần Quốc Bảo,,,,,In Progress,24/Nov/26 4:30 PM,21/Nov/26 2:20 PM;Lưu Quốc Tuấn;Độ chính xác phân loại 15 nhóm khiếu nại đạt 92.4%. Nhắc team kiểm tra riêng 2 nhóm hay nhầm lẫn là 'Khiếu nại cước' và 'Lỗi áp mã khuyến mại'.,,
-x.x.22 Công cụ giám sát chất lượng kết nối mạng và GPS thiết bị trên xe,PMO-44,20045,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.22 Công cụ giám sát chất lượng kết nối mạng và GPS thiết bị trên xe,PMO-44,20045,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.22 (Công cụ giám sát chất lượng kết nối mạng và GPS thiết bị trên xe) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1253,7 +1253,7 @@ Dự án x.x.22 (Công cụ giám sát chất lượng kết nối mạng và GP
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00045:,,,,01/May/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Vũ Đình Phong,,,,,In Progress,24/Nov/26 4:30 PM,,,
-x.x.23 Dự báo nhu cầu nhân sự trực tổng đài và vận hành theo tuần,PMO-45,20046,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,15/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.23 Dự báo nhu cầu nhân sự trực tổng đài và vận hành theo tuần,PMO-45,20046,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,15/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.23 (Dự báo nhu cầu nhân sự trực tổng đài và vận hành theo tuần) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1281,7 +1281,7 @@ Dự án x.x.23 (Dự báo nhu cầu nhân sự trực tổng đài và vận h�
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00046:,,,,01/Jun/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Đặng Quốc Việt,,,,,In Progress,24/Nov/26 4:30 PM,,,
-x.x.24 Cổng tra cứu nhanh lịch sử hành trình phục vụ tìm đồ thất lạc,PMO-46,20047,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+x.x.24 Cổng tra cứu nhanh lịch sử hành trình phục vụ tìm đồ thất lạc,PMO-46,20047,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án x.x.24 (Cổng tra cứu nhanh lịch sử hành trình phục vụ tìm đồ thất lạc) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1305,7 +1305,7 @@ Dự án x.x.24 (Cổng tra cứu nhanh lịch sử hành trình phục vụ tì
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00047:,,,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Phan Tuấn Kiệt,,,,,Done,15/Nov/26 5:00 PM,,,
-I.1.4.1 Tích hợp cảnh báo thời tiết cực đoan và ngập úng giao thông vào MOC,PMO-47,20048,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,20/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.4.1 Tích hợp cảnh báo thời tiết cực đoan và ngập úng giao thông vào MOC,PMO-47,20048,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,20/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.4.1 (Tích hợp cảnh báo thời tiết cực đoan và ngập úng giao thông vào MOC) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1334,7 +1334,7 @@ Dự án I.1.4.1 (Tích hợp cảnh báo thời tiết cực đoan và ngập �
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00048:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.1.4.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Nguyễn Minh Đức|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Nguyễn Minh Đức,,,,,In Progress,24/Nov/26 4:30 PM,23/Nov/26 3:10 PM;Lưu Quốc Tuấn;Cần chạy diễn tập kịch bản cảnh báo ngập diện rộng cùng ca trực MOC trước khi chính thức bật tự động trên toàn quốc.,,
-I.1.5.5 Chuẩn hóa danh mục mã nguyên nhân hủy cuốc thống nhất toàn khối,PMO-48,20049,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.5.5 Chuẩn hóa danh mục mã nguyên nhân hủy cuốc thống nhất toàn khối,PMO-48,20049,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.5.5 (Chuẩn hóa danh mục mã nguyên nhân hủy cuốc thống nhất toàn khối) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1358,7 +1358,7 @@ Dự án I.1.5.5 (Chuẩn hóa danh mục mã nguyên nhân hủy cuốc thống
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00049:,,,,01/Aug/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Hoàng Nhật Minh,,,,,Done,15/Nov/26 5:00 PM,,,
-I.1.6.1 Hệ thống quản lý hàng đợi và SLA xử lý sự cố khẩn cấp (SOS),PMO-49,20050,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.6.1 Hệ thống quản lý hàng đợi và SLA xử lý sự cố khẩn cấp (SOS),PMO-49,20050,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.6.1 (Hệ thống quản lý hàng đợi và SLA xử lý sự cố khẩn cấp (SOS)) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1382,7 +1382,7 @@ Dự án I.1.6.1 (Hệ thống quản lý hàng đợi và SLA xử lý sự c�
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00050:,,,,01/May/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Bùi Xuân Trường,,,,,Done,15/Nov/26 5:00 PM,,,
-I.1.6.6 Tự động tổng hợp biên bản giao ca và tồn đọng sự cố tại MOC,PMO-50,20051,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,23/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.6.6 Tự động tổng hợp biên bản giao ca và tồn đọng sự cố tại MOC,PMO-50,20051,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,23/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.6.6 (Tự động tổng hợp biên bản giao ca và tồn đọng sự cố tại MOC) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1410,7 +1410,7 @@ Dự án I.1.6.6 (Tự động tổng hợp biên bản giao ca và tồn đọn
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00051:,,,,01/Jun/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Trần Quốc Bảo,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.1.6.10 Giám sát tuân thủ lộ trình và tốc độ vận hành xe buýt/shuttle điện,PMO-51,20052,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.6.10 Giám sát tuân thủ lộ trình và tốc độ vận hành xe buýt/shuttle điện,PMO-51,20052,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.6.10 (Giám sát tuân thủ lộ trình và tốc độ vận hành xe buýt/shuttle điện) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1434,7 +1434,7 @@ Dự án I.1.6.10 (Giám sát tuân thủ lộ trình và tốc độ vận hàn
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00052:,,,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Vũ Đình Phong,,,,,Done,15/Nov/26 5:00 PM,,,
-I.1.7.1 Dashboard phân tích mật độ cung cầu theo quận/huyện thời gian thực,PMO-52,20053,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,25/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.7.1 Dashboard phân tích mật độ cung cầu theo quận/huyện thời gian thực,PMO-52,20053,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,25/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.7.1 (Dashboard phân tích mật độ cung cầu theo quận/huyện thời gian thực) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1462,7 +1462,7 @@ Dự án I.1.7.1 (Dashboard phân tích mật độ cung cầu theo quận/huy�
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00053:,,,,01/Aug/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Đặng Quốc Việt,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.1.7.2 Công cụ theo dõi hiệu quả chiến dịch thưởng nóng theo khung giờ,PMO-53,20054,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,26/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.7.2 Công cụ theo dõi hiệu quả chiến dịch thưởng nóng theo khung giờ,PMO-53,20054,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,26/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.7.2 (Công cụ theo dõi hiệu quả chiến dịch thưởng nóng theo khung giờ) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1494,7 +1494,7 @@ Dự án I.1.7.2 (Công cụ theo dõi hiệu quả chiến dịch thưởng nó
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00054:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-14|Phụ thuộc dữ liệu/API từ hệ thống vệ tinh gây trễ mốc tích hợp ban đầu của I.1.7.2|Áp dụng cơ chế xử lý dự phòng và làm việc trực tiếp với đầu mối kỹ thuật chốt lịch vá|Phan Tuấn Kiệt|2026-11-27|
 |2|2026-11-22|Cần xác nhận lại ngưỡng KPI vận hành thực tế cùng khối kinh doanh trước khi mở rộng diện rộng|Họp chốt biên độ KPI với PO và đại diện vận hành|Bùi Thanh Hằng|2026-11-29|",,,01/May/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Phan Tuấn Kiệt,,,,,In Progress,24/Nov/26 4:30 PM,22/Nov/26 4:30 PM;Nguyễn Thị Quỳnh Mai;Chi phí thưởng nóng khung giờ mưa cần so sánh trực tiếp với doanh thu gia tăng thực tế để tránh đốt ngân sách ở các vùng đã đủ xe.,,
-I.1.7.3 Tích hợp kiểm tra chất lượng vệ sinh và tình trạng nội thất xe bằng CV,PMO-54,20055,Epic,To Do,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,27/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.7.3 Tích hợp kiểm tra chất lượng vệ sinh và tình trạng nội thất xe bằng CV,PMO-54,20055,Task,To Do,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,27/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.7.3 (Tích hợp kiểm tra chất lượng vệ sinh và tình trạng nội thất xe bằng CV) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1518,7 +1518,7 @@ Dự án I.1.7.3 (Tích hợp kiểm tra chất lượng vệ sinh và tình tr�
 |{{2026-11-18}}|*Mục tiêu:* Hoàn thiện đặc tả yêu cầu nghiệp vụ (PRD).
 *Tiến độ:* Đang rà soát luồng dữ liệu nguồn cùng đội Data Engineering.|* Trình duyệt PRD đầu tuần 4
 * Chốt kế hoạch phân bổ nguồn lực tháng 12|",,,,0|i00055:,,,,01/Jun/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Phạm Anh Khoa,,,,,To Do,18/Nov/26 10:00 AM,,,
-I.1.7.4 Cảnh báo quá tải hệ thống thanh toán không tiền mặt và ví điện tử,PMO-55,20056,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,28/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.7.4 Cảnh báo quá tải hệ thống thanh toán không tiền mặt và ví điện tử,PMO-55,20056,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Đinh Hải Yến,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,28/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.7.4 (Cảnh báo quá tải hệ thống thanh toán không tiền mặt và ví điện tử) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1547,7 +1547,7 @@ Dự án I.1.7.4 (Cảnh báo quá tải hệ thống thanh toán không tiền 
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00056:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.1.7.4|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Lê Trung Kiên|2026-11-28|",,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Lê Trung Kiên,,,,,In Progress,24/Nov/26 4:30 PM,24/Nov/26 1:50 PM;Lưu Quốc Tuấn;Cơ chế phát hiện lỗi cổng thanh toán < 1 phút hoạt động tốt trên STAGING. Chốt kịch bản chuyển luồng dự phòng với đội Tài chính – Kế toán trước Go-Live.,,
-I.1.7.5 Bộ công cụ đối soát doanh thu tự động giữa hệ thống cuốc và kế toán,PMO-56,20057,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.7.5 Bộ công cụ đối soát doanh thu tự động giữa hệ thống cuốc và kế toán,PMO-56,20057,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Ngô Đức Mạnh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.7.5 (Bộ công cụ đối soát doanh thu tự động giữa hệ thống cuốc và kế toán) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1571,7 +1571,7 @@ Dự án I.1.7.5 (Bộ công cụ đối soát doanh thu tự động giữa h�
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00057:,,,,01/Aug/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Đỗ Mạnh Cường,,,,,Done,15/Nov/26 5:00 PM,,,
-I.1.7.6 Theo dõi hiệu năng ứng dụng Driver App và tỉ lệ crash theo phiên bản,PMO-57,20058,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.1.7.6 Theo dõi hiệu năng ứng dụng Driver App và tỉ lệ crash theo phiên bản,PMO-57,20058,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Lê Ngọc Anh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.1.7.6 (Theo dõi hiệu năng ứng dụng Driver App và tỉ lệ crash theo phiên bản) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1595,7 +1595,7 @@ Dự án I.1.7.6 (Theo dõi hiệu năng ứng dụng Driver App và tỉ lệ c
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00058:,,,,01/May/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Nguyễn Minh Đức,,,,,Done,15/Nov/26 5:00 PM,,,
-I.2.3.1 Cảnh báo sớm tắc nghẽn tại điểm đón sân bay và bến xe liên tỉnh,PMO-58,20059,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.2.3.1 Cảnh báo sớm tắc nghẽn tại điểm đón sân bay và bến xe liên tỉnh,PMO-58,20059,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Trần Minh Tuấn,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,11/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.2.3.1 (Cảnh báo sớm tắc nghẽn tại điểm đón sân bay và bến xe liên tỉnh) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1624,7 +1624,7 @@ Dự án I.2.3.1 (Cảnh báo sớm tắc nghẽn tại điểm đón sân bay v
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00059:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.2.3.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Hoàng Nhật Minh|2026-11-28|",,,01/Jun/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Hoàng Nhật Minh,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.3.1.1 Chuẩn hóa báo cáo năng lực vận hành đội xe điện theo thị trường tỉnh,PMO-59,20060,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.3.1.1 Chuẩn hóa báo cáo năng lực vận hành đội xe điện theo thị trường tỉnh,PMO-59,20060,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Phạm Thùy Dương,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.3.1.1 (Chuẩn hóa báo cáo năng lực vận hành đội xe điện theo thị trường tỉnh) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1648,7 +1648,7 @@ Dự án I.3.1.1 (Chuẩn hóa báo cáo năng lực vận hành đội xe đi�
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00060:,,,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Bùi Xuân Trường,,,,,Done,15/Nov/26 5:00 PM,,,
-I.3.1.2 Công cụ lập kế hoạch phân bổ xe mới nhận bàn giao về các khu vực,PMO-60,20061,Epic,To Do,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.3.1.2 Công cụ lập kế hoạch phân bổ xe mới nhận bàn giao về các khu vực,PMO-60,20061,Task,To Do,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Low,,Nguyễn Hoàng Long,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,18/Nov/26 10:00 AM,25/Nov/26 8:30 AM,,13/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.3.1.2 (Công cụ lập kế hoạch phân bổ xe mới nhận bàn giao về các khu vực) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1672,7 +1672,7 @@ Dự án I.3.1.2 (Công cụ lập kế hoạch phân bổ xe mới nhận bàn 
 |{{2026-11-18}}|*Mục tiêu:* Hoàn thiện đặc tả yêu cầu nghiệp vụ (PRD).
 *Tiến độ:* Đang rà soát luồng dữ liệu nguồn cùng đội Data Engineering.|* Trình duyệt PRD đầu tuần 4
 * Chốt kế hoạch phân bổ nguồn lực tháng 12|",,,,0|i00061:,,,,01/Aug/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Trần Quốc Bảo,,,,,To Do,18/Nov/26 10:00 AM,,,
-I.3.2.1 Hệ thống cảnh báo bất thường tiêu hao điện năng trên từng dòng xe,PMO-61,20062,Epic,Monitoring,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.3.2.1 Hệ thống cảnh báo bất thường tiêu hao điện năng trên từng dòng xe,PMO-61,20062,Task,Monitoring,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Đỗ Khánh Linh,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/May/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,14/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.3.2.1 (Hệ thống cảnh báo bất thường tiêu hao điện năng trên từng dòng xe) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1701,7 +1701,7 @@ Dự án I.3.2.1 (Hệ thống cảnh báo bất thường tiêu hao điện nă
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00062:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
 |1|2026-11-18|Lưu lượng tăng đột biến khung giờ cao điểm cuối tuần có thể đẩy độ trễ truy vấn tăng nhẹ trên I.3.2.1|Bật auto-scaling cụm serving và bổ sung bộ đệm Redis dự phòng|Vũ Đình Phong|2026-11-28|",,,01/May/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Vũ Đình Phong,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.3.2.2 Tối ưu lịch điều xe đi sạc luân phiên vào khung giờ thấp điểm,PMO-62,20063,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,15/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.3.2.2 Tối ưu lịch điều xe đi sạc luân phiên vào khung giờ thấp điểm,PMO-62,20063,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Vũ Quang Huy,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jun/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,15/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.3.2.2 (Tối ưu lịch điều xe đi sạc luân phiên vào khung giờ thấp điểm) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1729,7 +1729,7 @@ Dự án I.3.2.2 (Tối ưu lịch điều xe đi sạc luân phiên vào khung 
 * Chuẩn bị báo cáo tổng hợp tuần 4|
 |{{2026-11-24}}|# *Mục tiêu và tiến độ:* Tổng hợp kết quả Tuần 4 (23/11 - 25/11) và chuẩn bị chốt bàn giao cuối tháng. Các chỉ số vận hành duy trì ổn định theo mục tiêu cam kết.|* Trình duyệt kế hoạch Go-Live / mở rộng tháng 12
 * Cập nhật đầy đủ tài liệu bàn giao trên Confluence|",,,,0|i00063:,,,,01/Jun/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Đặng Quốc Việt,,,,,In Progress,24/Nov/26 4:30 PM,,,
-I.4.3.1 Công cụ quản lý đào tạo trực tuyến và kiểm tra định kỳ kỹ năng tài xế,PMO-63,20064,Epic,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
+I.4.3.1 Công cụ quản lý đào tạo trực tuyến và kiểm tra định kỳ kỹ năng tài xế,PMO-63,20064,Task,Done,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,Medium,,Bùi Thanh Hằng,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Jul/26 9:00 AM,15/Nov/26 5:00 PM,25/Nov/26 8:30 AM,15/Nov/26 5:00 PM,15/Nov/26 12:00 AM,0,II.I.1.MOC,Q4-2026,,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.4.3.1 (Công cụ quản lý đào tạo trực tuyến và kiểm tra định kỳ kỹ năng tài xế) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
@@ -1753,7 +1753,7 @@ Dự án I.4.3.1 (Công cụ quản lý đào tạo trực tuyến và kiểm tr
 *Tiến độ:* Đã bật tính năng trên môi trường PROD cho 100% phạm vi mục tiêu.|* Giám sát chỉ số vận hành 7 ngày đầu|
 |{{2026-11-13}}|*Mục tiêu:* Đánh giá ổn định sau triển khai Tuần 2/11.
 *Tiến độ:* Hệ thống vận hành ổn định (Uptime 99.9%), KPI đạt mục tiêu; hoàn thành biên bản nghiệm thu bàn giao.|* Bàn giao vận hành định kỳ cho đội MOC/Sản phẩm|",,,,0|i00064:,,,,01/Jul/26 12:00 AM,,,,Tổ Chuẩn hóa Công cụ Trung tâm Điều hành (MOC),Phan Tuấn Kiệt,,,,,Done,15/Nov/26 5:00 PM,,,
-I.4.3.2 Tổng hợp báo cáo phản hồi khách hàng bằng AI phân tích sắc thái,PMO-64,20065,Epic,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,17/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
+I.4.3.2 Tổng hợp báo cáo phản hồi khách hàng bằng AI phân tích sắc thái,PMO-64,20065,Task,In Progress,PMO,PMO AI Portfolio 2026,software,Lưu Quốc Tuấn,712020:pmo-lead-tuan-lq,,High,,Hoàng Gia Bảo,,Lưu Quốc Tuấn,,Lưu Quốc Tuấn,,01/Aug/26 9:00 AM,24/Nov/26 4:30 PM,25/Nov/26 8:30 AM,,17/Dec/26 12:00 AM,0,II.I.1.MOC,Q4-2026,Priority-High,,,"1. BÀI TOÁN & BỐI CẢNH
 Dự án I.4.3.2 (Tổng hợp báo cáo phản hồi khách hàng bằng AI phân tích sắc thái) thuộc lộ trình ứng dụng AI và chuẩn hóa vận hành khối GSM, giải quyết trực tiếp nhu cầu tối ưu trải nghiệm khách hàng, hiệu suất tài xế và quản trị PMO dựa trên dữ liệu.
 
 2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH

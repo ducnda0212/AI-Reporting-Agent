@@ -1,21 +1,28 @@
 /* Phiên bản: ảnh chụp bảng, so sánh 2 bản, danh sách bản, mốc chỉnh sửa. Port từ prototype v4; không đọc state toàn cục. */
-import { CX_PH, FIELDS, RUI_LV, TODAY, TT_RK, WEEKS, WK_TXT } from '@/data/constants';
+import { CX_PH, FIELDS, RUI_LV, TODAY, TT_RK, WK_TXT } from '@/data/constants';
 import type { AiCell, AiFieldId, AppState, LogEntry, Row, VerEdit, VersionChange, VersionItem, WeekKey } from '@/types';
-import { activeWkOf, aiFieldsOf, cellValue, effectiveKind, fieldById, parseVN, type CellCtx } from './cell';
+import { activeWkOf, aiFieldsOf, cellValue, effectiveKind, fieldById, parseVN, weeksOf, type CellCtx, type WeeksCtx } from './cell';
 
 /** Ảnh chụp bảng: khoá `mã|cột` → giá trị. */
 export type Snap = Record<string, string | null>;
 /** Phần state mà vSnap cần. */
 export type VCtx = CellCtx & Pick<AppState, 'loaded' | 'versions'>;
 
-/** Mã duy nhất theo thứ tự xuất hiện: `ma`, `ma#2`, `ma#3`… (khớp khoá `uid|cột` mà máy chủ nhận). */
-export function uidsOf(rows: Pick<Row, 'ma'>[]): string[] {
+/** Khoá dòng, khớp `row_uids` của máy chủ: Issue key khi có và duy nhất; ngược lại `ma#n` (n = lần xuất hiện của mã, đếm cả dòng đã có key). */
+export function uidsOf(rows: Pick<Row, 'key' | 'ma'>[]): string[] {
+  const keys = new Map<string, number>(), seen = new Map<string, number>();
+  rows.forEach((r) => { if (r.key) keys.set(r.key, (keys.get(r.key) ?? 0) + 1); });
+  return rows.map((r) => { const n = (seen.get(r.ma) ?? 0) + 1; seen.set(r.ma, n); return r.key && keys.get(r.key) === 1 ? r.key : r.ma + '#' + n; });
+}
+
+/** Khoá theo mã của bản chốt/nháp cũ: `ma`, `ma#2`, `ma#3`… (chỉ để đọc lại dữ liệu đã lưu trước khi dùng Issue key). */
+export function legacyUidsOf(rows: Pick<Row, 'ma'>[]): string[] {
   const seen = new Map<string, number>();
   return rows.map((r) => { const n = (seen.get(r.ma) ?? 0) + 1; seen.set(r.ma, n); return n === 1 ? r.ma : r.ma + '#' + n; });
 }
 
 /** uid theo `r.i`, đánh số trên toàn bộ `allRows` (ổn định, không phụ thuộc bộ lọc hiển thị). */
-export const uidByI = (all: Pick<Row, 'ma' | 'i'>[]): Map<number, string> => { const u = uidsOf(all); return new Map(all.map((r, k) => [r.i, u[k]])); };
+export const uidByI = (all: Pick<Row, 'key' | 'ma' | 'i'>[]): Map<number, string> => { const u = uidsOf(all); return new Map(all.map((r, k) => [r.i, u[k]])); };
 
 /** `rows` = các dòng đang hiển thị; `all` = toàn bộ dòng để đánh số mã trùng. */
 export function snapshot(rows: Row[], ctx: CellCtx, all: Row[] = rows): Snap {
@@ -46,9 +53,9 @@ export function diffSnap(a: Snap, b: Snap): VersionChange[] {
 export const vKey = (v: Pick<VersionItem, 'wk' | 'v'> | null): string => (v ? v.wk + '|' + v.v : 'cur');
 
 /** Danh sách bản theo tuần (tuần hiện tại có dòng `cur`), bản mới nhất lên trước. */
-export function vhList(versions: VersionItem[]): { k: string; wk: WeekKey; v?: VersionItem }[] {
+export function vhList(versions: VersionItem[], ctx?: WeeksCtx): { k: string; wk: WeekKey; v?: VersionItem }[] {
   const L: { k: string; wk: WeekKey; v?: VersionItem }[] = [];
-  WEEKS.forEach((w) => {
+  weeksOf(ctx).forEach((w) => {
     if (w.cur) L.push({ k: 'cur', wk: w.k });
     versions.filter((v) => v.wk === w.k).sort((a, b) => b.v - a.v).forEach((v) => L.push({ k: vKey(v), wk: w.k, v }));
   });
@@ -136,6 +143,7 @@ function cxTT(S: Snap, isCur: boolean, m: string, rows: Map<string, Row>): strin
 
 export function vCompare2(a: CmpSide, b: CmpSide, all: Row[]): Compare {
   const uids = uidsOf(all), rows = new Map(all.map((r, k) => [uids[k], r]));
+  const shown = (m: string, ...S: Snap[]): string => S.map((x) => x[m + '|ma']).find(Boolean) || rows.get(m)?.ma || m.replace(/#\d+$/, '');
   const A = a.snap, B = b.snap, ca = a.key === 'cur', cb = b.key === 'cur', wa = a.wk, wb = b.wk, cross = wa !== wb;
   const MA = masOf(A), MB = masOf(B), setB = new Set(MB), setA = new Set(MA);
   const both = MA.filter((m) => setB.has(m)).sort();
@@ -156,7 +164,7 @@ export function vCompare2(a: CmpSide, b: CmpSide, all: Row[]): Compare {
   const bad: CmpItem[] = [], good: CmpItem[] = [], plan: CmpPlan[] = [], edits: CmpEdit[] = [];
   both.forEach((m) => {
     const ta = cxTT(A, ca, m, rows), tb = cxTT(B, cb, m, rows), viec = rows.get(m)?.viec ?? '';
-    const add = (list: CmpItem[], what: string, k: string): void => { list.push({ ma: m, viec, what, k }); };
+    const add = (list: CmpItem[], what: string, k: string): void => { list.push({ ma: shown(m, B, A), viec, what, k }); };
     if (TT_RK[tb] > TT_RK[ta]) add(bad, ta + ' → ' + tb, 'tt');
     if (TT_RK[tb] < TT_RK[ta]) add(good, ta + ' → ' + tb, 'tt');
     const rA = cxGet(A, ca, m, 'rui', rows).v, rB = cxGet(B, cb, m, 'rui', rows).v, ra = RUI_LV[rA] || 0, rb = RUI_LV[rB] || 0;
@@ -176,7 +184,7 @@ export function vCompare2(a: CmpSide, b: CmpSide, all: Row[]): Compare {
       if (iss === 'new') add(bad, 'Phát sinh vấn đề mới' + (vB.draft ? ' (nháp AI)' : ''), 'vd');
       if (iss === 'gone') add(good, 'Hết vấn đề tồn đọng', 'vd');
       if (st === 'none' && cxRun(B, m)) add(bad, 'Chưa có cập nhật trong tuần', 'ht');
-      plan.push({ ma: m, viec, tt: tb, run: cxRun(B, m), pA, dB, vA, vB, pB, st, iss });
+      plan.push({ ma: shown(m, B, A), viec, tt: tb, run: cxRun(B, m), pA, dB, vA, vB, pB, st, iss });
     }
     /* sửa nội dung giữa 2 bản (cùng tuần) hoặc các cột không theo tuần (khác tuần) */
     const F = ['tt', 'td', 'end', 'rui', 'pic', 'action', 'nextstep', 'giatri', 'buoc', ...(cross ? [] : kb)];
@@ -187,7 +195,7 @@ export function vCompare2(a: CmpSide, b: CmpSide, all: Row[]): Compare {
       const x = cxGet(A, ca, m, fid, rows), y = cxGet(B, cb, m, fid, rows);
       if (x.v !== y.v) ch.push({ n: f.name, a: x.v + (x.draft ? ' (nháp AI)' : ''), b: y.v + (y.draft ? ' (nháp AI)' : ''), long: WK_TXT.w3.includes(fid) });
     });
-    if (ch.length) edits.push({ ma: m, viec, ch });
+    if (ch.length) edits.push({ ma: shown(m, B, A), viec, ch });
   });
   return {
     A: ov(A, ca, scope), B: ov(B, cb, scope), bad, good, plan, edits, onlyA, onlyB, both, mismatch, cross, wa, wb,

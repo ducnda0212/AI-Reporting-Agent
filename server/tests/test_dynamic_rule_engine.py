@@ -31,10 +31,10 @@ def test_custom_progress_phase_and_source_columns():
     )
     row = map_jira_issue_to_row(ISSUE, None, WEEKS, i=0, mapping_config=cfg)
     assert (row.td, row.buoc) == ("OK", "4. Phát triển mô hình AI")
-    assert row.pic == "PO Guy"
+    assert row.pic == "PO Guy, Test PIC"  # every configured column contributes a name
     assert row.tt == "Đang thực hiện"  # empty status_map -> defaults
 
 
 def test_no_mapping_config_keeps_phase1_defaults():
     row = map_jira_issue_to_row(ISSUE, None, WEEKS, i=0)
-    assert (row.tt, row.pic, row.td) == ("Đang thực hiện", "Test PIC", "Đúng tiến độ")
+    assert (row.tt, row.pic, row.td) == ("Đang thực hiện", "Test PIC, PO Guy", "Đúng tiến độ")  # PIC gathers Assignee + PO + Tech lead

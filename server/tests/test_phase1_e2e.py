@@ -32,10 +32,10 @@ def _csv() -> bytes:
         r[head.index("Parent key")] = parent
         return r
 
-    rows = [row(f"{c} Dự án {c}", "Epic", key=f"EP-{i}") for i, c in enumerate(EPIC_CODES)]
+    rows = [row(f"{c} Dự án {c}", "Task", key=f"EP-{i}") for i, c in enumerate(EPIC_CODES)]
     rows += [row("Task con 1", "Task", "EP-0"), row("Subtask con", "Sub-task", "EP-1")]
-    rows += [row("x.x.x Dự án trùng", "Epic") for _ in range(3)]
-    rows += [row("II.D.2.1 Dự án trùng mã", "Epic") for _ in range(2)]
+    rows += [row("x.x.x Dự án trùng", "Task") for _ in range(3)]
+    rows += [row("II.D.2.1 Dự án trùng mã", "Task") for _ in range(2)]
     rows += [row("Việc lẻ không mã", "Task", key="NOCODE-1")]
     rows += [row("I.A.10.1 Task mồ côi", "Task", parent="GONE-999")]
     out = io.StringIO()

@@ -4,6 +4,8 @@ dist
 __pycache__
 .pytest_cache
 server/storage/*.db
+server/storage/*.db-shm
+server/storage/*.db-wal
 server/storage/uploads/*
 server/storage/exports/*
 server/.env
@@ -12,3 +14,7 @@ server/.env
 docs/superpowers
 test_ai_ket_qua.txt
 .vite
+graphify-out
+.venv-desktop/
+build/
+server/storage/logs/

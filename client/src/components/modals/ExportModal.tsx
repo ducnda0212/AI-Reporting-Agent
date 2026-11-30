@@ -10,7 +10,7 @@ import { rowsOf, useAppState } from '@/store';
 import { startReview, pendingList } from '@/store/actions/ai';
 import { goStep, setModal, setView } from '@/store/actions/flow';
 import { fixGo } from '@/store/actions/grid';
-import { doExport, doLock, setExCols, wkName } from '@/store/actions/versions';
+import { doExport, doLock, setExCols, styleDirty, verOf, wkName } from '@/store/actions/versions';
 import type { AppState, FieldId } from '@/types';
 import { useHighlight } from '@/components/common/Fx';
 
@@ -23,9 +23,9 @@ function Row({ kind, title, desc, children }: { kind: keyof typeof KIND_IC; titl
 }
 
 function Body({ s }: { s: AppState }): JSX.Element {
-  const [by, setBy] = useState(s.lockBy || ''), [note, setNote] = useState(''), [fn, setFn] = useState(fileDefault(s)), [onlyWk, setOnlyWk] = useState(false), [noteRaw, setNoteRaw] = useState(true);
-  const rows = rowsOf(s), cur = activeWkOf(s), wk = s.editWk && s.editWk !== cur ? s.editWk : cur, lc = s.versions.find((v) => v.wk === wk);
-  const ch = lc && lc.snap ? diffSnap(lc.snap, snapshot(rows, s, s.allRows)) : null, locked = !!lc && !!ch && !ch.length, nextV = (lc ? lc.v : 0) + 1;
+  const [by, setBy] = useState(s.lockBy || ''), [note, setNote] = useState(''), [fn, setFn] = useState(fileDefault(s)), [onlyWk, setOnlyWk] = useState(false), [noteRaw, setNoteRaw] = useState(true), [busy, setBusy] = useState(false);
+  const rows = rowsOf(s), cur = activeWkOf(s), wk = s.editWk && s.editWk !== cur ? s.editWk : cur, lc = verOf(s, wk);
+  const ch = lc && lc.snap ? diffSnap(lc.snap, snapshot(rows, s, s.allRows)) : null, locked = !!lc && !!ch && !ch.length && !styleDirty(s, lc), nextV = (lc ? lc.v : 0) + 1;
   const stage = locked ? 3 : 2, wn = wkName(wk, true);
   const segRef = useRef<HTMLDivElement>(null);
   useHighlight(segRef, 'button.on', [s.exCols, locked, !!s.exported]);
@@ -77,7 +77,7 @@ function Body({ s }: { s: AppState }): JSX.Element {
               {s.exCols !== 'all' && hg && <div className="xhint" style={{ marginTop: 7 }}>{'Không xuất các cột đang ẩn: ' + hg}</div>}</div>
             <div className="xs2"><label className="xt" htmlFor="fn">Tên file báo cáo</label><input className="inp" id="fn" value={fn} onChange={(e) => setFn(e.target.value)} style={{ width: '100%', height: 34, fontFamily: 'var(--mono)', fontSize: 12 }} /></div>
             <details className="xmore"><summary>Tuỳ chọn ghi file</summary>
-              <label><input type="checkbox" checked={onlyWk} onChange={(e) => setOnlyWk(e.target.checked)} /><span>{'Chỉ ghi nhận thay đổi tuần hiện tại'}</span></label>
+              <label><input type="checkbox" checked={onlyWk} onChange={(e) => setOnlyWk(e.target.checked)} /><span>{'Chỉ xuất khối tuần hiện tại (để trống các tuần khác)'}</span></label>
               <label><input type="checkbox" checked={noteRaw} onChange={(e) => setNoteRaw(e.target.checked)} /><span>Ghi thay đổi vào Note</span></label></details>
           </>
         ) : (
@@ -101,7 +101,7 @@ function Body({ s }: { s: AppState }): JSX.Element {
       </div>
       <div className="xfoot">
         <button className="btn" data-act="stepGo" data-n="3" onClick={() => goStep(3)}>← Quay lại bảng</button><div style={{ flex: '1 1 10px' }} />
-        {locked && lc ? <button className="btn pri" data-act="doExport" onClick={() => void doExport(fn, { onlyCurrentWeek: onlyWk, appendOverrideNote: noteRaw })}>{'Xuất file từ v' + lc.v}</button>
+        {locked && lc ? <button className="btn pri" data-act="doExport" disabled={busy} onClick={() => { setBusy(true); void doExport(fn, { onlyCurrentWeek: onlyWk, appendOverrideNote: noteRaw }).finally(() => setBusy(false)); }}>{'Xuất file từ v' + lc.v}</button>
           : <button className="btn pri" data-act="doLock" onClick={() => void doLock(by, note)}>{'Chốt bản v' + nextV}</button>}
       </div>
     </div>
