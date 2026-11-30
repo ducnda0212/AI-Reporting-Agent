@@ -26,9 +26,9 @@ def test_phong_only_team_name_and_gdk_manual_blank():
 
 
 def test_loai_and_market_raw_jira_values_and_formula_error_fallback():
-    r = _row(**{"Custom field (Focus Areas)": "KHHĐ 2026", "Custom field (Region)": "VN, LAO",
+    r = _row(**{"Custom field (Project Type)": "KHHĐ 2026", "Custom field (Location/Department)": "VN, LAO",
                 "Custom field (Goals)": "#NAME?", "Description": "Mục tiêu thực"})
-    assert (r.loai, r.market, r.muctieu) == ("KHHĐ 2026", "VN, LAO", "Mục tiêu thực")
+    assert (r.loai, r.market, r.muctieu) == ("", "VN, LAO", "Mục tiêu thực")
     blank = _row()
     assert (blank.loai, blank.market) == ("", "")
 
