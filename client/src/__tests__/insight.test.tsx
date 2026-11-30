@@ -132,6 +132,14 @@ describe('InsightPanel: nhiều kiểu vẽ', () => {
     expect(w).toContain('Mới phát sinh vấn đề');
     expect(panel([WEEKS], { 0: ['bang'] })).not.toContain('ix-wkb');
   });
+  it('xu hướng tuần có dự án mới xuất hiện: thẻ +N, cột xanh từng tuần, nhóm mã dự án mới; dữ liệu cũ không có thì không vẽ', () => {
+    const W2 = { ...WEEKS, tuan: [{ tuan: 3, co_bao_cao: 7, co_van_de: 2, moi: 2 }, { tuan: 4, co_bao_cao: 8, co_van_de: 4, moi: 1 }], tuan_b: 4,
+      thay_doi: { moi: [], het: [], con: [], chua_bao_cao: ['I.C.1.1'], xuat_hien: ['I.A.1.1'] } } as InsightBlock;
+    const w = panel([W2]);
+    expect(w).toContain('+1'); expect(w).toContain('dự án mới xuất hiện, 1 dự án không còn báo cáo');
+    expect(w).toContain('ix-wkb w3'); expect(w).toContain('Mới xuất hiện ở tuần 4');
+    expect(panel([WEEKS])).not.toContain('Mới xuất hiện');
+  });
   it('thẻ vấn đề tách nghiêm trọng / nhỏ', () => {
     const v = panel([ISSUE]);
     expect(v).toContain('dự án có vấn đề nghiêm trọng');
@@ -207,17 +215,21 @@ describe('Màn Trợ lý: lịch sử trái, chat giữa, Insight phải', () =>
     const h = renderToString(<AssistantView />);
     expect(h.indexOf('asv-side')).toBeGreaterThan(-1);
     expect(h.indexOf('asv-side')).toBeLessThan(h.indexOf('asv-col'));
-    expect(h).not.toContain('asv-ins');
+    expect(h).toContain('asv-ins');   // panel luôn hiện: chưa hỏi gì thì là Insight tuần tính từ bảng
+    expect(h).toContain('ah-wk');
+    expect(h).not.toContain('Insight sẽ hiện ở đây');
   });
-  it('câu trả lời có khối: chat chỉ còn chữ + nút "Xem …", thẻ ẩn không lọt ra, panel chưa mở khi chưa chọn', () => {
+  it('câu trả lời có khối: chat chỉ còn chữ + nút insight, thẻ ẩn không lọt ra; mở màn Trợ lý thì panel hiện sẵn insight của câu mới nhất', () => {
     const html = agentHtml(ans({ facts: { kieu: 'chat', hinh: [PIE, DUE] } }), [], true);
     mutate((d) => { d.view = 'ai'; d.askLog = [{ q: 'tình hình chung', a: { html, act: [] } }]; });
     const h = renderToString(<AssistantView />);
     expect(h).toContain('6 dự án</b> đúng tiến độ.');
     expect(h).toContain('ins-open');
-    expect(h).toContain('Xem 2 insight');
+    expect(h).toContain('Đang xem 2 insight');
     expect(h).not.toContain('ins-slot');
-    expect(h).not.toContain('asv-ins');
+    expect(h).toContain('asv-ins');   // panel luôn hiện; có câu trả lời kèm số liệu thì vẽ luôn câu mới nhất
+    expect(h).toContain('ix-dn');
+    expect(h).not.toContain('Insight sẽ hiện ở đây');
     expect(h).not.toContain('Thử yêu cầu');
     expect(h).not.toContain('Đóng insight');
   });

@@ -98,7 +98,7 @@ export type InsightBlock = InsightBase & (
   | { loai: 'van_de'; muc: { ma: string; ten: string; muc_do: string; nguyen_nhan: string; tom_tat: string; tien_do: string }[];
       nhom?: { ten: string; ma: string[]; so_du_an: number; so_nghiem_trong: number }[]; dem?: { tong_xet?: number; co_van_de?: number; nghiem_trong?: number; nho?: number } }
   | { loai: 'uu_tien'; muc: { ma: string; priority: string; loai: string; canh_bao: string; hanh_dong: string; do_chac_chan: string; impact: number | null; urgency: number | null }[]; luoi: string[][] }
-  | { loai: 'xu_huong'; tuan: { tuan: number; co_bao_cao: number; co_van_de: number }[]; thay_doi: { moi: string[]; het: string[]; con: string[]; chua_bao_cao: string[] }; tuan_a?: number; tuan_b?: number }
+  | { loai: 'xu_huong'; tuan: { tuan: number; co_bao_cao: number; co_van_de: number; moi?: number }[]; thay_doi: { moi: string[]; het: string[]; con: string[]; chua_bao_cao: string[]; xuat_hien?: string[] }; tuan_a?: number; tuan_b?: number }
   | { loai: 'ma_tran'; hang: string[]; cot: string[]; o: number[][]; ma?: string[][] }
   | { loai: 'dien_bien'; ma: string; tuan: { tuan: number; da_lam: string; ke_hoach: string; van_de: string }[] }
   | { loai: 'the_so'; the: { nhan: string; gia_tri: number | string; phu?: string }[] }

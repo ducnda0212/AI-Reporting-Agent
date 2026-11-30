@@ -34,8 +34,22 @@ export function encodeWav(samples: Float32Array, rate: number = VOICE_RATE): Blo
 /** Mức âm lớn nhất của đoạn thu (0..1); gần 0 nghĩa là micro im lặng. */
 export const peakOf = (s: Float32Array): number => { let m = 0; for (let i = 0; i < s.length; i++) { const a = Math.abs(s[i]); if (a > m) m = a; } return m; };
 
-/** Tạm tắt Micro (nút + Ctrl/Alt+M) vì chưa ổn định; bật lại = đổi thành true. */
-export const ENABLE_VOICE = false;
+/** Bật / tắt Micro (nút + Ctrl/Alt+M). Đã bật lại theo yêu cầu (30/11); muốn tạm tắt thì đổi thành false. */
+export const ENABLE_VOICE = true;
+
+/** Vì sao trang này không ghi âm được ('' = được). Trình duyệt chỉ mở micro cho trang "an toàn" (https, localhost, 127.0.0.1);
+    mở bằng địa chỉ IP hay tên máy qua http thì navigator.mediaDevices biến mất, nên cho phép micro trong cài đặt cũng không có tác dụng. */
+export function voiceIssue(): string {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return 'Không có trình duyệt.';
+  if (!ENABLE_VOICE) return 'Micro đang tạm tắt trong cấu hình app (ENABLE_VOICE trong lib/voice.ts).';
+  if (!window.isSecureContext) {
+    const port = location.port ? ':' + location.port : '';
+    return 'Trang đang mở bằng ' + location.origin + ', trình duyệt chặn micro với địa chỉ http không phải localhost dù bạn đã cho phép. Mở lại bằng http://localhost' + port + ' trên máy chạy app (hoặc dùng https).';
+  }
+  if (!navigator.mediaDevices?.getUserMedia) return 'Trình duyệt hoặc khung đang xem không cho trang dùng micro. Mở app bằng Chrome hoặc Edge rồi thử lại.';
+  if (typeof AudioContext === 'undefined') return 'Trình duyệt này quá cũ, chưa hỗ trợ ghi âm. Hãy cập nhật Chrome hoặc Edge.';
+  return '';
+}
 
 export const voiceSupported = (): boolean => ENABLE_VOICE && typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioContext !== 'undefined';
 

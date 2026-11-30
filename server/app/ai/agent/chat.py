@@ -80,9 +80,9 @@ TOOLS = [
     {'name': 'xu_ly_theo_tieu_chi', 'description': 'Với dự án có vấn đề: phân loại theo Bộ tiêu chí chung của công ty (C1–C10), tính Priority (P1–P4), cảnh báo và lấy hành động xử lý chuẩn từ Ma trận action. '
      'BẮT BUỘC dùng cho câu "xử lý thế nào", "nên làm gì với vấn đề này", "đề xuất hướng xử lý", "mức ưu tiên", "có cần báo lãnh đạo không". Tối đa 5 dự án một lần. Không tự bịa cách xử lý ngoài kết quả này và ô Đề xuất / Todo trong báo cáo.',
      'parameters': {'type': 'object', 'properties': {'ma': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 5}}, 'required': ['ma']}},
-    {'name': 'so_sanh_tuan', 'description': 'So sánh báo cáo các tuần trong cùng file (tối đa 4 tuần), do code đếm: xu hướng từng tuần (số dự án có báo cáo / có ghi vấn đề), dự án MỚI có vấn đề, đã HẾT vấn đề, VẪN còn vấn đề, tuần này chưa báo cáo; '
-     'kèm nội dung hai tuần của các dự án được hỏi. Dùng cho "so với tuần trước", "tuần 4 so với tuần 3 / 2 / 1", "có gì thay đổi", "vấn đề mới / đã hết", "xu hướng các tuần". Mặc định so tuần đang xem với tuần liền trước.',
-     'parameters': {'type': 'object', 'properties': {'ma': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 5, 'description': 'dự án cần xem nội dung hai tuần; bỏ trống nếu hỏi chung'},
+    {'name': 'so_sanh_tuan', 'description': 'So sánh báo cáo các tuần trong cùng file (tối đa 4 tuần), do code đếm: xu hướng từng tuần (số dự án có báo cáo / có ghi vấn đề), dự án MỚI có vấn đề, đã HẾT vấn đề, VẪN còn vấn đề, tuần này chưa báo cáo (không còn trong báo cáo), dự án MỚI XUẤT HIỆN (mọc lên) so với tuần kia; '
+     'kèm nội dung hai tuần của các dự án được hỏi. Dùng cho "so với tuần trước", "tuần 4 so với tuần 3 / 2 / 1", "có gì thay đổi", "vấn đề mới / đã hết", "xu hướng các tuần", "dự án nào mới xuất hiện / mọc lên / biến mất / không còn" (so với tuần trước hoặc tuần sau). Mặc định so tuần đang xem với tuần liền trước; hỏi "tuần sau" thì tuan_a = tuần đang xem, tuan_b = tuần kế tiếp.',
+     'parameters': {'type': 'object', 'properties': {'ma': {'type': 'array', 'items': {'type': 'string'}, 'maxItems': 5, 'description': 'dự án cần xem nội dung hai tuần: ghi MÃ hoặc TÊN dự án như người dùng nói ("Gợi ý món ăn cá nhân hóa"); bỏ trống chỉ khi hỏi chung cả bảng'},
                                                     'tuan_a': {'type': 'integer', 'description': 'tuần cũ hơn (1–4), mặc định tuần liền trước'}, 'tuan_b': {'type': 'integer', 'description': 'tuần mới hơn, mặc định tuần đang xem'}}}},
     {'name': 'doc_du_an', 'description': 'Đọc đầy đủ một dự án: mọi cột, nội dung chữ đầy đủ, các tuần trước, subtask, comment.',
      'parameters': {'type': 'object', 'properties': {'ma': {'type': 'string'}}, 'required': ['ma']}},
@@ -103,6 +103,7 @@ Cách làm việc:
 - MỌI con số (bao nhiêu, mấy, tổng, tỉ lệ, nhiều nhất) phải lấy từ kết quả truy_van_bang. Không tự đếm trên bảng, kể cả khi thấy dễ.
 - Danh sách theo điều kiện: dùng truy_van_bang. Hỏi về một chủ đề trong nội dung chữ: tim_noi_dung. Cần nội dung đầy đủ của một dự án: doc_du_an.
 - Câu hỏi về vấn đề / rủi ro của NHIỀU dự án ("dự án nào có vấn đề", "nghiêm trọng", "chỉ vấn đề nhỏ", phân loại theo mức độ, nhóm vấn đề chung, xếp hạng ảnh hưởng): gọi ra_soat_van_de một lần (gom_nhom=true nếu hỏi nhóm / nguyên nhân chung), không tự đọc bảng để chọn dự án, không dùng tim_noi_dung cho loại câu này.
+- Go-live: "dự án nào / mấy dự án go-live" = gọi truy_van_bang với điều kiện cot = buoc, phep = co_chua, gia_tri = "go-live" (bước "Phê duyệt & Triển khai Go-Live" hoặc "Đánh giá sau Go-Live"), và tim_noi_dung chủ đề "Go-Live" trong phần đã làm của tuần được hỏi; nói rõ dự án nào ĐÃ go-live (đã làm ghi đã go-live) và dự án nào đang ở bước Go-Live, kèm mã.
 - Hạn: "đến hạn trong N ngày tới" = so_ngay_den_han >= 0 và <= N; "quá hạn" = so_ngay_den_han < 0. Cột này đã bỏ sẵn dự án đã xong / huỷ; đừng lọc theo cột han cho các câu này.
 - Nếu kết quả công cụ rỗng hoặc lạ, tự thử cách khác (điều kiện khác, cột khác, tìm theo nghĩa) trước khi kết luận là không có.
 - Người dùng muốn THAY ĐỔI bảng (sửa / gán / ghi giá trị, soạn nháp ô trống, duyệt nháp, ẩn hiện cột, chốt xuất, hoàn tác) hoặc nhờ viết nhận xét tuần,
@@ -142,7 +143,7 @@ NHẬN XÉT PMO (khi hỏi tình hình chung, điểm cần chú ý, nên làm g
 - Trả lời kiểu người điều hành: kết luận một câu, 2–4 điểm đáng chú ý xếp theo mức khẩn (quá hạn / sắp đến hạn / nhiều dự án cùng một nguyên nhân / một người gánh nhiều dự án chậm), mỗi điểm kèm mã dự án và con số.
 - Cách xử lý vấn đề: gọi xu_ly_theo_tieu_chi (Bộ tiêu chí chung của công ty) và nêu loại vấn đề, Priority, hành động chuẩn kèm nguồn "theo Bộ tiêu chí chung"; không tự lấy cách xử lý từ nơi khác.
 - Gợi ý hành động chỉ dựa trên điều có trong báo cáo (đề xuất, giải pháp, Todo đã ghi); không bịa quy định, tiêu chuẩn hay giải pháp ngoài báo cáo. Gợi ý nào là suy luận của bạn thì mở đầu bằng "Gợi ý:" và nói rõ dựa trên điều gì.
-- So với tuần trước / so các tuần: gọi so_sanh_tuan (code đếm, kèm ma của dự án được hỏi để đọc nội dung hai tuần); nêu cái gì đổi (vấn đề mới, vấn đề đã hết, vẫn còn, chưa báo cáo), kèm mã dự án và tuần. "Có ghi vấn đề" chỉ là ô vấn đề không trống, muốn nói mức nghiêm trọng thì gọi thêm ra_soat_van_de. Tuần nào không có số liệu thì nói rõ.
+- So với tuần trước / so các tuần: gọi so_sanh_tuan (code đếm, kèm ma của dự án được hỏi để đọc nội dung hai tuần); nêu cái gì đổi (vấn đề mới, vấn đề đã hết, vẫn còn, chưa báo cáo, dự án mới xuất hiện), kèm mã dự án và tuần. "Có ghi vấn đề" chỉ là ô vấn đề không trống, muốn nói mức nghiêm trọng thì gọi thêm ra_soat_van_de. Tuần nào không có số liệu thì nói rõ.
 
 ĐỘ TIN CẬY:
 - Mỗi ý có số liệu, phần trăm hoặc ngày phải kèm mã dự án (và tuần nếu khác tuần đang xem); hệ thống sẽ bắt lại câu trả lời thiếu mã dự án. Không có trong báo cáo thì nói thẳng "báo cáo chưa ghi", không đoán.
@@ -485,6 +486,32 @@ def full_text(rows: list[dict], m) -> str:
     return ('\n\nTOÀN VĂN TỪNG DỰ ÁN (mọi cột có dữ liệu; dùng phần này để trả lời về bất kỳ ô nào, kể cả tuần cũ, comment, vai trò, Domain, Market…):\n' + txt)
 
 
+_REF = re.compile(r'(?<!\w)(?:dự án|du an|dự án|nó|cái|cai)\s*(?:đó|này|ấy|do|nay|ay)(?!\w)|(?<!\w)(?:nó|no)(?!\w)', re.I)
+
+
+def codes_from(items: list, rows: list[dict]) -> list[str]:
+    """Mã dự án từ các chuỗi người dùng / AI đưa: mã đúng, mã gõ lỏng, hoặc TÊN dự án ("Gợi ý món ăn cá nhân hóa"). Không khớp thì bỏ."""
+    out: list[str] = []
+    for x in items or []:
+        if isinstance(x, str) and x.strip():
+            out += qa._find_codes(x, rows) or ([c] if (c := qa._project_by_name(x, rows)) else [])
+    return list(dict.fromkeys(out))
+
+
+_WHOLE = re.compile(r'(?<!\w)(?:các|cac|tất cả|tat ca|toàn|toan|cả bảng|ca bang|mọi|moi|dự án nào|du an nao|những dự án|nhung du an|bao nhiêu|bao nhieu)(?!\w)', re.I)
+
+
+def asked_codes(args_ma, question: str, rows: list[dict], history: list[dict], elliptic: bool = False) -> list[str]:
+    """Dự án mà câu hỏi nói tới, theo thứ tự tin cậy: tham số AI đưa (mã hoặc tên) -> mã / tên nêu trong câu -> dự án của lượt trước nếu câu nói "dự án đó", "nó".
+    Nhờ vậy dù V-LLM gọi công cụ mà bỏ trống hoặc ghi tên thay vì mã, vẫn đọc đúng dự án được hỏi."""
+    got = codes_from(args_ma if isinstance(args_ma, list) else [args_ma], rows) or codes_from([question], rows)
+    if not got and history and (_REF.search(question or '') or (elliptic and len((question or '').split()) <= 10 and not _WHOLE.search(question or ''))):
+        known = {r['code'] for r in rows}   # câu cụt nối tiếp ("tuần 4 khác gì tuần 3") sau khi vừa nói về MỘT dự án thì vẫn là dự án đó
+        last = [c for c in (history[-1].get('codes') or []) if c in known]
+        got = last[:3] if _REF.search(question or '') else (last if len(last) == 1 else [])
+    return got[:5]
+
+
 def run(question: str, rows: list[dict], timing: dict, history: list[dict], week: str = '') -> dict:
     """Trả {'kind': 'answer', 'answer', 'codes', 'facts', 'by', 'warnings'} hoặc {'kind': 'spec', 'spec'} (việc làm thay đổi bảng / công cụ cũ).
     Lỗi V-LLM thì ném VllmError để nơi gọi chuyển sang chế độ tools."""
@@ -493,6 +520,10 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
     m = qa._masker(rows)
     action_defs = [t for t in old.TOOLS if t['name'] in ACTION_TOOLS]
     system = SYSTEM.format(today=_today().strftime('%d/%m/%Y'), week=week or 'tuần hiện tại') + '\n' + table_text(rows, m) + full_text(rows, m) + past_week_context(question, rows, history, week, m)
+    named = asked_codes([], question, rows, history)
+    if named:   # câu nhắc dự án bằng tên (hoặc "dự án đó"): nói thẳng mã để mọi công cụ có tham số ma dùng đúng dự án
+        by = {r['code']: r for r in rows}
+        system += '\nDự án người dùng đang nói tới: ' + '; '.join(c + ' (' + m.mask(str(by[c].get('name') or '')) + ')' for c in named if c in by) + '. Công cụ có tham số ma thì điền đúng mã này.'
     msgs = [{'role': 'system', 'content': system}, *_history_msgs(history, m), {'role': 'user', 'content': m.mask(question)[:800]}]
     results: list = []
     calls: list = []   # (công cụ, tham số, kết quả): nguồn dựng hình cho panel Insight
@@ -568,12 +599,11 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
         elif name == 'phan_tich_pmo':
             res = pmo_insight.overview(rows, m, _today())
         elif name == 'xu_ly_theo_tieu_chi':
-            res = pmo_insight.xu_ly_theo_tieu_chi(rows, m, _today(), [c for x in (args.get('ma') or []) if isinstance(x, str) for c in (qa._find_codes(x, rows) or [x])][:5])
+            res = pmo_insight.xu_ly_theo_tieu_chi(rows, m, _today(), asked_codes(args.get('ma'), question, rows, history))
         elif name == 'so_sanh_tuan':
             def _wk(x):
                 return x if isinstance(x, int) and 1 <= x <= 12 else None
-            res = pmo_insight.so_sanh_tuan(rows, m, week, _wk(args.get('tuan_a')), _wk(args.get('tuan_b')),
-                                           [c for x in (args.get('ma') or []) if isinstance(x, str) for c in (qa._find_codes(x, rows) or [x])][:5])
+            res = pmo_insight.so_sanh_tuan(rows, m, week, _wk(args.get('tuan_a')), _wk(args.get('tuan_b')), asked_codes(args.get('ma'), question, rows, history, elliptic=True))
         elif name == 'doc_du_an':
             code = str(args.get('ma') or '').strip()
             hit = qa._find_codes(code, rows) or ([qa._project_by_name(code, rows)] if qa._project_by_name(code, rows) else [])

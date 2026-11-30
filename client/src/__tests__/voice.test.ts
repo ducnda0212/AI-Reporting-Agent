@@ -29,10 +29,13 @@ describe('voice: thu âm -> WAV', () => {
   });
 });
 
-describe('voice: tạm tắt Micro', () => {
-  it('ENABLE_VOICE=false nên voiceSupported() luôn false, kể cả khi trình duyệt có micro', () => {
+describe('voice: bật Micro', () => {
+  it('ENABLE_VOICE=true: trình duyệt có micro thì voiceSupported() true, không có thì false', () => {
+    expect(ENABLE_VOICE).toBe(true);
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } }); vi.stubGlobal('AudioContext', class {});
-    expect(ENABLE_VOICE).toBe(false);
+    expect(voiceSupported()).toBe(true);
+    vi.unstubAllGlobals();
+    vi.stubGlobal('navigator', {});
     expect(voiceSupported()).toBe(false);
     vi.unstubAllGlobals();
   });
