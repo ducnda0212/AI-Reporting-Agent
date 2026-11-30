@@ -133,11 +133,12 @@ describe('InsightPanel: nhiều kiểu vẽ', () => {
     expect(panel([WEEKS], { 0: ['bang'] })).not.toContain('ix-wkb');
   });
   it('xu hướng tuần có dự án mới xuất hiện: thẻ +N, cột xanh từng tuần, nhóm mã dự án mới; dữ liệu cũ không có thì không vẽ', () => {
-    const W2 = { ...WEEKS, tuan: [{ tuan: 3, co_bao_cao: 7, co_van_de: 2, moi: 2 }, { tuan: 4, co_bao_cao: 8, co_van_de: 4, moi: 1 }], tuan_b: 4,
+    const W2 = { ...WEEKS, tuan: [{ tuan: 3, co_bao_cao: 7, co_van_de: 2, moi: 2 }, { tuan: 4, co_bao_cao: 7, co_van_de: 4, moi: 1 }], tuan_b: 4,
       thay_doi: { moi: [], het: [], con: [], chua_bao_cao: ['I.C.1.1'], xuat_hien: ['I.A.1.1'] } } as InsightBlock;
     const w = panel([W2]);
     expect(w).toContain('+1'); expect(w).toContain('dự án mới xuất hiện, 1 dự án không còn báo cáo');
     expect(w).toContain('ix-wkb w3'); expect(w).toContain('Mới xuất hiện ở tuần 4');
+    expect(w).toContain('Tuần 4: 7 (tuần 3) + 1 mới xuất hiện − 1 không còn báo cáo = 7 dự án có báo cáo');
     expect(panel([WEEKS])).not.toContain('Mới xuất hiện');
   });
   it('thẻ vấn đề tách nghiêm trọng / nhỏ', () => {

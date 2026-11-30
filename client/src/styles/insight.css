@@ -199,3 +199,26 @@ button.ix-cd:hover{color:#B5116B;text-decoration:underline}
 .ix-hh>span{min-height:36px;background:none;border-radius:0;font:600 12.5px 'Be Vietnam Pro',var(--font);color:#4A3C47;text-align:center}
 
 .ix-wkb.w3>div{gap:4px}.ix-wkb.w3>div>div,.ix-wkb.w3 i{width:22px}
+.ix-eq{margin:0;font-size:12.5px;line-height:1.5;color:#4A3C47}
+
+/* ô chữ dài trong thẻ dự án (danh sách): đoạn có tiêu đề thay cho chip; comment Jira tách từng người, bỏ mã tài khoản */
+.ix-tb tr.sub p{white-space:pre-line}
+.ix-lf{display:flex;flex-direction:column;gap:6px;min-width:0;padding-top:10px;border-top:1px solid #EFE8EC}
+.ix-lfh{display:flex;align-items:center;gap:6px;font:600 12px/1.3 'Be Vietnam Pro',var(--font);color:#6A5C66}
+.ix-lfh span{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#F3EEF1;font-size:11px;font-weight:600;color:#6A5C66}
+.ix-clamp{margin:0;font-size:13px;line-height:1.55;color:#251C23;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.ix-clamp.open{display:block;-webkit-line-clamp:unset;overflow:visible}
+.ix-more{align-self:flex-start;margin-top:-2px;padding:0;border:0;background:none;font:500 12px 'Be Vietnam Pro',var(--font);color:#C9276D;cursor:pointer}
+.ix-more:hover{text-decoration:underline}
+.ix-more:focus-visible{outline:2px solid #C9276D;outline-offset:2px;border-radius:3px}
+.ix-cm{list-style:none;margin:0;padding:0 0 0 12px;display:flex;flex-direction:column;gap:10px;border-left:2px solid #EFE3EA}
+.ix-cm li{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ix-cmh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:12px;line-height:1.4;color:#6A5C66}
+.ix-cmh time{font-variant-numeric:tabular-nums}
+.ix-cmh b{font-weight:600;color:#251C23}
+.ix-is{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ix-is+.ix-is{margin-top:6px}
+.ix-is>time{font-size:11.5px;color:#6A5C66;font-variant-numeric:tabular-nums}
+.ix-sg{margin-top:2px;padding:8px 10px;border-radius:8px;background:#FBF1F6}
+.ix-sg b{display:block;margin-bottom:2px;font:600 11.5px 'Be Vietnam Pro',var(--font);color:#A91F5B}
+.ix-sg p{margin:0;font-size:12.5px;line-height:1.5;color:#3A2E37}

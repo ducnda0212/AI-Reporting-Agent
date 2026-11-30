@@ -2,6 +2,8 @@ import { createElement, memo, useCallback, useEffect, useLayoutEffect, useRef, u
 
 /* Cuộn và hiện câu trả lời kiểu ChatGPT (phương án F2 đã chốt), dùng chung cho khung Trợ lý AI và màn Trợ lý toàn trang.
    - Gửi câu hỏi: câu hỏi trượt lên đầu khung MỘT lần; phía dưới chừa khoảng trống (spacer) để câu trả lời hiện vào.
+     Trả lời và hiện chữ xong thì khoảng trống thu lại (trượt mềm), không để một vùng trống dài dưới câu trả lời ngắn.
+   - Mở khung: màn chào đứng ở đầu; đã có hội thoại thì câu hỏi mới nhất ở đầu khung (không nhảy xuống cuối).
    - Câu trả lời về: KHÔNG tự cuộn. Chữ hiện ra từng cụm 2–4 chữ, mờ nhòe rồi rõ; xong chữ thì insight, dòng nguồn, gợi ý mới vào.
    - Còn nội dung phía dưới thì hiện nút ↓. Đang hiện chữ thì nút gửi thành ■ "Hiện hết".
    Chỉ bọc chữ trong các khối HTML của câu trả lời (class .rvh, do dangerouslySetInnerHTML tạo), không đụng phần React vẽ.
@@ -81,7 +83,12 @@ export function useChatFlow(scroll: RefObject<HTMLDivElement>, n: number, busy: 
   useLayoutEffect(() => {
     const el = scroll.current, p = prev.current; prev.current = { n, busy, el };
     if (!el) return;
-    if (!p || p.el !== el || (n !== p.n && !(busy && n === p.n + 1))) { el.scrollTop = el.scrollHeight; onScroll(); return; }   // mở khung / đổi cuộc trò chuyện: xuống cuối
+    if (!p || p.el !== el || (n !== p.n && !(busy && n === p.n + 1))) {   // mở khung / đổi cuộc trò chuyện / chat mới
+      /* màn chào: đứng ở đầu. Có hội thoại: đưa câu hỏi mới nhất lên đầu khung để đọc câu trả lời từ dòng đầu (không nhảy xuống cuối) */
+      const qs = n ? el.querySelectorAll('.askme') : null, q = qs ? (qs[qs.length - 1] as HTMLElement | undefined) : undefined;
+      el.scrollTop = q ? Math.max(0, el.scrollTop + q.getBoundingClientRect().top - el.getBoundingClientRect().top - 12) : 0;
+      onScroll(); return;
+    }
     if (busy && n === p.n + 1) {   // vừa gửi: đưa câu hỏi lên đầu khung, một lần
       requestAnimationFrame(() => {
         const qs = el.querySelectorAll('.askme'), q = qs[qs.length - 1] as HTMLElement | undefined; if (!q) return;
@@ -109,5 +116,5 @@ export function useChatFlow(scroll: RefObject<HTMLDivElement>, n: number, busy: 
     node.current?.classList.add('rv-skip'); window.clearTimeout(timer.current); setRevealing(false); requestAnimationFrame(onScroll);
   }, [onScroll]);
 
-  return { spacerRef, spacer, down, revealing, onScroll, toBottom, skip };
+  return { spacerRef, spacer: busy || revealing ? spacer : 0, down, revealing, onScroll, toBottom, skip };
 }

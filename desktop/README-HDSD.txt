@@ -35,6 +35,12 @@
    - Khi chép đè bản cập nhật mới: GIỮ LẠI thư mục storage\ và file .env cũ
      (không xoá, không ghi đè), chỉ thay AI-Reporting-Agent.exe và thư mục _internal\.
 
-5. KHI GẶP LỖI
+5. CỠ GIAO DIỆN VÀ COPY CHỮ
+   - Màn hình nhỏ (laptop 13-14 inch): app tự thu nhỏ giao diện khi mở (khoảng 75-100%).
+   - Tự chỉnh thêm: Ctrl + "+" phóng to, Ctrl + "-" thu nhỏ, Ctrl + 0 về mặc định (hoặc Ctrl + lăn chuột).
+   - Muốn cố định một mức: thêm dòng PMO_ZOOM=0.85 (ví dụ) vào file .env rồi mở lại app.
+   - Bôi đen chữ ở bất kỳ đâu (câu trả lời của Trợ lý, ô bảng...) rồi Ctrl + C để copy.
+
+6. KHI GẶP LỖI
    - Nhật ký lỗi nằm tại storage\logs\app.log. Gửi file này cho bộ phận hỗ trợ
      (kiểm tra và xoá khoá API nếu có trước khi gửi).
