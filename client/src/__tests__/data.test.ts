@@ -18,10 +18,10 @@ describe('Types & Core Data Dictionary', () => {
     expect(STATUS_MAP.MONITORING).toBe('Đang thực hiện');
   });
 
-  it('GĐK nhập tay; Loại dự án và Market lấy thẳng từ Jira, không giới hạn danh sách', () => {
+  it('GĐK và Loại dự án nhập tay; Market lấy từ Jira, không giới hạn danh sách', () => {
     const f = (id: string) => FIELDS.find((x) => x.id === id)!;
     expect(f('gdk').kind).toBe('manual');
-    expect([f('loai').kind, f('market').kind]).toEqual(['jira', 'jira']);
+    expect([f('loai').kind, f('market').kind]).toEqual(['manual', 'jira']);
     expect(f('market').opts).toBeUndefined();
   });
 

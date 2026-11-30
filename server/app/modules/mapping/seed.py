@@ -38,9 +38,9 @@ _SOURCES: dict[str, tuple] = {
     "swe": ("BE/FE/DevOps (Software Engineer)", "derived", "Custom field (Dev-BE)", []),
     "prio": ("Priority (Final)", _J, "Priority", ["Custom field (Priority)"]),
     "tt1": ("TRẠNG THÁI 1", "derived", "", []),
-    "loai": ("Loại dự án", _J, "Custom field (Focus Areas)", ["Custom field (Work category)"]),
+    "loai": ("Loại dự án", "manual", "", []),
     "link": ("Link Confluence", "derived", "Custom field (PRD)", []),
-    "market": ("Market", _J, "Custom field (Region)", []),
+    "market": ("Market", _J, "Custom field (Location/Department)", []),
     "buoc": ("AI Lifecycle", _J, "Custom field (AI Lifecycle)", ["Custom field (Phase)"]),
 }
 _REQUIRED = {"pic", "start", "end"}
@@ -177,8 +177,8 @@ _OLD_DEFAULTS = {  # field_id -> (source_type, source_field, fallbacks) of facto
     "pic": [("jira", "Assignee", ["Custom field (PO)", "Custom field (Tech lead)"])],
     "gdk": [("jira", "Custom field (Board of Management)", ["Custom field (Team Name)"])],
     "phong": [("jira", "Custom field (Team Name)", ["Custom field (Department)"]), ("jira", "Custom field (Department)", [])],
-    "loai": [("manual", "", [])],
-    "market": [("manual", "", [])],
+    "loai": [("jira", "Custom field (Focus Areas)", ["Custom field (Work category)"])],
+    "market": [("manual", "", []), ("jira", "Custom field (Region)", [])],
 }
 
 

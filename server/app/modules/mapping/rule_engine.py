@@ -232,8 +232,8 @@ def map_jira_issue_to_row(
         "buoc": normalize_phase(raw_phase, mp.phase, mp.bucket),
         "gdk": "",  # GĐK QLTT is typed by hand unless a mapping points it at a Jira column
         "phong": _get(issue, *src("phong", TEAM_COLUMNS)),
-        "loai": _get(issue, *src("loai", ("Custom field (Focus Areas)", "Custom field (Work category)"))),
-        "market": _get(issue, *src("market", ("Custom field (Region)",))),
+        "loai": "",  # typed by hand unless a mapping points it at a Jira column
+        "market": _get(issue, *src("market", ("Custom field (Location/Department)",))),
         "bo": _get(issue, *src("bo", ("Custom field (Business Owner)",))),
         "po": _get(issue, *src("po", ("Custom field (PO)", "Custom field (Product manager)"))),
         "swe": _developers(issue),
