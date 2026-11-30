@@ -112,3 +112,12 @@ def test_answer_without_data_tools_has_no_blocks(agent):  # noqa: F811
     agent['script'] = [('text', 'Chào bạn.')]
     out = qa.ask('chào', RAW)
     assert 'hinh' not in out['facts']
+
+
+def test_week_block_carries_new_projects_per_week():
+    wk = {'tuan_a': 3, 'tuan_b': 4, 'xu_huong_cac_tuan': [{'tuan': 3, 'so_du_an_co_bao_cao': 3, 'so_du_an_co_ghi_van_de': 1, 'so_du_an_moi_xuat_hien': 2},
+                                                          {'tuan': 4, 'so_du_an_co_bao_cao': 4, 'so_du_an_co_ghi_van_de': 2, 'so_du_an_moi_xuat_hien': 1}],
+          'moi_phat_sinh_van_de': [], 'het_ghi_van_de': [], 'van_con_ghi_van_de': [], 'tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a': ['D'], 'du_an_moi_xuat_hien': ['C']}
+    x = visual.hinh([('so_sanh_tuan', {}, wk)])[0]
+    assert x['tuan'][1] == {'tuan': 4, 'co_bao_cao': 4, 'co_van_de': 2, 'moi': 1}
+    assert x['thay_doi']['xuat_hien'] == ['C'] and x['thay_doi']['chua_bao_cao'] == ['D']

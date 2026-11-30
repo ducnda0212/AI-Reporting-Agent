@@ -1,6 +1,6 @@
 /* Insight panel: gắn khối dữ liệu vào câu trả lời và lấy lại ra.
    Khối nằm trong HTML của câu trả lời dưới dạng một thẻ ẩn (data-b = JSON đã escape), nên được lưu cùng lịch sử trò chuyện;
-   câu trả lời cũ không có thẻ này thì đơn giản là không có panel. Khung chat hẹp ở thanh bên phải không vẽ gì từ thẻ ẩn. */
+   câu trả lời cũ không có thẻ này thì đơn giản là không có panel. Khung Trợ lý AI ở thanh bên phải vẽ các khối ngay dưới câu trả lời. */
 import type { InsightBlock, InsightView } from './api';
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -36,7 +36,7 @@ export const LOAI_LABEL: Record<InsightBlock['loai'], string> = {
   phan_bo: 'Phân bố', xep_hang: 'Xếp hạng', han: 'Thời hạn', danh_sach: 'Danh sách dự án', van_de: 'Vấn đề', uu_tien: 'Ưu tiên và xử lý', xu_huong: 'Xu hướng theo tuần', ma_tran: 'Khối lượng theo người', the_so: 'Con số chính', dien_bien: 'Diễn biến dự án',
 };
 
-const fold = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().trim();
+export const fold = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
 
 /** Từ người dùng hay dùng để gọi từng dạng (đã bỏ dấu). */
 const VIEW_WORDS: [RegExp, InsightView][] = [

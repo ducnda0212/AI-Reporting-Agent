@@ -120,12 +120,27 @@ describe('Spreadsheet Grid UI SSR', () => {
     expect(renderToString(<AgentCursor />)).toContain('<b>Ô 1/' + T.n + '</b>');
   });
 
-  it('FormatBar .fxval: ô hệ thống chỉ xem "col · Jira", ô nháp AI có nút Duyệt, ô danh sách dùng <select class="sel"> như prototype', () => {
+  it('sửa như Excel: cột hệ thống (Công việc, Mảng việc, Mục tiêu…) sửa được, xoá thì về giá trị gốc; chỉ Mã DA còn khoá', () => {
+    load();
+    const r = rowOf('I.A.3.1'), goc = r.viec;
+    expect(applyEdit(r.i, 'viec', 'Tên công việc mới')).toBe(true);
+    expect(getState().allRows[r.i].ovr.viec).toBe('Tên công việc mới');
+    expect(renderToString(<Grid />)).toContain('Tên công việc mới');
+    expect(applyEdit(r.i, 'viec', '')).toBe(true);   // xoá = khôi phục theo nguồn
+    expect(getState().allRows[r.i].ovr.viec).toBeUndefined(); expect(getState().allRows[r.i].viec).toBe(goc);
+    startEdit(r.i, 'muctieu');
+    expect(getState().pe?.f).toBe('muctieu');   // mở khung soạn, không còn báo "không sửa trên bảng"
+    expect(renderToString(<Grid />)).not.toContain('không sửa trực tiếp trên bảng');
+    expect(applyEdit(r.i, 'ma' as FieldId, 'X')).toBe(false);
+  });
+
+  it('FormatBar .fxval: ô hệ thống sửa được như Excel ("col · Jira" + ô nhập), ô nháp AI có nút Duyệt, ô danh sách dùng <select class="sel"> như prototype', () => {
     load();
     const r = rowOf('I.A.3.1');
     selectCell(r.i, 'viec');
     let fb = renderToString(<FormatBar />);
-    expect(fb).toContain('<span class="lbl" style="flex:none">C · Jira</span>');
+    expect(fb).toMatch(/<span class="lbl" style="flex:none">C · Jira[^<]*<\/span>/);
+    expect(fb).toContain('data-act="fxEdit" data-i="' + r.i + '" data-f="viec"');   // không còn khoá: sửa thẳng trên thanh công thức
     expect(fb).toContain('value="' + 'C' + r.tplRow + '"');
     selectCell(r.i, 'kh');
     fb = renderToString(<FormatBar />);

@@ -5,14 +5,16 @@ import type { ReactNode } from 'react';
 import type { InsightBlock, InsightSlice, InsightTone, InsightView } from '@/lib/api';
 import { VIEW_LABEL, pct, viewsFor, viewsOf } from '@/lib/insight';
 
-const BLUE = '#2B6CB0', ORANGE = '#E58A1F', RED = '#8E1B1B', GREY = '#9A929A', MAG = '#B5116B';
-const TONE: Record<InsightTone, string> = { ok: BLUE, warn: ORANGE, bad: RED, mute: GREY, '': '' };
-const TINT: Record<InsightTone, string> = { ok: '#E4EEF9', warn: '#FDEBD3', bad: '#F6DCDC', mute: '#ECE9EC', '': '#F3EEF1' };
-const CAT = [MAG, BLUE, ORANGE, RED, GREY, '#5B8DB8', '#C77DA3', '#B8CBE3'];
-const PRI_BG: Record<string, string> = { P1: RED, P2: ORANGE, P3: '#F2D08A', P4: '#DCE6F2' };
+/* bảng màu chung với Insight tuần: đỏ / hổ phách / xanh lá cho tình trạng, tím - hồng - chàm cho phân loại */
+const BLUE = '#4F5BE8', ORANGE = '#F5A524', RED = '#D92D20', GREEN = '#12B76A', GREY = '#B4AECB', MAG = '#C9276D';
+const TONE: Record<InsightTone, string> = { ok: GREEN, warn: ORANGE, bad: RED, mute: GREY, '': '' };
+const TINT: Record<InsightTone, string> = { ok: '#E1F6EA', warn: '#FEF1D8', bad: '#FDE4E1', mute: '#EEEBF5', '': '#F1ECFB' };
+const CAT = ['#8B5CF6', '#E5389B', BLUE, '#38BDF8', ORANGE, '#14B8A6', RED, GREY];
+const PRI_BG: Record<string, string> = { P1: RED, P2: ORANGE, P3: '#FBD76B', P4: '#DAD6F0' };
+const T_RED = { background: '#FDE4E1', color: '#B42318' }, T_AMB = { background: '#FEF1D8', color: '#B54708' }, T_GRN = { background: '#E1F6EA', color: '#067647' }, T_IND = { background: '#EAF0FF', color: '#3B47C7' };
 const colorOf = (t: InsightTone, i: number): string => TONE[t] || CAT[i % CAT.length];
 
-const fold = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase();
+const fold = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
 
 const DAY = 86400000;
 const parseDate = (s: string): number | null => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : null; };
@@ -43,8 +45,8 @@ interface Tab { head: string[]; rows: Cell[][]; proj?: boolean; total?: Cell[]; 
 type VD = Extract<InsightBlock, { loai: 'van_de' }>['muc'];
 
 const chip = (t: string, bg: string, fg?: string): Chip => ({ chip: t, bg, fg });
-const leftChip = (d: number): Chip => (d < 0 ? chip('Quá ' + -d + ' ngày', '#F6DCDC', RED) : d === 0 ? chip('Hôm nay', '#FDEBD3', '#8A4A00') : d <= 14 ? chip('Còn ' + d + ' ngày', '#FDEBD3', '#8A4A00') : chip('Còn ' + d + ' ngày', '#E4EEF9', '#1F4E86'));
-const sevChip = (t: string): Chip => (fold(t).startsWith('nghiem') ? chip(t, '#F6DCDC', RED) : chip(t || 'Nhỏ', '#FDEBD3', '#8A4A00'));
+const leftChip = (d: number): Chip => (d < 0 ? chip('Quá ' + -d + ' ngày', '#FDE4E1', '#B42318') : d === 0 ? chip('Hôm nay', '#FEF1D8', '#B54708') : d <= 14 ? chip('Còn ' + d + ' ngày', '#FEF1D8', '#B54708') : chip('Còn ' + d + ' ngày', '#EAF0FF', '#3B47C7'));
+const sevChip = (t: string): Chip => (fold(t).startsWith('nghiem') ? chip(t, '#FDE4E1', '#B42318') : chip(t || 'Nhỏ', '#FEF1D8', '#B54708'));
 const priChip = (p: string): Chip | string => (PRI_BG[p] ? chip(p, PRI_BG[p], p === 'P1' ? '#fff' : '#251C23') : p);
 
 const tabOf = (b: InsightBlock, nm: (c: string) => string): Tab => {
@@ -133,7 +135,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
         {rowHead.map((r, i) => (
           <div className="ix-hr" key={i} style={{ gridTemplateColumns: tpl }}>
             <b>{r}</b>
-            {(o[i] ?? []).map((n, j) => <span key={j} title={tips?.[i]?.[j] || undefined} className={n ? '' : 'z'} style={n ? { background: 'rgba(181,17,107,' + (0.12 + (0.78 * n) / max).toFixed(2) + ')', color: n / max > 0.5 ? '#fff' : '#251C23' } : undefined}>{n}</span>)}
+            {(o[i] ?? []).map((n, j) => <span key={j} title={tips?.[i]?.[j] || undefined} className={n ? '' : 'z'} style={n ? { background: 'rgba(139,61,232,' + (0.12 + (0.78 * n) / max).toFixed(2) + ')', color: n / max > 0.5 ? '#fff' : '#251C23' } : undefined}>{n}</span>)}
           </div>
         ))}
       </div>
@@ -181,7 +183,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
     const soon = b.muc.filter((x) => x.con_ngay >= 0 && x.con_ngay <= 14).length, over = b.muc.filter((x) => x.con_ngay < 0).length;
     return (
       <div className="ix-col">
-        {kpis([{ n: soon, label: 'đến hạn trong 14 ngày', bg: '#E4EEF9' }, { n: over, label: 'đã quá hạn', bg: '#F6DCDC', fg: RED }])}
+        {kpis([{ n: soon, label: 'đến hạn trong 14 ngày', bg: '#EAF0FF' }, { n: over, label: 'đã quá hạn', bg: '#FDE4E1', fg: '#B42318' }])}
         <div className="ix-tl">
           <div className="ix-tlax">{ticks.map((t, i) => <span key={i}>{t}</span>)}</div>
           {b.muc.map((x) => {
@@ -191,7 +193,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
               <div className="ix-tlr" key={x.ma}>
                 <div className="ix-tln">{code(x.ma)}<small title={x.ten || nm(x.ma)}>{x.ten || nm(x.ma)}</small></div>
                 <div className="ix-tlt">
-                  <div className="ix-tlb" style={{ left: left + '%', width: width + '%', background: late ? RED : far ? '#B8CBE3' : BLUE, color: far ? '#251C23' : '#fff' }}>{narrow ? '' : tag}</div>
+                  <div className="ix-tlb" style={{ left: left + '%', width: width + '%', background: late ? RED : far ? '#C7D0FF' : BLUE, color: far ? '#251C23' : '#fff' }}>{narrow ? '' : tag}</div>
                   {narrow && <span className="ix-tlo" style={left + width < 62 ? { left: left + width + 1 + '%' } : { right: 101 - left + '%' }}>{tag}</span>}
                   <i className="ix-tlnow" style={{ left: a + '%' }} />
                 </div>
@@ -207,28 +209,31 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
 
   const weeks = (b: Extract<InsightBlock, { loai: 'xu_huong' }>, view: InsightView): JSX.Element => {
     const A = b.tuan.find((x) => x.tuan === b.tuan_a) ?? b.tuan[Math.max(0, b.tuan.length - 2)], B = b.tuan.find((x) => x.tuan === b.tuan_b) ?? b.tuan[b.tuan.length - 1];
-    const max = Math.max(1, ...b.tuan.flatMap((x) => [x.co_bao_cao, x.co_van_de])), H = 140;
+    const max = Math.max(1, ...b.tuan.flatMap((x) => [x.co_bao_cao, x.co_van_de, x.moi ?? 0])), H = 140;
+    const hasNew = b.tuan.some((x) => typeof x.moi === 'number'), appeared = b.thay_doi.xuat_hien ?? [], gone = b.thay_doi.chua_bao_cao;   // dự án mọc lên / không còn báo cáo giữa hai tuần
     const group = (title: string, ma: string[]): ReactNode => ma.length > 0 && <div className="ix-ch"><b>{title}</b><span>{ma.map((c) => <span key={c}>{code(c)}</span>)}</span></div>;
     return (
       <div className="ix-col">
         {A && B && kpis([
-          { n: <span style={{ color: MAG }}>{signed(B.co_bao_cao - A.co_bao_cao)}</span>, label: 'dự án có báo cáo (' + A.co_bao_cao + ' → ' + B.co_bao_cao + ')', bg: '#FBEAF3' },
-          { n: <span style={{ color: '#8A4A00' }}>{signed(B.co_van_de - A.co_van_de)}</span>, label: 'dự án ghi vấn đề (' + A.co_van_de + ' → ' + B.co_van_de + ')', bg: '#FDEBD3' }])}
+          { n: <span style={{ color: MAG }}>{signed(B.co_bao_cao - A.co_bao_cao)}</span>, label: 'dự án có báo cáo (' + A.co_bao_cao + ' → ' + B.co_bao_cao + ')', bg: '#F4EAFE' },
+          { n: <span style={{ color: '#B54708' }}>{signed(B.co_van_de - A.co_van_de)}</span>, label: 'dự án ghi vấn đề (' + A.co_van_de + ' → ' + B.co_van_de + ')', bg: '#FEF1D8' },
+          ...(hasNew ? [{ n: <span style={{ color: '#067647' }}>{'+' + appeared.length}</span>, label: 'dự án mới xuất hiện' + (gone.length ? ', ' + gone.length + ' dự án không còn báo cáo' : ''), bg: '#E1F6EA' }] : [])])}
         {view !== 'bang' && (
           <div className="ix-wk">
-            <p className="ix-key"><span><i style={{ background: MAG }} />Có báo cáo</span><span><i style={{ background: ORANGE }} />Ghi vấn đề</span></p>
-            <div className="ix-wkb">
+            <p className="ix-key"><span><i style={{ background: MAG }} />Có báo cáo</span><span><i style={{ background: ORANGE }} />Ghi vấn đề</span>{hasNew && <span><i style={{ background: GREEN }} />Mới xuất hiện</span>}</p>
+            <div className={'ix-wkb' + (hasNew ? ' w3' : '')}>
               {b.tuan.map((x) => (
                 <div key={x.tuan}>
                   <div><span>{x.co_bao_cao}</span><i style={{ height: Math.max(2, (H * x.co_bao_cao) / max), background: MAG }} /></div>
                   <div><span>{x.co_van_de}</span><i style={{ height: Math.max(2, (H * x.co_van_de) / max), background: ORANGE }} /></div>
+                  {hasNew && <div><span>{x.moi ?? 0}</span><i style={{ height: Math.max(2, (H * (x.moi ?? 0)) / max), background: GREEN }} /></div>}
                 </div>
               ))}
             </div>
             <div className="ix-wkl">{b.tuan.map((x) => <span key={x.tuan}>{'Tuần ' + x.tuan}</span>)}</div>
           </div>
         )}
-        {group('Mới phát sinh vấn đề', b.thay_doi.moi)}{group('Đã hết ghi vấn đề', b.thay_doi.het)}{group('Vẫn còn ghi vấn đề', b.thay_doi.con)}{group('Tuần mới chưa báo cáo', b.thay_doi.chua_bao_cao)}
+        {group('Mới xuất hiện ở tuần ' + (b.tuan_b ?? ''), appeared)}{group('Mới phát sinh vấn đề', b.thay_doi.moi)}{group('Đã hết ghi vấn đề', b.thay_doi.het)}{group('Vẫn còn ghi vấn đề', b.thay_doi.con)}{group('Tuần mới chưa báo cáo', b.thay_doi.chua_bao_cao)}
       </div>
     );
   };
@@ -239,7 +244,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
     const riskSum = rows.reduce((n, r) => n + r.risk, 0), riskPeople = rows.filter((r) => r.risk > 0).length;
     return (
       <div className="ix-col">
-        {top && kpis([{ n: top.h, label: 'giữ nhiều dự án nhất (' + tot(top) + ')', bg: '#E4EEF9' }, { n: <span style={{ color: '#8A4A00' }}>{riskSum}</span>, label: 'dự án có rủi ro, ở ' + riskPeople + ' người', bg: '#FDEBD3' }])}
+        {top && kpis([{ n: top.h, label: 'giữ nhiều dự án nhất (' + tot(top) + ')', bg: '#EAF0FF' }, { n: <span style={{ color: '#B54708' }}>{riskSum}</span>, label: 'dự án có rủi ro, ở ' + riskPeople + ' người', bg: '#FEF1D8' }])}
         <div className="ix-stk">
           <p className="ix-key"><span><i style={{ background: BLUE }} />Dự án phụ trách</span><span><i style={{ background: ORANGE }} />Trong đó có rủi ro</span></p>
           {rows.map((r) => (
@@ -266,7 +271,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
             <div className="ix-mxg">
               {b.luoi.map((row, r) => row.map((p, c) => {
                 const here = at(4 - r, c + 1);
-                return <div key={r + '-' + c} style={{ background: PRI_BG[p] || '#F3EEF1', color: p === 'P1' ? '#fff' : '#251C23' }}>{here.length ? <span className="ix-mk" title={here.map((x) => x.ma).join(', ')}>{here.length > 1 ? here.length : p}</span> : <span>{p}</span>}</div>;
+                return <div key={r + '-' + c} style={{ background: PRI_BG[p] || '#F1ECFB', color: p === 'P1' ? '#fff' : '#251C23' }}>{here.length ? <span className="ix-mk" title={here.map((x) => x.ma).join(', ')}>{here.length > 1 ? here.length : p}</span> : <span>{p}</span>}</div>;
               }))}
             </div></div>
           <small>Độ cấp bách thấp → cao</small>
@@ -278,7 +283,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
               <div><small>{code(x.ma)}</small><b>{nm(x.ma) || x.loai}</b></div>
               <div className="ix-chips">
                 {crit && <span className="ix-chip">{'Tiêu chí ' + crit}</span>}
-                {x.priority && <span className="ix-chip" style={{ background: PRI_BG[x.priority] || '#F3EEF1', color: x.priority === 'P1' ? '#fff' : '#251C23' }}>{'Ưu tiên ' + x.priority}</span>}
+                {x.priority && <span className="ix-chip" style={{ background: PRI_BG[x.priority] || '#F1ECFB', color: x.priority === 'P1' ? '#fff' : '#251C23' }}>{'Ưu tiên ' + x.priority}</span>}
                 {cb && <span className="ix-chip">{'Cảnh báo ' + cb}</span>}
               </div>
               {x.hanh_dong && <p>{x.hanh_dong}</p>}
@@ -305,19 +310,27 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
     );
     return (
       <div className="ix-col">
-        {kpis([{ n: b.dem?.nghiem_trong ?? sev.length, label: 'dự án có vấn đề nghiêm trọng', bg: '#F6DCDC', fg: RED }, { n: <span style={{ color: '#8A4A00' }}>{b.dem?.nho ?? minor.length}</span>, label: 'dự án có vấn đề nhỏ', bg: '#FDEBD3' }])}
+        {kpis([{ n: b.dem?.nghiem_trong ?? sev.length, label: 'dự án có vấn đề nghiêm trọng', bg: '#FDE4E1', fg: '#B42318' }, { n: <span style={{ color: '#B54708' }}>{b.dem?.nho ?? minor.length}</span>, label: 'dự án có vấn đề nhỏ', bg: '#FEF1D8' }])}
         {!!b.nhom?.length && <div className="ix-chips">{b.nhom.map((g) => <span className="ix-chip" key={g.ten} title={g.ma.join(', ')}>{g.so_du_an + ' dự án · ' + g.ten}</span>)}</div>}
         {part('Nghiêm trọng', sev)}{part('Nhỏ', minor)}
       </div>
     );
   };
 
+  /** Màu nhãn theo ý nghĩa: tiến độ / rủi ro / hạn; cột khác để màu trung tính. */
+  const toneOf = (label: string, v: string): { background: string; color: string } | undefined => {
+    const l = fold(label), x = fold(v);
+    if (l.includes('tien do')) return x.includes('cham tien do') || x.startsWith('cham') ? T_RED : x.includes('nguy co') || x.includes('rui ro') ? T_AMB : x.includes('dung tien do') ? T_GRN : undefined;
+    if (l.includes('rui ro')) return x === 'cao' ? T_RED : x.startsWith('trung') ? T_AMB : x === 'thap' ? T_GRN : undefined;
+    if (l.includes('han')) return T_IND;
+    return undefined;
+  };
   const list = (b: Extract<InsightBlock, { loai: 'danh_sach' }>): JSX.Element => (
     <div className="ix-col">
       {b.hang.map((h) => (
         <div className="ix-pc" key={h.ma}>
           <div><small>{code(h.ma)}</small><b>{h.ten}</b></div>
-          <div className="ix-chips">{b.cot.map((c) => { const v = h.o[c.k]; return v === null || v === undefined || v === '' ? null : <span key={c.k} className="ix-chip" title={c.nhan}>{c.nhan + ': ' + v}</span>; })}</div>
+          <div className="ix-chips">{b.cot.map((c) => { const v = h.o[c.k]; return v === null || v === undefined || v === '' ? null : <span key={c.k} className="ix-chip" style={toneOf(c.nhan, String(v))} title={c.nhan}>{c.nhan + ': ' + v}</span>; })}</div>
         </div>
       ))}
     </div>
@@ -356,7 +369,8 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
     const cells = (r: Cell[], bar: boolean): ReactNode[] => ids(r).map((i, k) => {
       if (t.proj && k === 0) return <td key={0}><div className="ix-pj"><b>{(r[1] as string) || nm(r[0] as string) || (r[0] as string)}</b>{code(r[0] as string)}</div></td>;
       const c = r[i];
-      return <td key={k} className={typeof c === 'number' ? 'n' : ''}>{draw(c, i, bar && numCol(i))}</td>;
+      const hd = fold(t.head[k] ?? ''), st = typeof c === 'string' && c !== '' && (hd.includes('tien do') || hd.includes('rui ro')) ? toneOf(hd, c) : undefined;
+      return <td key={k} className={typeof c === 'number' ? 'n' : ''}>{st ? <span className="ix-tag" style={st}>{c}</span> : draw(c, i, bar && numCol(i))}</td>;
     });
     const first = t.rows[0] ?? t.total ?? [], cols = ids(first);
     return (
@@ -390,7 +404,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
       case 'van_de': return issues(b);
       case 'danh_sach': return list(b);
       case 'dien_bien': return journey(b);
-      case 'the_so': return kpis(b.the.map((x) => ({ n: x.gia_tri, label: x.nhan + (x.phu ? ' · ' + x.phu : ''), bg: '#FBEAF3' })));
+      case 'the_so': return kpis(b.the.map((x) => ({ n: x.gia_tri, label: x.nhan + (x.phu ? ' · ' + x.phu : ''), bg: '#F4EAFE' })));
     }
   };
 

@@ -123,13 +123,13 @@ function fillCells(d: Draft<AppState>, src: number[], dst: number[], cols: Field
     const f = fieldById(fid)!;
     dst.forEach((i, k) => {
       const v = displayText(d.allRows[src[k % src.length]], f, d);
-      if (locked(f, d) || ['calc', 'none'].includes(effectiveKind(f, d))) { skip++; return; }
+      if (locked(f, d)) { skip++; return; }   // chỉ bỏ qua Mã DA và cột X; cột tính sẵn / hệ thống nhận giá trị dán như Excel
       if (editCell(d, i, fid, v)) ok++; else if (displayText(d.allRows[i], f, d) !== v) skip++;
     });
   });
   return { ok, skip };
 }
-const skipTxt = (n: number): string => (n ? ' · bỏ qua ' + n + ' ô khoá hoặc ngoài danh sách' : '');
+const skipTxt = (n: number): string => (n ? ' · bỏ qua ' + n + ' ô Mã DA, cột không dùng hoặc ngoài danh sách' : '');
 
 /** Chép xuống (Ctrl+D): một dòng thì chép từ ô ngay trên, nhiều dòng thì chép dòng đầu vùng xuống. */
 export function fillDown(): void {
@@ -196,8 +196,8 @@ export function startEdit(i: number, fid: FieldId, val?: string): void {
   mutate((d) => {
     const f = fieldById(fid)!;
     d.sel = { i, f: fid }; d.range = null;
-    if (f.key || f.kind === 'cfg') return;
-    if (locked(f, d)) return toast(d, f.kind === 'none' ? 'Cột X trong mẫu không dùng' : 'Cột này lấy từ hệ thống — không sửa trên bảng');
+    if (f.key) return;   // Mã DA: khoá ghép dòng giữa các tuần / phiên bản
+    if (locked(f, d)) return toast(d, 'Cột X trong mẫu không dùng');
     if (optsFor(f)) { d.pk = { i, f: fid }; return; }
     const r = d.allRows[i], cur = effectiveKind(f, d) === 'ai' ? r.ai[fid as AiFieldId]?.text || '' : cellValue(r, f, d) || '';
     d.pe = { i, f: fid, val: val ?? cur, raw: false, auto: d.peAuto };
@@ -486,7 +486,7 @@ export function ctxFilterVal(): void {
 }
 
 /** Ô danh sách: có dropdown #pkPop không (cột hệ thống/khoá thì không). */
-export const pkCanPick = (fid: FieldId): boolean => { const f = fieldById(fid); return !!f && !!optsFor(f) && !locked(f) && f.kind !== 'cfg'; };
+export const pkCanPick = (fid: FieldId): boolean => { const f = fieldById(fid); return !!f && !!optsFor(f) && !locked(f); };
 
 /* ---------- thao tác giao diện bảng (Task 7, R4): kéo chọn, phím, khung soạn, rộng cột, chọn dòng ---------- */
 const clamp = (v: number, n: number): number => Math.max(0, Math.min(n - 1, v));
@@ -528,9 +528,7 @@ export function clearCell(): boolean {
 export function typeKey(k: string): void {
   const s = getState(), c = s.sel; if (!c || s.range) return;
   const f = fieldById(c.f)!, opts = optsFor(f);
-  if (locked(f, s) || ['calc', 'none'].includes(effectiveKind(f, s))) {
-    return mutate((d) => toast(d, f.kind === 'cfg' ? 'Cột ' + f.col + ' lấy từ Dữ liệu hệ thống — nhấp đúp để gửi yêu cầu sửa' : 'Ô ' + f.col + ' không sửa trên bảng'));
-  }
+  if (locked(f, s)) return mutate((d) => toast(d, f.key ? 'Mã DA là khoá ghép dòng giữa các tuần, không sửa trên bảng' : 'Cột X trong mẫu không dùng'));
   if (!opts) return startEdit(c.i, c.f, k);
   const cur = displayText(s.allRows[c.i], f, s), start = Math.max(0, opts.indexOf(cur) + 1);
   const hit = opts.slice(start).concat(opts.slice(0, start)).find((o) => vnorm(o).charAt(0) === vnorm(k));

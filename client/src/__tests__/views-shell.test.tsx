@@ -38,7 +38,7 @@ describe('Layout Shell & Views SSR', () => {
     loadFixture();
     const top = renderToString(<TopBar />);
     expect(top).toContain('Nhập file');
-    expect(top).toContain('Bảng · điền &amp; duyệt');
+    expect(top).toContain('Bảng điền &amp; duyệt');
     expect(top).toContain('Chốt &amp; xuất');
     expect(top).not.toContain('Kiểm tra dữ liệu');
     expect(top).toContain('Xuất báo cáo');

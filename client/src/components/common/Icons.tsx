@@ -81,6 +81,7 @@ export const IcStroke = ({ d, size = 16 }: P & { d: 'jira' | 'arrow' }): JSX.Ele
 /* ---------- nguồn dữ liệu của cột (srcIcon) ---------- */
 const SRC_P: Record<string, ReactNode> = {
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  sys: <><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" /></>,
   jira: <path d="M12 4v10m0 0-4-4m4 4 4-4M5 19h14" />,
   bucket: <path d="m12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5" />,
   calc: <path d="M18 5H6l6 7-6 7h12" />,
@@ -101,9 +102,9 @@ export const kindShort = (f: Pick<Field, 'key' | 'kind' | 'opts'>): string =>
 
 export function SrcIcon({ f, un = false }: { f: Pick<Field, 'key' | 'kind' | 'opts'>; un?: boolean }): JSX.Element | null {
   if (!un && !f.key && f.kind === 'none') return null;
-  const k = un ? 'alert' : f.key ? 'key' : f.kind === 'cfg' ? 'lock' : SRC_P[f.kind] && f.kind !== 'manual' ? f.kind : f.opts ? 'opts' : 'manual';
+  const k = un ? 'alert' : f.key ? 'key' : f.kind === 'cfg' ? 'sys' : SRC_P[f.kind] && f.kind !== 'manual' ? f.kind : f.opts ? 'opts' : 'manual';
   const color = un ? 'var(--err)' : f.kind === 'ai' ? 'var(--ai)' : '';
-  const tip = un ? 'Chưa khớp với trường Jira' : f.kind === 'cfg' ? 'Hệ thống · không sửa trực tiếp trên bảng, gửi yêu cầu để chỉnh' : kindShort(f);
+  const tip = un ? 'Chưa khớp với trường Jira' : f.kind === 'cfg' ? 'Hệ thống · sửa được, giá trị sửa tay ghi đè dữ liệu gốc' : kindShort(f);
   return (
     <svg className="fsi" width="12" height="12" viewBox="0 0 24 24" {...line} strokeWidth="2" role="img" aria-label={tip} style={color ? { color } : undefined}>
       <title>{tip}</title>{SRC_P[k]}

@@ -95,8 +95,7 @@ function CellImpl(p: CellProps): JSX.Element {
   if (v !== null && hit(txt)) cls += ' fhit';
   if (p.flash) cls += ' svflash';
   if (p.pulse) cls += ' fxpulse';
-  let tip = f.kind === 'cfg' ? txt + ' — từ hệ thống · chỉ xem trên bảng'
-    : txt + (a && !a.ok ? ' — nhấp đúp để duyệt' : '') + (locked(f) || (a && !a.ok) ? '' : ' — nhấp đúp để sửa') + (isOvr ? ' — đã sửa tay' : '');
+  let tip = txt + (a && !a.ok ? ' — nhấp đúp để duyệt' : '') + (locked(f) || (a && !a.ok) ? '' : ' — nhấp đúp để sửa') + (isOvr ? ' — đã sửa tay' : '');
 
   let inner: ReactNode;
   if (p.pend) {

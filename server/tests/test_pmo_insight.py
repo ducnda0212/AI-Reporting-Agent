@@ -181,6 +181,18 @@ def test_so_sanh_tuan_other_weeks_and_missing_data():
     assert (w2['tuan_a'], w2['tuan_b']) == (2, 3) and w2['tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a'] == ['I.C.1.1']   # dự án báo cáo tuần 2 nhưng tuần 3 không có
 
 
+def test_so_sanh_tuan_detects_projects_that_appear_or_disappear():
+    """Dự án "mọc lên": có báo cáo ở tuần mới mà tuần trước chưa có; đếm cho từng tuần để vẽ cột. Dự án không còn báo cáo thì ở danh sách cũ."""
+    rows = [{'code': 'A', 'prev': 'Tuần 2 – đã làm: x\nTuần 3 – đã làm: y', 'done': 'z', 'plan': '', 'issue': ''},
+            {'code': 'B', 'prev': 'Tuần 3 – đã làm: y', 'done': 'z', 'plan': '', 'issue': 'lỗi'},
+            {'code': 'C', 'prev': '', 'done': 'mới', 'plan': '', 'issue': ''},
+            {'code': 'D', 'prev': 'Tuần 3 – đã làm: y', 'done': '', 'plan': '', 'issue': ''}]
+    res = pmo_insight.so_sanh_tuan(rows, Masker(False), WEEK4)
+    assert (res['tuan_a'], res['tuan_b']) == (3, 4)
+    assert res['du_an_moi_xuat_hien'] == ['C'] and res['tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a'] == ['D']
+    assert [x['so_du_an_moi_xuat_hien'] for x in res['xu_huong_cac_tuan']] == [0, 2, 1]   # tuần 2 là tuần đầu: không tính mới
+
+
 def test_so_sanh_tuan_is_a_chat_tool_and_masks_text():
     from server.app.ai.agent import chat
     assert 'so_sanh_tuan' in {t['name'] for t in chat.TOOLS}
