@@ -25,7 +25,7 @@ with SessionLocal() as _db:  # import-time (like create_all) so TestClient(app) 
 
 app = FastAPI(title="PMO Reporting Agent API", version="0.1.0")
 app.add_middleware(
-    CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", os.getenv("WEB_URL")],
+    CORSMiddleware, allow_origins=[o for o in ("http://localhost:5173", "http://127.0.0.1:5173", os.getenv("WEB_URL")) if o],
     allow_methods=["*"], allow_headers=["*"], expose_headers=["Content-Disposition", "X-Exported-Filename"],
 )
 app.include_router(ingest_router)

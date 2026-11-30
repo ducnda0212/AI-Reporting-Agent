@@ -3,11 +3,11 @@
 import { castDraft, type Draft } from 'immer';
 import { FIELDS, WEEKS } from '@/data/constants';
 import { activeWkOf, aiFieldsOf, effectiveKind, locked, sourceValue, type WeeksCtx } from '@/lib/cell';
-import { snapshot, uidByI, verEditsNow, vKey, vSnap, type Snap } from '@/lib/versions';
+import { legacyUidsOf, snapshot, uidByI, verEditsNow, vKey, vSnap, type Snap } from '@/lib/versions';
 import { api, ApiError } from '@/services/api';
 import type { AiFieldId, AppState, CellFormat, VersionItem, WeekKey } from '@/types';
-import { flushPendingDraftSave, getState, inBrowser, log, mutate, rowsOf, sortVersions, toast, withSuppressedDraftSync } from '@/store';
-import { applyIngest } from './flow';
+import { flushPendingDraftSave, getState, hydrateDraft, inBrowser, log, mutate, rowsOf, sortVersions, toast, withSuppressedDraftSync } from '@/store';
+import { applyIngest, reopenSession } from './flow';
 
 const errMsg = (e: unknown): string => (e instanceof ApiError ? e.message : 'Có lỗi không mong đợi, thử lại sau.');
 
@@ -29,6 +29,19 @@ const mapKeys = <T,>(src: Record<string, T>, conv: (id: string) => string | unde
   Object.entries(src).forEach(([k, v]) => { const [id, ...f] = k.split('|'), x = conv(id); if (x !== undefined) out[x + '|' + f.join('|')] = v; });
   return out;
 };
+
+/** Bản chốt mới nhất của một tuần TRONG THÁNG đang làm (tuần w4 của tháng trước không tính). */
+export const verOf = (s: Pick<AppState, 'versions' | 'cycleId'>, wk: WeekKey): VersionItem | undefined =>
+  s.versions.find((v) => v.wk === wk && (!v.cycle_id || v.cycle_id.startsWith(s.cycleId.slice(0, 7))));
+
+/** Định dạng / ngắt dòng / cột ẩn hiện tại khác bản đã chốt: cần chốt bản mới dù nội dung ô không đổi. */
+export function styleDirty(s: Pick<AppState, 'fmt' | 'wrap' | 'hidden' | 'allRows'>, v: VersionItem): boolean {
+  const ui = uidByI(s.allRows), maOf = (i: string): string | undefined => ui.get(+i) ?? s.allRows[+i]?.ma;
+  const norm = (o: Record<string, unknown> | undefined): string => JSON.stringify(Object.entries(o ?? {})
+    .filter(([, x]) => x !== undefined && x !== null && x !== false && !(typeof x === 'object' && !Object.keys(x as object).length))
+    .sort(([a], [b]) => (a < b ? -1 : 1)));
+  return norm(mapKeys(s.fmt, maOf)) !== norm(v.fmt) || norm(mapKeys(s.wrap, maOf)) !== norm(v.wrap) || norm(s.hidden) !== norm(v.hidden);
+}
 
 /* ---------- chốt bản (bước 3 · modal Chốt & xuất) ---------- */
 let busy = false;
@@ -96,36 +109,42 @@ async function download(name: string, blob: Blob): Promise<boolean> {
 }
 /** Xuất file .xlsx từ ĐÚNG bản chốt mới nhất của tuần đang làm (hoặc tuần đang sửa tiếp). Trên trình duyệt thì tải về. */
 export async function doExport(fname: string, opts: { onlyCurrentWeek?: boolean; appendOverrideNote?: boolean } = {}): Promise<Blob | null> {
-  const s = getState(), cur = activeWkOf(s), wk = s.editWk && s.editWk !== cur ? s.editWk : cur, last = s.versions.find((v) => v.wk === wk);
+  const s = getState(), cur = activeWkOf(s), wk = s.editWk && s.editWk !== cur ? s.editWk : cur, last = verOf(s, wk);
   if (!last?.id) { mutate((d) => toast(d, 'Chốt bản trước, rồi mới xuất file')); return null; }
+  if (busy) return null;
+  busy = true;
   try {
+    const desktop = typeof window !== 'undefined' && !!window.pywebview?.api?.save_excel, editing = !!s.editWk;
     const res = await api.exportExcel({
       version_id: last.id, file_name: fname, ex_cols: s.exCols, hidden: s.hidden as Record<string, boolean>,
-      only_current_week: opts.onlyCurrentWeek ?? true, append_override_note: opts.appendOverrideNote ?? true
+      only_current_week: opts.onlyCurrentWeek ?? true, append_override_note: opts.appendOverrideNote ?? true,
+      commit_export: !desktop, is_edit_wk: editing // Desktop: máy chủ chỉ ghi nhận sau khi người dùng đã chọn nơi lưu
     });
     if (inBrowser() && !(await download(res.fileName, res.blob))) return null;
+    if (desktop) await api.confirmExport(last.id, { file_name: res.fileName, is_edit_wk: editing });
     const rows = rowsOf(s), nf = Object.keys(s.fmt).length;
     mutate((d) => {
       d.exported = res.fileName;
       const v = d.versions.find((x) => x.id === last.id);
       if (v) v.exported = res.fileName;
-      log(d, 'Xuất báo cáo', res.fileName, 'Từ bản v' + last.v + ' · ' + rows.length + ' dòng'
+      if (!editing) log(d, 'Xuất báo cáo', res.fileName, 'Từ bản v' + last.v + ' · ' + rows.length + ' dòng'
         + (nf ? ' · giữ định dạng ' + nf + ' ô' : '') + (d.exCols === 'all' ? ' · gồm cả cột đang ẩn' : ' · chỉ cột đang hiển thị'));
       if (inBrowser()) toast(d, 'Đã tải ' + res.fileName);
     });
     return res.blob;
-  } catch (e) { mutate((d) => toast(d, errMsg(e))); return null; }
+  } catch (e) { mutate((d) => toast(d, errMsg(e))); return null; } finally { busy = false; }
 }
 export function setExCols(v: AppState['exCols']): void { mutate((d) => { d.exCols = v; }); }
 
 /* ---------- mở bản cũ lên bảng ---------- */
 /* đưa giá trị của ảnh chụp vào bảng: nháp AI = đã duyệt, cột nhập tay ghi thẳng, cột nguồn thành sửa tay khi khác nguồn */
 function applySnap(d: Draft<AppState>, snap: Snap): void {
-  const ui = uidByI(d.allRows);
+  const ui = uidByI(d.allRows), oldIds = legacyUidsOf(d.allRows), old = new Map(d.allRows.map((r, k) => [r.i, oldIds[k]]));
   rowsOf(d).forEach((r0) => {
     const r = d.allRows[r0.i];
     FIELDS.forEach((f) => {
-      const sk = (ui.get(r.i) ?? r.ma) + '|' + f.id;
+      let sk = (ui.get(r.i) ?? r.ma) + '|' + f.id;
+      if (!(sk in snap)) sk = old.get(r.i) + '|' + f.id; // bản chốt cũ khoá theo mã DA
       if (!(sk in snap)) return;
       const v = snap[sk];
       if (effectiveKind(f, d) === 'ai') { const a = f.id as AiFieldId; if (v) r.ai[a] = { text: v, ok: true, why: 'bản đã chốt', src: '' }; else delete r.ai[a]; return; }
@@ -139,7 +158,8 @@ function applySnap(d: Draft<AppState>, snap: Snap): void {
 function openVersion(d: Draft<AppState>, v: VersionItem, snap: Snap): void {
   applySnap(d, snap);
   /* định dạng, ngắt dòng và cột ẩn lúc chốt: khoá "mã|cột" → "chỉ số dòng|cột" */
-  const ui = uidByI(d.allRows), idx = new Map(d.allRows.map((r) => [ui.get(r.i) ?? r.ma, String(r.i)]));
+  const ui = uidByI(d.allRows), oldIds = legacyUidsOf(d.allRows);
+  const idx = new Map<string, string>([...d.allRows.map((r, k): [string, string] => [oldIds[k], String(r.i)]), ...d.allRows.map((r): [string, string] => [ui.get(r.i) ?? r.ma, String(r.i)])]); // khoá theo mã của bản cũ vẫn đọc được
   if (v.fmt) d.fmt = mapKeys<CellFormat>(v.fmt, (ma) => idx.get(ma));
   if (v.wrap) d.wrap = mapKeys(v.wrap, (ma) => idx.get(ma));
   if (v.hidden) d.hidden = { ...v.hidden } as AppState['hidden'];
@@ -148,8 +168,15 @@ function openVersion(d: Draft<AppState>, v: VersionItem, snap: Snap): void {
   log(d, 'Mở lại bản đã chốt', 'v' + v.v + ' · ' + v.at, 'Không cần nhập lại file');
 }
 
-/* bảng tuần hiện tại, giữ trong RAM khi mở bản cũ để "Về tuần này" khôi phục (chỉ dùng khi cùng sessionId) */
+/* bảng tuần hiện tại, giữ trong RAM khi mở bản cũ để "Về tuần này" khôi phục; khác phiên thì nạp lại phiên đó từ máy chủ */
 let workingBackup: (Pick<AppState, 'allRows' | 'fmt' | 'wrap' | 'hidden' | 'pinViec' | 'exCols' | 'touched' | 'log' | 'logSeq' | 'lockSeq'> & { sessionId: string | null }) | null = null;
+
+function backupWorking(s: AppState): void {
+  if (!s.editWk && s.loaded) workingBackup = {
+    sessionId: s.sessionId, allRows: s.allRows, fmt: s.fmt, wrap: s.wrap, hidden: s.hidden, pinViec: s.pinViec,
+    exCols: s.exCols, touched: s.touched, log: s.log, logSeq: s.logSeq, lockSeq: s.lockSeq
+  };
+}
 
 /** "Mở trên bảng tính →": nạp bản cũ (bản chưa lưu ảnh dùng ảnh minh hoạ) và bật banner "Đang sửa tiếp". Không đổi danh sách bản. */
 export function vlEdit(k: string): void {
@@ -159,10 +186,7 @@ export function vlEdit(k: string): void {
   const snap = vSnap(v, rowsOf(s), s, s.allRows), ver = v;
   if (!snap) return mutate((d) => toast(d, 'Bản này không có dữ liệu để mở lại'));
   flushPendingDraftSave();
-  if (!s.editWk) workingBackup = {
-    sessionId: s.sessionId, allRows: s.allRows, fmt: s.fmt, wrap: s.wrap, hidden: s.hidden, pinViec: s.pinViec,
-    exCols: s.exCols, touched: s.touched, log: s.log, logSeq: s.logSeq, lockSeq: s.lockSeq
-  };
+  backupWorking(s);
   withSuppressedDraftSync(() => mutate((d) => {
     openVersion(d, ver, snap);
     d.editWk = ver.wk; d.vlView = 'lib'; d.vlOpen = null;
@@ -174,21 +198,28 @@ export function vlEdit(k: string): void {
 export async function verOpen(k: string): Promise<void> {
   const v = vFind(getState(), k);
   if (!v || !v.snap) return mutate((d) => toast(d, 'Bản này không có dữ liệu để mở lại'));
-  if (!getState().loaded) {
+  flushPendingDraftSave();
+  const s = getState();
+  if (!s.loaded || (v.session_id && v.session_id !== s.sessionId)) { // bản thuộc lần nhập khác: nạp lần nhập đó cùng bản nháp của nó
     if (!v.session_id) return mutate((d) => toast(d, 'Nhập file Jira của tuần này trước, rồi mở lại bản'));
-    try { applyIngest(await api.getSession(v.session_id)); } catch (e) { return mutate((d) => toast(d, errMsg(e))); }
-  }
+    try {
+      const [res, draft] = await Promise.all([api.getSession(v.session_id), api.getDraft(v.session_id).catch(() => null)]);
+      backupWorking(s);
+      withSuppressedDraftSync(() => { applyIngest(res); if (draft) mutate((d) => hydrateDraft(d, draft)); });
+    } catch (e) { return mutate((d) => toast(d, errMsg(e))); }
+  } else backupWorking(s);
   const ver = v, snap = v.snap;
   withSuppressedDraftSync(() => mutate((d) => {
     openVersion(d, ver, snap);
-    if (ver.wk !== activeWkOf(d)) d.editWk = ver.wk;
+    d.editWk = ver.wk; // luôn ở chế độ "sửa bản cũ": bản nháp của tuần đang làm không bị ghi đè
     toast(d, 'Đã mở bản v' + ver.v + ' (' + ver.at + ') — sửa tiếp rồi chốt thành bản mới');
-  }));
+  }, { resetUndo: true }));
 }
 /** "Về tuần này". */
 export function vlExitEdit(): void {
   const b = workingBackup;
   workingBackup = null;
+  if (b?.sessionId && b.sessionId !== getState().sessionId) { void reopenSession(b.sessionId); return; } // bản cũ nằm ở lần nhập khác
   withSuppressedDraftSync(() => mutate((d) => {
     d.editWk = null; d.openedVer = null;
     if (b && b.sessionId === d.sessionId) {

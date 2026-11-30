@@ -2,19 +2,21 @@ from datetime import date
 import json
 import os
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import ValidationError
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from server.app.core.config import settings
 from server.app.core.database import get_db
 from server.app.core.errors import api_error, from_service_error
 from server.app.models.file import UploadedFile
-from server.app.models.session import IngestSession
+from server.app.models.session import IngestSession, SessionDraft
 from server.app.modules.ingestion.cycles import active_cycle, current_week, cycle_for_date, weeks_for_cycle, week_name
 from server.app.modules.ingestion.file_handler import save_and_fingerprint
 from server.app.modules.ingestion.service import latest_session, run_pipeline, save_session
 from server.app.modules.mapping.csv_cleaner import InvalidSchemaError
+from server.app.modules.mapping.recalculate import _merge_draft, draft_overrides
 from server.app.modules.mapping.service import mapping_or_default
 from server.app.modules.mapping.tabular_reader import CSV_EXT, XLSX_EXT, UnsupportedFormatError
 from server.app.schemas.cycle import ActiveCycle
@@ -49,9 +51,14 @@ def _mapping(db: Session, mapping_id: str | None):
         raise from_service_error(e, 404)
 
 
-def _process(content: bytes, filename: str, cycle_id: str, baseline: IngestSession | None, mapping=None, sheet_index: int = 0):
+def _process(content: bytes, filename: str, cycle_id: str, baseline: IngestSession | None, mapping=None, sheet_index: int = 0,
+             baseline_draft: SessionDraft | None = None):
     try:
-        return run_pipeline(content, filename, cycle_id, baseline, mapping, sheet_index=sheet_index)
+        out = run_pipeline(content, filename, cycle_id, baseline, mapping, sheet_index=sheet_index,
+                           base_overrides=draft_overrides(baseline_draft))
+        if baseline_draft is not None:  # hand-entered columns, AI text and reasons of the cycle's working copy come along
+            _merge_draft(out[0], baseline_draft)
+        return out
     except UnsupportedFormatError as e:
         raise from_service_error(e, 422)
     except InvalidSchemaError as e:
@@ -75,6 +82,7 @@ async def upload(
     if len(content) > settings.MAX_UPLOAD_MB * 1024 * 1024:
         raise _err(413, "E_FILE_TOO_LARGE", f"File vượt {settings.MAX_UPLOAD_MB}MB")
 
+    newest_id = db.query(func.max(UploadedFile.id)).scalar() or 0
     record, is_duplicate = save_and_fingerprint(content, file.filename, cycle_id, db, force_reload)
     if is_duplicate:
         cached_resp = None
@@ -83,7 +91,8 @@ async def upload(
                 resp = IngestResponse.model_validate_json(cached.response_json)
             except ValidationError:  # stored before the response contract changed: skip it
                 continue
-            if resp.file_stats.sheet_index == sheet_index and resp.applied_mapping.id == (mapping.id if mapping else ""):
+            if (resp.file_stats.sheet_index == sheet_index and resp.applied_mapping.id == (mapping.id if mapping else "")
+                    and (mapping is None or mapping.updated_at <= cached.created_at)):  # an edited mapping invalidates the cache
                 cached_resp = resp
                 break
         if cached_resp is not None:
@@ -94,7 +103,15 @@ async def upload(
             return cached_resp.model_copy(update={"is_duplicate_file": True, "warnings": [*cached_resp.warnings, note]})
 
     baseline = latest_session(db, cycle_id)
-    response, source_rows, headers = _process(content, file.filename, cycle_id, baseline, mapping, sheet_index)
+    try:
+        response, source_rows, headers = _process(
+            content, file.filename, cycle_id, baseline, mapping, sheet_index, db.get(SessionDraft, baseline.id) if baseline else None)
+    except HTTPException:
+        if record.id > newest_id:  # a rejected file leaves neither its copy on disk nor a "parsed" record
+            os.remove(record.stored_path) if os.path.exists(record.stored_path) else None
+            db.delete(record)
+            db.commit()
+        raise
     save_session(db, cycle_id, record.id, response, source_rows, headers, baseline.id if baseline else None)
     record.row_count, record.col_count, record.status = response.file_stats.total_rows, len(headers), "parsed"
     db.commit()

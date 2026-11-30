@@ -215,7 +215,7 @@ describe('ExportModal, AiDoneModal', () => {
     expect(h).toContain('Xuất file từ v');
     expect(h).toContain('Đủ 49 cột theo mẫu');
     expect(h).toContain('Cột đang hiển thị');
-    const box = /<input type="checkbox"[^>]*><span>Chỉ ghi nhận thay đổi tuần hiện tại/.exec(h);
+    const box = /<input type="checkbox"[^>]*><span>Chỉ xuất khối tuần hiện tại \(để trống các tuần khác\)/.exec(h);
     expect(box).not.toBeNull();
     expect(box![0]).not.toContain('checked');
   });

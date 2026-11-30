@@ -78,7 +78,7 @@ def test_seed_upgrades_old_system_default(db):
         seed_default_mapping(db)
     db.refresh(cfg)
     phong = next(c for c in json.loads(cfg.columns_json) if c["field_id"] == "phong")
-    assert phong["source_field"] == "Custom field (Team Name)" and phong["fallbacks"] == ["Custom field (Department)"]
+    assert phong["source_field"] == "Team Name" and phong["fallbacks"] == ["Custom field (Team Name)"]  # upgraded to the Team-Name-only rule
     vm = json.loads(cfg.value_mappings_json)
     assert vm["status_map"]["Monitoring"] == "Đang thực hiện"
     assert vm["progress_map"]["Not tracking"] == "Không theo dõi"

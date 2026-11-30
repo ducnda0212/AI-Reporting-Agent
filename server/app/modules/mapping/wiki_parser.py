@@ -54,8 +54,12 @@ def progress_entries(wiki_table_str: str | None, week_boundaries: list[dict]) ->
         completed, blockers = (main[: m.start()], main[m.end():]) if m else (main, "")
         if p := _PROGRESS_PART.search(completed):  # rule AL: prefer the part after "Tiến độ:"
             completed = completed[p.end():]
+        try:
+            day = date.fromisoformat(iso)
+        except ValueError:  # e.g. 2026-02-30: skip the line instead of failing the whole upload
+            continue
         out.append({
-            "date": iso, "week": _week_of(date.fromisoformat(iso), week_boundaries),
+            "date": iso, "week": _week_of(day, week_boundaries),
             "done": sanitize_jira_markup(completed), "plan": sanitize_jira_markup(plan),
             "blockers": sanitize_jira_markup(blockers),
         })
@@ -83,7 +87,10 @@ def parse_risk_notes(wiki_table_str: str | None, week_boundaries: list[dict]) ->
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 3 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cells[1]):
             continue
-        wk = _week_of(date.fromisoformat(cells[1]), week_boundaries)
+        try:
+            wk = _week_of(date.fromisoformat(cells[1]), week_boundaries)
+        except ValueError:
+            continue
         if wk is None:
             continue
         desc = sanitize_jira_markup(cells[2])

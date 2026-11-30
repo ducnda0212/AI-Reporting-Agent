@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends
+from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -12,17 +13,18 @@ from server.app.core.errors import from_service_error
 from server.app.models.session import SessionDraft
 from server.app.models.version import ReportVersion
 from server.app.modules.reporting.excel_builder import build_excel_from_version
-from server.app.modules.reporting.service import get_version, list_versions, lock_report
-from server.app.schemas.reporting import ExportExcelRequest, LockReportRequest, VersionOut
+from server.app.modules.reporting.service import get_version, list_versions, lock_report, version_to_out
+from server.app.schemas.reporting import ConfirmExportRequest, ExportExcelRequest, LockReportRequest, VersionOut
 
 router = APIRouter(prefix="/api/v1/reports", tags=["reporting"])
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def _file_response(path: Path, name: str) -> FileResponse:
+def _file_response(path: Path, name: str, temporary: bool = False) -> FileResponse:
     q = quote(name)
     return FileResponse(path, media_type=XLSX_MIME, headers={
-        "Content-Disposition": f"attachment; filename*=UTF-8''{q}", "X-Exported-Filename": q})
+        "Content-Disposition": f"attachment; filename*=UTF-8''{q}", "X-Exported-Filename": q},
+        background=BackgroundTask(path.unlink, missing_ok=True) if temporary else None)
 
 
 def _log_export(db: Session, v: ReportVersion, name: str) -> None:
@@ -64,10 +66,29 @@ def export_excel(req: ExportExcelRequest, db: Session = Depends(get_db)):
     v = _version_or_404(db, req.version_id)
     path, name = build_excel_from_version(
         v, req.ex_cols, req.hidden, req.only_current_week, req.append_override_note, req.file_name)
+    if not req.commit_export:
+        return _file_response(path, name, temporary=True)
+    if v.export_path and v.export_path != str(path):  # the previous export of this version is superseded
+        Path(v.export_path).unlink(missing_ok=True)
     v.exported_file, v.export_path = name, str(path)
-    _log_export(db, v, name)
+    if not req.is_edit_wk:
+        _log_export(db, v, name)
     db.commit()
     return _file_response(path, name)
+
+
+@router.post("/versions/{version_id}/confirm-export", response_model=VersionOut)
+def confirm_export(version_id: str, req: ConfirmExportRequest, db: Session = Depends(get_db)):
+    """Desktop: the file was saved where the user chose, so only now the version counts as exported."""
+    v = _version_or_404(db, version_id)
+    name = req.file_name or v.file_name or f"{v.id}.xlsx"
+    if v.export_path:
+        Path(v.export_path).unlink(missing_ok=True)
+    v.exported_file, v.export_path = name, None
+    if not req.is_edit_wk:
+        _log_export(db, v, name)
+    db.commit()
+    return version_to_out(v)
 
 
 @router.get("/export-excel")
@@ -77,6 +98,6 @@ def reexport_excel(version_id: str, db: Session = Depends(get_db)):
     if v.export_path and v.exported_file and Path(v.export_path).exists():
         return _file_response(Path(v.export_path), v.exported_file)
     path, name = build_excel_from_version(v)
-    v.exported_file, v.export_path = name, str(path)
+    v.exported_file, v.export_path = v.exported_file or name, str(path)  # keep the name the user saved the file under
     db.commit()
-    return _file_response(path, name)
+    return _file_response(path, v.exported_file)

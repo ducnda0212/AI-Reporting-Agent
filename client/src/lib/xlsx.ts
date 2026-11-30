@@ -148,6 +148,16 @@ function pvSerial(v: number): string {
   return v % 1 > 1e-9 ? day + ' ' + time : day;
 }
 
+/** Đường dẫn phần (part) trong gói .xlsx từ `Target` của workbook.xml.rels (tương đối so với xl/, có thể là /xl/..., xl/... hoặc ../...). */
+export function resolvePart(target: string): string {
+  const out: string[] = [];
+  for (const seg of (target.startsWith('/') ? target.slice(1) : 'xl/' + target).split('/')) {
+    if (seg === '..') out.pop(); else if (seg && seg !== '.') out.push(seg);
+  }
+  const path = out.join('/');
+  return path.startsWith('xl/xl/') ? path.slice(3) : path;
+}
+
 export async function pvReadXlsx(buf: ArrayBuffer): Promise<ParsedFile> {
   const z = pvUnzip(buf), P = new DOMParser();
   const xml = async (n: string): Promise<Document | null> => { const t = await z.get(n); return t ? P.parseFromString(t, 'application/xml') : null; };
@@ -168,7 +178,7 @@ export async function pvReadXlsx(buf: ArrayBuffer): Promise<ParsedFile> {
   for (let si = 0; si < shs.length; si++) {
     const sh = shs[si], rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || '';
     const tg = relMap[rid] || 'worksheets/sheet' + (si + 1) + '.xml';
-    const doc = await xml(tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, ''));
+    const doc = await xml(resolvePart(tg));
     const rows: string[][] = [];
     if (doc) {
       const rs = doc.getElementsByTagName('row');

@@ -48,6 +48,7 @@ export function editCell(d: Draft<AppState>, i: number, fid: FieldId, v0: string
   const r = d.allRows[i], f = fieldById(fid);
   if (!r || !f || locked(f, d)) return false;
   const v = String(v0 ?? '').trim(), where = r.ma + ' · ' + f.col + ' ' + f.name;
+  let reverted = false;
   if (effectiveKind(f, d) === 'ai') {
     const k = fid as AiFieldId, a = r.ai[k];
     if ((a && a.text === v && a.ok) || (!a && !v)) return false;
@@ -63,10 +64,10 @@ export function editCell(d: Draft<AppState>, i: number, fid: FieldId, v0: string
   } else {
     const src = sourceValue(r, f, d), cur = cellValue(r, f, d) || '';
     if (v === cur) return false;
-    if (!v || v === src) { delete r.ovr[fid]; log(d, 'Khôi phục theo nguồn', where, 'Bỏ giá trị sửa tay'); }
+    if (!v || v === src) { delete r.ovr[fid]; reverted = true; log(d, 'Khôi phục theo nguồn', where, 'Bỏ giá trị sửa tay'); }
     else { r.ovr[fid] = v; log(d, 'Sửa tay ô lấy từ nguồn', where, (src ? 'Nguồn ghi “' + src + '”' : 'Nguồn trống') + ' → “' + v + '” · ghi vào Note'); }
   }
-  d.touched[ck(i, fid)] = 1;
+  if (reverted) delete d.touched[ck(i, fid)]; else d.touched[ck(i, fid)] = 1; // về đúng nguồn Jira thì hết dấu "đã sửa"
   if (!d.svflash.includes(ck(i, fid))) d.svflash.push(ck(i, fid));
   return true;
 }
@@ -94,7 +95,7 @@ export function revertCell(): void {
   mutate((d) => {
     const s = d.sel; if (!s) return;
     const r = d.allRows[s.i];
-    delete r.ovr[s.f];
+    delete r.ovr[s.f]; delete d.touched[ck(s.i, s.f)];
     log(d, 'Khôi phục theo nguồn', r.ma + ' · ' + fieldById(s.f)!.col, 'Bỏ giá trị sửa tay');
   });
 }
@@ -180,11 +181,12 @@ export function gotoRef(text: string): boolean {
   const s = getState(), t = String(text || '').trim().toUpperCase().replace(/\s+/g, '');
   if (!t) return false;
   const m = /^([A-Z]{1,2})(\d{1,4})$/.exec(t);
-  const r = m ? s.allRows.find((x) => String(x.tplRow) === m[2] && !x.isNew) : rowsOf(s).find((x) => x.ma.toUpperCase() === t);
+  const r = m ? s.allRows.find((x) => String(x.tplRow) === m[2] && !x.isNew)
+    : rowsOf(s).find((x) => x.ma.toUpperCase() === t) ?? s.allRows.find((x) => x.ma.toUpperCase() === t);
   const f = m ? FIELDS.find((x) => x.col === m[1]) : fieldById('viec');
   if (!r || !f) { mutate((d) => toast(d, 'Không tìm thấy ô ' + text + ' — gõ dạng AT12 hoặc mã dự án I.A.4.1')); return false; }
   mutate((d) => {
-    d.collapsed[r.g] = false; delete d.hidden[f.id];
+    d.collapsed[r.g] = false; delete d.hidden[f.id]; d.search = ''; d.onlyFix = false; // dòng đích luôn hiện, không bị tìm kiếm/lọc "cần sửa" che
     (Object.keys(d.colFilter) as FieldId[]).forEach((k) => { if (!d.colFilter[k]![filterKey(r, fieldById(k)!, d)]) delete d.colFilter[k]; });
     d.sel = { i: r.i, f: f.id }; d.range = null; d.navScroll = false; d.findScroll = true;
   });
@@ -277,8 +279,10 @@ export function grpTog(g: FieldGroup): void {
   mutate((d) => {
     const anyShown = !fs.every((f) => d.hidden[f.id]);
     fs.forEach((f) => { if (anyShown) d.hidden[f.id] = true; else delete d.hidden[f.id]; });
+    dropHiddenSel(d);
     toast(d, (anyShown ? 'Đã ẩn ' : 'Đã hiện ') + 'khối ' + grpName(g, d) + ' · ' + fs.length + ' cột');
   });
+  colsSave();
 }
 
 export type ColPreset = 'all' | 'week' | 'review' | 'info' | 'jira';
@@ -503,7 +507,7 @@ export function arrow(dr: number, dc: number, extend: boolean): void {
   mutate((d) => {
     if (extend) d.range = { a: d.range ? d.range.a : { i: c.i, f: c.f }, b: nx };
     else { d.sel = nx; d.range = null; }
-    d.navScroll = true;
+    d.rowSelAnchor = '#'; d.navScroll = true;
   });
 }
 /** Ctrl+mũi tên: ô ở mép vùng có dữ liệu theo hướng (dr, dc), như Excel. */

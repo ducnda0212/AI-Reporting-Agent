@@ -112,8 +112,8 @@ describe('AI Draft theo tuần đang mở (không cứng tuần 3)', () => {
     expect(pendingList(getState())).toEqual(['0|rui', '0|w4kh', '0|w4vd']);
     mutate((d) => { (d.allRows[0].ai as Record<string, { ok: boolean }>).w4vd.ok = true; });
     const snap = snapshot(getState().allRows, getState());
-    expect(snap['I.C.1.2|w4vd']).toBe(a.w4vd.text);
-    expect(snap['I.C.1.2|w4kh']).toBeNull();   // nháp chưa duyệt không vào bản chốt
+    expect(snap['PMO-1|w4vd']).toBe(a.w4vd.text);
+    expect(snap['PMO-1|w4kh']).toBeNull();   // nháp chưa duyệt không vào bản chốt
   });
 
   it('Tuần 1 (2026_12_w1): gửi prw.w1, soạn w1kh/w1vd, duyệt nháp trong chế độ duyệt từng ô', () => {

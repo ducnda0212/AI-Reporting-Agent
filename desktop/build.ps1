@@ -83,6 +83,9 @@ Copy-Item (Join-Path $RepoRoot "desktop\README-HDSD.txt") (Join-Path $DistDir "R
 
 # --- smoke test (GUI-subsystem exe: wait on the process to get its exit code) ---
 Step "Smoke test"
+# A storage\ left over from an earlier run would be counted as part of the build ($before) and ship in the zip.
+$StaleStorage = Join-Path $DistDir "storage"
+if (Test-Path -LiteralPath $StaleStorage) { Remove-Item -LiteralPath $StaleStorage -Recurse -Force }
 $before = @(Get-ChildItem -LiteralPath $DistDir -Force | ForEach-Object { $_.Name })
 $p = Start-Process -FilePath $Exe -ArgumentList "--smoke-test" -WorkingDirectory $DistDir -PassThru
 $null = $p.Handle  # PS 5.1: keep a handle open so ExitCode is readable after exit
@@ -126,6 +129,7 @@ foreach ($required in @("$AppName/$AppName.exe", "$AppName/.env", "$AppName/READ
 }
 if (-not ($names | Where-Object { $_.StartsWith("$AppName/_internal/") })) { Fail "zip is missing $AppName/_internal/" }
 if ($names | Where-Object { $_.StartsWith("$AppName/storage/") }) { Fail "zip must not contain storage/" }
+if ($names | Where-Object { $_.StartsWith("$AppName/_internal/fixtures/") }) { Fail "zip must not contain fixtures/" }
 
 $sizeMb = [math]::Round((Get-Item $ZipPath).Length / 1MB, 1)
 Write-Host "OK: $ZipPath ($sizeMb MB)" -ForegroundColor Green

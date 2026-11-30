@@ -7,7 +7,7 @@ import { navTarget, rowsOf, useAppState } from '@/store';
 import { curStep, fillCount, goStep, navGo, setModal, themeToggle, type Step } from '@/store/actions/flow';
 import { setMenu } from '@/store/actions/grid';
 import { helpOpenPanel } from '@/store/actions/help';
-import { wkHist, wkOpen } from '@/store/actions/versions';
+import { verOf, wkHist, wkOpen } from '@/store/actions/versions';
 import type { AppState, NavSnap, WeekKey } from '@/types';
 import { IcCal, IcChevDown, IcHelp, IcNav, IcTheme, IcWkChev } from '@/components/common/Icons';
 import { SlidingNumber, useHighlight } from '@/components/common/Fx';
@@ -82,7 +82,7 @@ function ThemeBtn(): JSX.Element {
 
 export function TopBar(): JSX.Element {
   const s = useAppState((x) => x);
-  const L = s.loaded, lc = s.versions.find((v) => v.wk === activeWkOf(s));
+  const L = s.loaded, lc = verOf(s, activeWkOf(s));
   /* quét toàn bảng: chỉ tính lại khi dữ liệu đổi, không phải mỗi lần chọn ô / ghi nhật ký */
   const { allRows, newCodes, dupMerged, realOnly, phaseBucket, versions } = s;
   const [c3, chg] = useMemo(() => [fillCount(s), lc && lc.snap ? diffSnap(lc.snap, snapshot(rowsOf(s), s, s.allRows)) : null] as const,

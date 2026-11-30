@@ -44,6 +44,8 @@ export interface CellProps {
   w: number;
   /** Bảng quy đổi Phase → bước (`state.phaseBucket`, giữ nguyên tham chiếu để memo có tác dụng). */
   pb: CellCtx['phaseBucket'];
+  /** Các tuần của kỳ (`state.weeks`): đổi kỳ thì ô vẽ lại (cột tuần đang làm / đã qua). */
+  weeks: CellCtx['weeks'];
   /** `key` (Mã DA) / `key2` (Công việc khi ghim) / ''. */
   stick: string;
   sel: boolean;
@@ -64,14 +66,14 @@ export interface CellProps {
 }
 
 function CellImpl(p: CellProps): JSX.Element {
-  const { r, f, w } = p, v = cellValue(r, f, { phaseBucket: p.pb }), ek = effectiveKind(f), a = ek === 'ai' ? r.ai[f.id as AiFieldId] : undefined;
+  const { r, f, w } = p, wc = { weeks: p.weeks }, v = cellValue(r, f, { phaseBucket: p.pb, weeks: p.weeks }), ek = effectiveKind(f, wc), a = ek === 'ai' ? r.ai[f.id as AiFieldId] : undefined;
   const hit = (t: string): boolean => p.findQ !== null && p.inScope && hitText(t, { q: p.findQ, cs: p.findCs, whole: p.findWhole });
   const tdCls = p.stick || undefined;
 
   /* cột nhập tay có danh sách: ô chọn (không dùng <select> của trình duyệt — bấm là mở #pkPop) */
-  if (f.kind === 'manual' && f.opts && !locked(f)) {
+  if (f.kind === 'manual' && f.opts && !locked(f, wc)) {
     const cv = (r as unknown as Record<string, string | undefined>)[f.id] || '';
-    const cls = 'cellsel' + (p.touched ? ' ovr' : '') + (cv && hit(cv) ? ' fhit' : '') + (!cv && isRequired(f) ? ' err' : !cv ? ' opt' : '') + (p.sel ? ' sel' : '') + (p.pulse ? ' fxpulse' : '');
+    const cls = 'cellsel' + (p.touched ? ' ovr' : '') + (cv && hit(cv) ? ' fhit' : '') + (!cv && isRequired(f, wc) ? ' err' : !cv ? ' opt' : '') + (p.sel ? ' sel' : '') + (p.pulse ? ' fxpulse' : '');
     return (
       <td className={tdCls} style={{ padding: 0 }}>
         <button className={cls} data-act="cellPick" data-i={r.i} data-f={f.id} style={{ width: w, ...SEL_LOOK, ...fmtStyle(p.fmt) }} aria-label={f.name + ' · ' + r.ma} title={'Chọn ' + f.name}>
@@ -85,7 +87,7 @@ function CellImpl(p: CellProps): JSX.Element {
   if (ek === 'future' && v === null) { cls += ' fut'; txt = '—'; }
   else if (ek === 'none') { cls += ' opt'; txt = ''; }
   else if (v === null && ek === 'ai') { cls += ' aitodo'; txt = 'Chờ AI soạn'; }
-  else if (v === null && isRequired(f)) { cls += ' err'; txt = 'trống — bắt buộc'; }
+  else if (v === null && isRequired(f, wc)) { cls += ' err'; txt = 'trống — bắt buộc'; }
   else if (v === null) { cls += ' opt'; txt = ''; }
   else { txt = v; if (ek === 'past') cls += ' past'; else if (a && !a.ok) cls += ' ai'; }
   const isOvr = !!r.ovr[f.id] || p.touched;
@@ -96,7 +98,7 @@ function CellImpl(p: CellProps): JSX.Element {
   if (p.flash) cls += ' svflash';
   if (p.pulse) cls += ' fxpulse';
   let tip = f.kind === 'cfg' ? txt + ' — từ hệ thống · chỉ xem trên bảng'
-    : txt + (a && !a.ok ? ' — nhấp đúp để duyệt' : '') + (locked(f) || (a && !a.ok) ? '' : ' — nhấp đúp để sửa') + (isOvr ? ' — đã sửa tay' : '');
+    : txt + (a && !a.ok ? ' — nhấp đúp để duyệt' : '') + (locked(f, wc) || (a && !a.ok) ? '' : ' — nhấp đúp để sửa') + (isOvr ? ' — đã sửa tay' : '');
 
   let inner: ReactNode;
   if (p.pend) {
@@ -104,10 +106,10 @@ function CellImpl(p: CellProps): JSX.Element {
     tip = 'Agent đề xuất: ' + p.pend.to + ' — duyệt trong khung Trợ lý AI';
     inner = <span className="aighost"><span className="aiold">{p.pend.kind === 'approve' ? 'nháp' : p.pend.from || ''}</span><span className="ainew">{'✦ ' + p.pend.to}</span></span>;
   } else if (v === null && txt === 'trống — bắt buộc') {
-    const pick = !!optsFor(f) && !locked(f);
+    const pick = !!optsFor(f) && !locked(f, wc);
     inner = (
-      <span className={'reqph' + (pick ? ' pick' : '') + (locked(f) ? ' lk' : '')} title={'Bắt buộc · ' + (pick ? 'bấm để chọn' : locked(f) ? 'chưa có dữ liệu' : 'bấm để nhập')}>
-        {(pick ? 'Chọn ' : locked(f) ? 'Thiếu ' : 'Nhập ') + phName(f)}{pick ? <i className="reqv" aria-hidden="true">▾</i> : !locked(f) && <i className="reqv" aria-hidden="true">✎</i>}
+      <span className={'reqph' + (pick ? ' pick' : '') + (locked(f, wc) ? ' lk' : '')} title={'Bắt buộc · ' + (pick ? 'bấm để chọn' : locked(f, wc) ? 'chưa có dữ liệu' : 'bấm để nhập')}>
+        {(pick ? 'Chọn ' : locked(f, wc) ? 'Thiếu ' : 'Nhập ') + phName(f)}{pick ? <i className="reqv" aria-hidden="true">▾</i> : !locked(f, wc) && <i className="reqv" aria-hidden="true">✎</i>}
       </span>
     );
   } else {
@@ -117,7 +119,7 @@ function CellImpl(p: CellProps): JSX.Element {
     else inner = txt;
     if (f.id === 'ma') inner = <span className="malink" data-poi={r.i} title={'Mở thông tin và báo cáo tuần của dự án ' + r.ma}>{inner}{MA_IC}</span>;
     if (SPILL_F.includes(f.id) && v && v.trim()) inner = <span className={'spill ' + spillCls(v)}>{inner}</span>;
-    if (!locked(f) && f.kind !== 'ai' && optsFor(f)) inner = <>{inner}<i className="cdd" aria-hidden="true">▾</i></>;
+    if (!locked(f, wc) && f.kind !== 'ai' && optsFor(f)) inner = <>{inner}<i className="cdd" aria-hidden="true">▾</i></>;
   }
 
   return (

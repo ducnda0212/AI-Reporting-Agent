@@ -36,10 +36,13 @@ def mutex_name_for_dir(directory: Path) -> str:
     return f"Local\\AIReportingAgent_{digest}"
 
 
-def acquire_instance_mutex(directory: Path, kernel32=None) -> int | None:
+def acquire_instance_mutex(directory: Path, kernel32=None):
     """Handle when this is the only instance for APP_DIR; None when another one already holds it."""
     # use_last_error: ctypes keeps GetLastError from being clobbered between the two calls
     kernel32 = kernel32 or ctypes.WinDLL("kernel32", use_last_error=True)
+    # a HANDLE is pointer-sized: the default int restype truncates it on 64-bit Windows
+    kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
     handle = kernel32.CreateMutexW(None, False, mutex_name_for_dir(directory))
     if kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
         return None
@@ -60,6 +63,30 @@ def focus_existing_window(title: str = WINDOW_TITLE, user32=None) -> bool:
 
 
 _WEBVIEW2_KEY = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+WEBVIEW2_MIN = (86, 0, 622, 0)  # pywebview's edgechromium backend needs the 86+ runtime
+DOTNET_462_RELEASE = 394802  # HKLM\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full\Release for .NET Framework 4.6.2
+_NDP_KEY = r"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+
+
+def dotnet462_installed(winreg=None) -> bool:
+    """pythonnet (pywebview's Windows backend) needs .NET Framework 4.6.2 or newer."""
+    if winreg is None:
+        try:
+            import winreg
+        except ImportError:  # non-Windows
+            return False
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _NDP_KEY) as key:
+            return int(winreg.QueryValueEx(key, "Release")[0]) >= DOTNET_462_RELEASE
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def _version(text: str) -> tuple[int, ...]:
+    try:
+        return tuple(int(p) for p in str(text).split("."))
+    except ValueError:
+        return ()
 
 
 def webview2_installed(winreg=None) -> bool:
@@ -77,9 +104,59 @@ def webview2_installed(winreg=None) -> bool:
                 pv = winreg.QueryValueEx(key, "pv")[0]
         except OSError:
             continue
-        if pv and pv != "0.0.0.0":
+        if _version(pv) >= WEBVIEW2_MIN:
             return True
     return False
+
+
+def _unblock_internal_files(directory: Path) -> None:
+    """Delete the Mark-of-the-Web (Zone.Identifier stream) from the bundle's .dll/.pyd/.exe: files taken out of a downloaded
+    zip carry it and .NET then refuses to load them (0x80131515). Locked, missing or non-NTFS files are skipped."""
+    try:
+        files = [p for p in Path(directory).rglob("*") if p.suffix.lower() in (".dll", ".pyd", ".exe")]
+    except OSError:
+        return
+    for f in files:
+        try:
+            os.remove(str(f) + ":Zone.Identifier")
+        except OSError:  # no stream, permission, or a filesystem without streams
+            pass
+
+
+def _check_writable_dir(directory: Path) -> str | None:
+    """None when `directory` can be created and written; otherwise a Vietnamese hint for the user."""
+    probe = Path(directory) / ".write-test"
+    try:
+        Path(directory).mkdir(parents=True, exist_ok=True)
+        probe.write_text("ok")
+        probe.unlink()
+        return None
+    except OSError:
+        return (f"Ứng dụng không ghi được vào thư mục:\n{directory}\n\n"
+                "Có thể bạn đang mở trực tiếp trong file .zip hoặc để trong Program Files. "
+                "Hãy giải nén toàn bộ ra một thư mục thường (ví dụ D:\\PMO-Reporting\\) rồi mở lại.")
+
+
+def _log_tail(log_file: Path, lines: int = 8) -> str:
+    try:
+        return "\n".join(Path(log_file).read_text(encoding="utf-8", errors="replace").splitlines()[-lines:])
+    except OSError:
+        return ""
+
+
+def _classify_startup_error(exc: BaseException, log_file: Path) -> str:
+    """Message for the dialog: the real cause when it can be told from the error, else the last lines of app.log."""
+    text = f"{exc.__class__.__name__} {exc}"
+    if "0x80131515" in text.lower() or "FileLoadException" in text:
+        return ("Windows đang chặn các file của ứng dụng vì tải từ Internet về.\n\n"
+                "Hãy đóng ứng dụng, chuột phải file .zip đã tải > Properties > tick 'Unblock' > OK, "
+                "giải nén lại rồi mở ứng dụng.\n\nChi tiết lỗi: " + str(log_file))
+    if "webview2" in text.lower():
+        return ("Không mở được cửa sổ ứng dụng. Máy có thể đang thiếu Microsoft Edge WebView2 Runtime (bản 86 trở lên).\n\n"
+                "Hãy tải và cài đặt tại: https://developer.microsoft.com/microsoft-edge/webview2/\n"
+                f"rồi mở lại ứng dụng.\n\nChi tiết lỗi: {log_file}")
+    tail = _log_tail(log_file)
+    return f"Ứng dụng gặp lỗi không mong đợi.\n\n{tail}\n\nChi tiết đầy đủ: {log_file}" if tail else f"Ứng dụng gặp lỗi không mong đợi.\n\nChi tiết lỗi: {log_file}"
 
 
 def _message_box(text: str, flags: int = MB_ICONERROR) -> None:
@@ -92,7 +169,7 @@ def _message_box(text: str, flags: int = MB_ICONERROR) -> None:
 def configure_headless_logging(log_dir: Path) -> dict:
     """Point None stdout/stderr (PyInstaller console=False) at log_dir/app.log; return a uvicorn log_config.
 
-    The config only uses logging.Formatter + FileHandler, so nothing ever calls stream.isatty().
+    The config only uses logging.Formatter + StreamHandler on one open file, so nothing ever calls isatty().
     """
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / "app.log"
@@ -101,18 +178,16 @@ def configure_headless_logging(log_dir: Path) -> dict:
             os.replace(log_file, log_file.with_name("app.log.1"))
     except OSError:
         pass
-    if sys.stdout is None or sys.stderr is None:
-        stream = open(log_file, "a", encoding="utf-8", buffering=1)
-        sys.stdout = sys.stdout or stream
-        sys.stderr = sys.stderr or stream
+    stream = open(log_file, "a", encoding="utf-8", buffering=1)  # the only handle on app.log: logging and stdout/stderr share it
+    sys.stdout = sys.stdout or stream
+    sys.stderr = sys.stderr or stream
     fmt = {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}
     return {
         "version": 1,
         "disable_existing_loggers": False,
         # uvicorn writes use_colors into formatters "default"/"access", so both names must exist
         "formatters": {"default": dict(fmt), "access": dict(fmt)},
-        "handlers": {"file": {"class": "logging.FileHandler", "filename": str(log_file),
-                              "encoding": "utf-8", "formatter": "default"}},
+        "handlers": {"file": {"class": "logging.StreamHandler", "stream": stream, "formatter": "default"}},
         # reset uvicorn loggers to propagate into root, even if something configured them earlier
         "loggers": {"uvicorn": {"handlers": [], "propagate": True},
                     "uvicorn.access": {"handlers": [], "propagate": True}},
@@ -182,8 +257,11 @@ class DesktopApi:
                 chosen = chosen[0] if chosen else None
             if not chosen:
                 return {"saved": False, "cancelled": True}
-            Path(chosen).write_bytes(data)
-            return {"saved": True, "path": str(chosen)}
+            target = Path(chosen)
+            if target.suffix.lower() != ".xlsx":  # the Save dialog does not append the extension on every Windows build
+                target = target.with_name(target.name + ".xlsx")
+            target.write_bytes(data)
+            return {"saved": True, "path": str(target)}
         except Exception as e:  # never raise through the JS bridge
             log.exception("save_excel failed")
             return {"saved": False, "error": str(e) or e.__class__.__name__}
@@ -194,7 +272,7 @@ def start_server(directory: Path, log_config: dict):
     from dotenv import load_dotenv
     import uvicorn
 
-    load_dotenv(directory / ".env")
+    load_dotenv(directory / ".env", override=True)  # the file beside the exe wins over variables inherited from Windows
     from server.app.main import app
 
     port = pick_port()
@@ -243,22 +321,32 @@ def smoke_test(directory: Path) -> int:
         _stop(server, thread)
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
+def _run(args: list[str]) -> int:
     directory = app_dir()
     if "--smoke-test" in args:
         return smoke_test(directory)
 
-    if acquire_instance_mutex(directory) is None:  # second launch: never touch logs/SQLite/WebView
+    mutex = acquire_instance_mutex(directory)  # held until the process ends
+    if mutex is None:  # second launch: never touch logs/SQLite/WebView
         if not focus_existing_window():
             _message_box("PMO Reporting đang chạy. Hãy mở cửa sổ ứng dụng trên thanh tác vụ.", MB_ICONINFORMATION)
         return 0
 
     storage = directory / "storage"
+    if hint := _check_writable_dir(storage):  # before the log: app.log lives in storage
+        _message_box(hint)
+        return 1
     log_file = storage / "logs" / "app.log"
     log_config = configure_headless_logging(log_file.parent)
+    if is_frozen():
+        _unblock_internal_files(directory / "_internal")
     if webview is None:
         _message_box("Thiếu thư viện pywebview, không mở được cửa sổ ứng dụng.")
+        return 1
+    if not dotnet462_installed():
+        log.error(".NET Framework 4.6.2+ not found in registry")
+        _message_box("Máy chưa có Microsoft .NET Framework 4.6.2 trở lên nên không mở được cửa sổ ứng dụng.\n\n"
+                     "Hãy cài tại: https://dotnet.microsoft.com/download/dotnet-framework\nrồi mở lại ứng dụng.")
         return 1
     webview2_msg = ("Không mở được cửa sổ ứng dụng. Máy có thể đang thiếu Microsoft Edge WebView2 Runtime.\n\n"
                     "Hãy tải và cài đặt tại: https://developer.microsoft.com/microsoft-edge/webview2/\n"
@@ -289,13 +377,23 @@ def main(argv: list[str] | None = None) -> int:
     window.events.closed += lambda: setattr(server, "should_exit", True)
     try:
         webview.start(gui="edgechromium", private_mode=False, storage_path=str(storage / "webview"))
-    except Exception:
+    except Exception as e:
         log.exception("webview start failed")
-        _message_box(webview2_msg)  # backstop if the registry check passed but WebView2 still fails
+        _message_box(_classify_startup_error(e, log_file))  # WebView2 still failing, a blocked assembly, or something else
         return 1
     finally:
         _stop(server, thread)
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    try:
+        return _run(args)
+    except Exception as e:  # a windowless exe must say what went wrong, not vanish
+        log.exception("launcher failed")
+        _message_box(_classify_startup_error(e, app_dir() / "storage" / "logs" / "app.log"))
+        return 1
 
 
 if __name__ == "__main__":

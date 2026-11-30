@@ -2,6 +2,7 @@
 import json
 import re
 import uuid
+from collections import Counter
 from datetime import datetime
 
 from pydantic import TypeAdapter
@@ -46,26 +47,26 @@ def catalog_groups(catalog: dict) -> list[GroupInfo]:
     return [GroupInfo(k=m[1] if (m := _GROUP_CODE.match(n)) else n, name=n) for n in names]
 
 
-def build_groups(catalog: dict, rows: list[ReportRow]) -> list[GroupInfo]:
-    """Template workstreams, then any group a row (e.g. a project new to the template) brings that they lack."""
-    groups = catalog_groups(catalog)
-    seen = {g.k for g in groups}
+def build_groups(_catalog: dict, rows: list[ReportRow]) -> list[GroupInfo]:
+    """Workstreams of the imported rows in first-appearance order, so the grid and the Excel export list the same groups."""
+    seen: dict[str, GroupInfo] = {}
     for r in rows:
         if r.g and r.g not in seen:
-            seen.add(r.g)
-            groups.append(GroupInfo(k=r.g, name=r.mang or r.g))
-    return groups
+            seen[r.g] = GroupInfo(k=r.g, name=r.mang or r.g)
+    return list(seen.values())
 
 
 def run_pipeline(
     file_bytes: bytes, filename: str, cycle_id: str, baseline: IngestSession | None,
     mapping=None, assignments: dict[str, str] | None = None, overrides: dict[str, dict[str, str]] | None = None,
     current: IngestSession | None = None, src_overrides: dict[str, str] | None = None, vm_overrides=None,
-    sheet_index: int = 0,
+    sheet_index: int = 0, base_overrides: dict[str, dict[str, str]] | None = None,
 ) -> tuple[IngestResponse, list[ReportRow], list[str]]:
     """`baseline`: previous upload of the cycle (diff base). `current`: the session being recalculated, whose manual
     overrides are carried (a plain upload carries the baseline's). Extras: `mapping` (MappingConfig|None),
-    `assignments` ({orphan key: ma}), `overrides` ({ma: {field: value}}), unsaved `src_overrides` / `vm_overrides`."""
+    `assignments` ({orphan key: ma}), `overrides` ({uid | key | ma: {field: value}}), unsaved `src_overrides` / `vm_overrides`.
+    `base_overrides` ({uid | key | unique ma: fields}), when given, is the authoritative saved set: the carried session's own
+    overrides are not merged in, so a value the user reverted stays reverted."""
     if bad := sorted(set(src_overrides or {}) - MAPPABLE):
         raise ValueError(f"E_SRC_OVERRIDE_INVALID_FIELD: {', '.join(bad)}")
     tab = read_tabular(file_bytes, filename, sheet_index=sheet_index)
@@ -79,9 +80,15 @@ def run_pipeline(
     prev_source = _ROWS.validate_json(baseline.source_rows_json) if baseline else None
     carry = current or baseline
     carried = match_prev(json.loads(carry.response_json)["rows"], source_rows) if carry else [None] * len(source_rows)
-    merged: dict[str, dict[str, str]] = {}  # row uid -> carried overrides, then the request's ({ma: fields}) on top
+    merged: dict[str, dict[str, str]] = {}  # row uid -> carried overrides, then the request's on top
+    ma_count = Counter(r.ma for r in source_rows)
     for uid, row, prev in zip(row_uids([(r.key, r.ma) for r in source_rows]), source_rows, carried):
-        if fields := {**((prev or {}).get("ovr") or {}), **(overrides or {}).get(row.ma, {})}:
+        if base_overrides is None:
+            base = (prev or {}).get("ovr") or {}
+        else:  # a bare ma names one row only when it is unique
+            base = base_overrides.get(uid) or base_overrides.get(row.key) or (base_overrides.get(row.ma) if ma_count[row.ma] == 1 else None) or {}
+        asked = (overrides or {}).get(uid) or (overrides or {}).get(row.key) or (overrides or {}).get(row.ma) or {}
+        if fields := {**base, **asked}:
             merged[uid] = fields
     diff, rows = compute_diff(prev_source, source_rows, merged)
     if baseline:

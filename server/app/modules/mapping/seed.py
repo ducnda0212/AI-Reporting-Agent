@@ -24,23 +24,23 @@ _SOURCES: dict[str, tuple] = {
     "viec": ("Công việc", "derived", "Summary", []),
     "muctieu": ("Mục tiêu", "derived", "Description", []),
     "kpi": ("KPI", _J, "Custom field (KPI/Outcome)", []),
-    "pic": ("PIC", _J, "Assignee", ["Custom field (PO)", "Custom field (Tech lead)"]),
+    "pic": ("PIC", _J, "Assignee", ["Custom field (PO)", "Custom field (Tech lead)", "Custom field (Tech Lead )", "Custom field (Tech Lead)"]),
     "start": ("Ngày bắt đầu", _J, "Custom field (Start date)", []),
     "end": ("Ngày kết thúc", _J, "Due date", []),
     "tt": ("Trạng thái", _J, "Status", ["Status category"]),
     "td": ("Tiến độ", _J, "Custom field (Progress)", []),
     "milestone": ("Milestone", "derived", "Description", []),
     "buocso": ("Bước trong AI Lifecycle", _J, "Custom field (AI Lifecycle)", ["Custom field (Phase)"]),
-    "gdk": ("GĐK QLTT", _J, "Custom field (Board of Management)", ["Custom field (Team Name)"]),
-    "phong": ("Phòng chịu trách nhiệm", _J, "Custom field (Team Name)", ["Custom field (Department)"]),
+    "gdk": ("GĐK QLTT", "manual", "", []),
+    "phong": ("Phòng chịu trách nhiệm", _J, "Team Name", ["Custom field (Team Name)"]),
     "bo": ("Business Owner", _J, "Custom field (Business Owner)", []),
     "po": ("Product Owner", _J, "Custom field (PO)", ["Custom field (Product manager)"]),
     "swe": ("BE/FE/DevOps (Software Engineer)", "derived", "Custom field (Dev-BE)", []),
     "prio": ("Priority (Final)", _J, "Priority", ["Custom field (Priority)"]),
     "tt1": ("TRẠNG THÁI 1", "derived", "", []),
-    "loai": ("Loại dự án", "manual", "", []),
+    "loai": ("Loại dự án", _J, "Custom field (Focus Areas)", ["Custom field (Work category)"]),
     "link": ("Link Confluence", "derived", "Custom field (PRD)", []),
-    "market": ("Market", "manual", "", []),
+    "market": ("Market", _J, "Custom field (Region)", []),
     "buoc": ("AI Lifecycle", _J, "Custom field (AI Lifecycle)", ["Custom field (Phase)"]),
 }
 _REQUIRED = {"pic", "start", "end"}
@@ -96,7 +96,7 @@ _DRAFT_COLUMNS = {  # session_drafts columns added in Stage 2: name -> DDL
     "fmt_json": "TEXT NOT NULL DEFAULT '{}'", "wrap_json": "TEXT NOT NULL DEFAULT '{}'",
     "touched_json": "TEXT NOT NULL DEFAULT '{}'", "hidden_json": "TEXT NOT NULL DEFAULT '{}'",
     "pin_viec": "BOOLEAN NOT NULL DEFAULT 1", "ex_cols": "VARCHAR NOT NULL DEFAULT 'vis'",
-    "lock_by": "VARCHAR NOT NULL DEFAULT 'Khuê'", "log_seq": "INTEGER NOT NULL DEFAULT 0",
+    "lock_by": "VARCHAR NOT NULL DEFAULT ''", "log_seq": "INTEGER NOT NULL DEFAULT 0",
     "lock_seq": "INTEGER NOT NULL DEFAULT 0",
 }
 
@@ -173,12 +173,35 @@ def _upgrade_phong(cfg: MappingConfig) -> bool:
     return False
 
 
+_OLD_DEFAULTS = {  # field_id -> (source_type, source_field, fallbacks) of factory defaults that later rules replaced
+    "pic": [("jira", "Assignee", ["Custom field (PO)", "Custom field (Tech lead)"])],
+    "gdk": [("jira", "Custom field (Board of Management)", ["Custom field (Team Name)"])],
+    "phong": [("jira", "Custom field (Team Name)", ["Custom field (Department)"]), ("jira", "Custom field (Department)", [])],
+    "loai": [("manual", "", [])],
+    "market": [("manual", "", [])],
+}
+
+
+def _upgrade_rules(cfg: MappingConfig) -> bool:
+    """Move the stored default mapping to the current default rules, only for columns still holding a previous factory default."""
+    fresh = {c["field_id"]: c for c in default_columns()}
+    cols, changed = json.loads(cfg.columns_json), False
+    for c in cols:
+        old = _OLD_DEFAULTS.get(c["field_id"])
+        if old and (c["source_type"], c.get("source_field", ""), c.get("fallbacks", [])) in old:
+            c.update({k: fresh[c["field_id"]][k] for k in ("source_type", "source_field", "fallbacks")})
+            changed = True
+    if changed:
+        cfg.columns_json = json.dumps(cols, ensure_ascii=False)
+    return changed
+
+
 def seed_default_mapping(db: Session) -> MappingConfig:
     """Idempotent: create the default mapping on an empty table, otherwise return the existing one."""
     _upgrade_stored(db)
     existing = db.get(MappingConfig, DEFAULT_MAPPING_ID)
     if existing is not None:
-        if _add_new_default_values(existing) | _upgrade_phong(existing):
+        if _add_new_default_values(existing) | _upgrade_phong(existing) | _upgrade_rules(existing):
             db.commit()
         return existing
     cfg = MappingConfig(

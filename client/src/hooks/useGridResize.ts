@@ -38,7 +38,7 @@ export function useGridResize(): void {
 
     const startCol = (f: FieldId, x: number): void => {
       const th = document.querySelector<HTMLElement>('.gridwrap th .hd[data-f="' + f + '"]')?.closest('th');
-      if (th) { colDrag = { f, x0: x, w0: th.getBoundingClientRect().width, th, w: 0 }; body.classList.add('colresizing'); }
+      if (th) { colDrag = { f, x0: x, w0: th.getBoundingClientRect().width / zoomK(), th, w: 0 }; body.classList.add('colresizing'); }
     };
     const startRow = (i: number, tr: HTMLElement, y: number): void => {
       rzRow = { i, tr, y, h: tr.getBoundingClientRect().height / zoomK(), nh: 0 };
@@ -67,7 +67,7 @@ export function useGridResize(): void {
 
     const move = (e: MouseEvent): void => {
       if (colDrag) {
-        const w = Math.max(60, Math.min(640, colDrag.w0 + e.clientX - colDrag.x0)), px = w + 'px';
+        const w = Math.max(60, Math.min(640, colDrag.w0 + (e.clientX - colDrag.x0) / zoomK())), px = w + 'px';
         colDrag.w = w; colDrag.th.style.width = colDrag.th.style.minWidth = colDrag.th.style.maxWidth = px;
         document.querySelectorAll<HTMLElement>('.gridwrap td [data-f="' + colDrag.f + '"]').forEach((x) => { x.style.width = px; x.style.maxWidth = px; });
         return;

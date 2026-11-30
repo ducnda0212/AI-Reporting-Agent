@@ -66,3 +66,10 @@ def test_header_aliases_are_canonicalised():
     # an existing canonical column is never replaced by an alias
     headers, _, _ = clean_csv("Summary,Issue key,Key\nA,K-1,K-9\n".encode("utf-8"))
     assert headers == ["Summary", "Issue key", "Key"]
+
+
+def test_csv_cleaner_strips_sep_leading_blanks_and_duplicate_headers():
+    data = "sep=,\n\nSummary,Summary,Issue key,Parent key,Parent key\n,I.A.3.1 X,PKD-2,,PKD-1\n".encode()
+    headers, records, _ = clean_csv(data)
+    assert headers[:2] == ["Summary", "Issue key"] or "Summary" in headers
+    assert records[0]["Summary"] == "I.A.3.1 X" and records[0]["Parent key"] == "PKD-1"

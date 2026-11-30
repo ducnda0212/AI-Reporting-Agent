@@ -85,8 +85,20 @@ def _mk(y: int, m: int, d: int) -> date | None:
         return None
 
 
-def parse_jira_date(val: str | None) -> date | None:
-    """Locale-proof parse of Jira dates; the time part is ignored."""
+def infer_column_day_first(values: list[str]) -> bool:
+    """One order for a whole date column: D/M/Y when any first part is > 12, M/D/Y when any second is (Jira default)."""
+    for v in values:
+        if m := re.match(r"\s*(\d{1,2})/(\d{1,2})/\d{4}", v or ""):
+            a, b = int(m.group(1)), int(m.group(2))
+            if a > 12:
+                return True
+            if b > 12:
+                return False
+    return False
+
+
+def parse_jira_date(val: str | None, day_first: bool = False) -> date | None:
+    """Locale-proof parse of Jira dates; the time part is ignored. `day_first`: a/b/Y is D/M/Y (see infer_column_day_first)."""
     if not val:
         return None
     s = val.strip()
@@ -97,6 +109,6 @@ def parse_jira_date(val: str | None) -> date | None:
         return _mk(int(m.group(3)), mon, int(m.group(1))) if mon else None
     if m := re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", s):
         a, b, y = map(int, m.groups())
-        # shortcut: ambiguous a/b/Y is read as M/D/Y (Jira export format); upgrade if exports change
-        return _mk(y, a, b) or _mk(y, b, a)
+        # shortcut: ambiguous a/b/Y defaults to M/D/Y (Jira export format) unless the column says D/M/Y
+        return (_mk(y, b, a) or _mk(y, a, b)) if day_first else (_mk(y, a, b) or _mk(y, b, a))
     return None

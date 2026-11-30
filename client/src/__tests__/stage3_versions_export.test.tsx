@@ -3,7 +3,9 @@ import { setCycle } from '@/data/constants';
 import { getState, mutate, resetStore, scheduleDraftSync } from '@/store';
 import { initStage1Bootstrap } from '@/store/actions/flow';
 import { api } from '@/services/api';
-import { doExport, doLock, reExport, verOpen, vlEdit, vlExitEdit } from '@/store/actions/versions';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { doExport, doLock, reExport, styleDirty, verOf, verOpen, vlEdit, vlExitEdit } from '@/store/actions/versions';
 import type { IngestResponse, VersionItem } from '@/types';
 import { FIXTURE_WEEKS } from './fixtures';
 
@@ -20,7 +22,7 @@ describe('Giai đoạn 3: chốt bản, xuất Excel và mở lại bản qua m�
   it('doLock lưu lên máy chủ, doExport tải file thật kèm hai tuỳ chọn ghi file', async () => {
     mutate((d) => {
       d.loaded = true; d.sessionId = 's1'; d.cycleId = '2026_11_w4'; d.weeks = W4_WEEKS; d.fileName = 'g.csv'; d.activeToday = '2026-11-26';
-      d.allRows = [{ i: 0, real: true, ma: 'I.C.1.2', viec: 'T1', ovr: { pic: 'Manual' }, ai: {}, reasons: {}, stages: [], note: 'Raw · note', w4ht: 'Done W4' } as never];
+      d.allRows = [{ i: 0, key: 'PKD-2', real: true, ma: 'I.C.1.2', viec: 'T1', ovr: { pic: 'Manual' }, ai: {}, reasons: {}, stages: [], note: 'Raw · note', w4ht: 'Done W4' } as never];
       d.fmt = { '0|w4ht': { b: true } };
     });
     const lockSpy = vi.spyOn(api, 'lockReport').mockResolvedValue(VER);
@@ -29,8 +31,8 @@ describe('Giai đoạn 3: chốt bản, xuất Excel và mở lại bản qua m�
     const locked = await doLock('Khuê', 'N');
     expect(locked?.id).toBe(VER.id);
     const sent = lockSpy.mock.calls[0][0];
-    expect(sent).toMatchObject({ session_id: 's1', cycle_id: '2026_11_w4', wk: 'w4', by: 'Khuê', raw_notes: { 'I.C.1.2': 'Raw · note' }, fmt: { 'I.C.1.2|w4ht': { b: true } } });
-    expect(sent.snap['I.C.1.2|w4ht']).toBe('Done W4'); // tuần đang làm (w4) được chụp, không còn bị '—'
+    expect(sent).toMatchObject({ session_id: 's1', cycle_id: '2026_11_w4', wk: 'w4', by: 'Khuê', raw_notes: { 'PKD-2': 'Raw · note' }, fmt: { 'PKD-2|w4ht': { b: true } } });
+    expect(sent.snap['PKD-2|w4ht']).toBe('Done W4'); // tuần đang làm (w4) được chụp, không còn bị '—'
     expect(getState().versions.map((v) => v.id)).toEqual([VER.id]);
     expect(getState().lockSeq).toBe(getState().logSeq);
 
@@ -108,6 +110,7 @@ describe('Giai đoạn 3: chốt bản, xuất Excel và mở lại bản qua m�
       mutate((d) => { d.loaded = true; d.weeks = W4_WEEKS; d.activeToday = '2026-11-26'; d.versions = [VER]; });
       vi.spyOn(api, 'exportExcel').mockResolvedValue({ blob: new Blob(['XLSX']), fileName: FN });
       vi.spyOn(api, 'downloadVersionExcel').mockResolvedValue({ blob: new Blob(['XLSX']), fileName: FN });
+      vi.spyOn(api, 'confirmExport').mockResolvedValue(VER);
       return save;
     };
     afterEach(() => vi.unstubAllGlobals());
@@ -194,5 +197,67 @@ describe('Giai đoạn 3: chốt bản, xuất Excel và mở lại bản qua m�
       expect(s.log).toBe(before.log);
       expect(save).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('Xuất file: chốt xác nhận trên Desktop, khớp tháng, đổi định dạng, nhãn', () => {
+  const FN = 'x.xlsx';
+  const base = (extra: Partial<VersionItem> = {}) => mutate((d) => {
+    d.loaded = true; d.sessionId = 's1'; d.cycleId = '2026_11_w4'; d.weeks = W4_WEEKS; d.activeToday = '2026-11-26';
+    d.versions = [{ ...VER, ...extra }];
+  });
+
+  it('Desktop: xuất với commit_export=false rồi chỉ xác nhận khi đã lưu; huỷ thì không xác nhận', async () => {
+    const save = vi.fn().mockResolvedValueOnce({ saved: false, cancelled: true }).mockResolvedValueOnce({ saved: true });
+    vi.stubGlobal('window', { pywebview: { api: { save_excel: save } } });
+    vi.stubGlobal('document', {});
+    base();
+    const exp = vi.spyOn(api, 'exportExcel').mockResolvedValue({ blob: new Blob(['X']), fileName: FN });
+    const confirm = vi.spyOn(api, 'confirmExport').mockResolvedValue(VER);
+    expect(await doExport(FN)).toBeNull();
+    expect(exp).toHaveBeenLastCalledWith(expect.objectContaining({ commit_export: false, is_edit_wk: false }));
+    expect(confirm).not.toHaveBeenCalled();
+    await doExport(FN);
+    expect(confirm).toHaveBeenCalledWith(VER.id, { file_name: FN, is_edit_wk: false });
+    vi.unstubAllGlobals();
+  });
+
+  it('trình duyệt: máy chủ tự ghi nhận (commit_export=true) và không gọi confirmExport', async () => {
+    base();
+    const exp = vi.spyOn(api, 'exportExcel').mockResolvedValue({ blob: new Blob(['X']), fileName: FN });
+    const confirm = vi.spyOn(api, 'confirmExport');
+    await doExport(FN);
+    expect(exp).toHaveBeenCalledWith(expect.objectContaining({ commit_export: true }));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('bản chốt chỉ khớp tuần của tháng đang làm', async () => {
+    base({ cycle_id: '2026_10_w4', id: 'ver_2026_10_w4_v1' });
+    const exp = vi.spyOn(api, 'exportExcel');
+    expect(await doExport(FN)).toBeNull();
+    expect(exp).not.toHaveBeenCalled();
+    expect(verOf(getState(), 'w4')).toBeUndefined();
+    base();
+    expect(verOf(getState(), 'w4')?.id).toBe(VER.id);
+  });
+
+  it('đổi định dạng / ngắt dòng / cột ẩn so với bản chốt thì coi là chưa chốt', () => {
+    mutate((d) => {
+      d.loaded = true; d.weeks = W4_WEEKS; d.cycleId = '2026_11_w4';
+      d.allRows = [{ i: 0, key: 'PKD-2', real: true, ma: 'I.C.1.2', ovr: {}, ai: {}, reasons: {}, stages: [] } as never];
+    });
+    const saved = { ...VER, fmt: {}, wrap: {}, hidden: { ...getState().hidden } as VersionItem['hidden'] };
+    expect(styleDirty(getState(), saved)).toBe(false);
+    mutate((d) => { d.fmt = { '0|w4ht': { b: true } }; });
+    expect(styleDirty(getState(), saved)).toBe(true);
+    expect(styleDirty(getState(), { ...saved, fmt: { 'PKD-2|w4ht': { b: true } } })).toBe(false);
+    mutate((d) => { d.fmt = {}; d.hidden = { ...d.hidden, kpi: !d.hidden.kpi } as never; });
+    expect(styleDirty(getState(), saved)).toBe(true);
+  });
+
+  it('ExportModal ghi đúng nhãn "chỉ xuất khối tuần hiện tại"', () => {
+    const html = readFileSync(resolve(__dirname, '../components/modals/ExportModal.tsx'), 'utf8');
+    expect(html).toContain('Chỉ xuất khối tuần hiện tại (để trống các tuần khác)');
+    expect(html).toContain('disabled={busy}');
   });
 });

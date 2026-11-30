@@ -45,6 +45,13 @@ class ExportExcelRequest(ApiModel):
     hidden: dict[str, bool] | None = None  # None = the hidden columns saved with the version
     only_current_week: bool = False
     append_override_note: bool = True
+    commit_export: bool = True  # False: just build the file (Desktop asks where to save first), POST confirm-export once saved
+    is_edit_wk: bool = False  # editing an older week: the export is not logged on the current week's draft
+
+
+class ConfirmExportRequest(ApiModel):
+    file_name: str = ""
+    is_edit_wk: bool = False
 
 
 class VersionOut(ApiModel):

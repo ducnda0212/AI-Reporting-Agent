@@ -36,7 +36,7 @@ class SessionDraft(Base):
     hidden_json: Mapped[str] = mapped_column(Text, default="{}", server_default="{}")
     pin_viec: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     ex_cols: Mapped[str] = mapped_column(String, default="vis", server_default="vis")
-    lock_by: Mapped[str] = mapped_column(String, default="Khuê", server_default="Khuê")
+    lock_by: Mapped[str] = mapped_column(String, default="", server_default="")
     log_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     lock_seq: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, onupdate=datetime.now)

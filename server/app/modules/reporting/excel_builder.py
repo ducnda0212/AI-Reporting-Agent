@@ -8,6 +8,7 @@ from typing import Literal
 
 import openpyxl
 from openpyxl.styles import PatternFill
+from openpyxl.worksheet.cell_range import MultiCellRange
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from server.app.core.config import settings
@@ -85,11 +86,15 @@ def _lines(value) -> list[str]:
     return ["0" * 10] if isinstance(value, date) else str(value).split("\n")
 
 
-def _auto_fit(ws, last_row: int) -> None:
-    """Column widths from row 2 + data (clamped per column kind), then row heights from the wrapped line count."""
+def _auto_fit(ws, last_row: int, tpl_widths: dict[str, float], base_height: float) -> None:
+    """Fill column widths the template leaves open (from row 2 + data), then row heights from the wrapped line count.
+    Template widths and the template row height stay as the floor."""
     widths = {}
     for c in range(1, len(COLUMN_FIELDS) + 1):
         letter = get_column_letter(c)
+        if letter in tpl_widths:
+            widths[letter] = tpl_widths[letter]
+            continue
         head = ws.cell(2, c).value
         need = math.ceil(len(str(head)) / 2) if head else 0  # row 2 is ~2 lines tall
         for r in range(FIRST_ROW, last_row + 1):
@@ -99,9 +104,10 @@ def _auto_fit(ws, last_row: int) -> None:
         widths[letter] = 5 if COLUMN_FIELDS[letter] == "x" else max(lo, min(hi, need + 2))
         ws.column_dimensions[letter].width = widths[letter]
     for r in range(FIRST_ROW, last_row + 1):
-        n = max([sum(max(1, math.ceil(len(line) / max(1, widths[get_column_letter(c)] - 2))) for line in _lines(v))
-                 for c in range(1, len(COLUMN_FIELDS) + 1) if (v := ws.cell(r, c).value) is not None], default=1)
-        ws.row_dimensions[r].height = max(22.0, min(260.0, n * 15.5 + 8.0))
+        n = max([sum(max(1, math.ceil(len(line) / max(1, widths[get_column_letter(c)] - 2))) if cell.alignment.wrap_text else 1
+                     for line in _lines(v))
+                 for c in range(1, len(COLUMN_FIELDS) + 1) if (v := (cell := ws.cell(r, c)).value) is not None], default=1)
+        ws.row_dimensions[r].height = max(base_height, min(260.0, n * 15.5 + 8.0))
 
 
 def build_excel_from_version(
@@ -118,8 +124,13 @@ def build_excel_from_version(
         if name != SHEET:
             del wb[name]
     wb.active = 0
+    tpl_widths = {get_column_letter(i): d.width for d in ws.column_dimensions.values() if d.width and d.min
+                  for i in range(d.min, (d.max or d.min) + 1)}
+    base_height = ws.row_dimensions[FIRST_ROW].height or 22.0
     for k, d in ws.column_dimensions.items():  # split grouped <col> ranges so per-letter widths never overlap
         d.min = d.max = column_index_from_string(k)
+    for letter, w in tpl_widths.items():
+        ws.column_dimensions[letter].width = w
     month = int(version.cycle_id[5:7])
     for cell, w in zip(WEEK_LABELS, weeks_for_cycle(version.cycle_id)):
         ws[cell].value = f"Tuần {w['week']:02d}/{month:02d} (từ {w['start']:%d/%m} - {w['end']:%d/%m/%Y})"
@@ -134,16 +145,19 @@ def build_excel_from_version(
         ws.delete_rows(FIRST_ROW + n, body - n)
         for r in [r for r in ws.row_dimensions if r > last]:
             del ws.row_dimensions[r]
-    for r in range(TEMPLATE_LAST_ROW + 1, last + 1):
+    for r in range(TEMPLATE_LAST_ROW + 1, last + 1):  # rows past the template keep the pattern of its last body row
         for c in range(1, len(COLUMN_FIELDS) + 1):
-            ws.cell(r, c)._style = copy(ws.cell(FIRST_ROW, c)._style)
+            ws.cell(r, c)._style = copy(ws.cell(TEMPLATE_LAST_ROW, c)._style)
+    for dv in ws.data_validations.dataValidation:  # the I / J dropdowns follow the data rows
+        col = get_column_letter(next(iter(dv.sqref.ranges)).min_col)
+        dv.sqref = MultiCellRange(f"{col}{FIRST_ROW}:{col}{max(TEMPLATE_LAST_ROW, last)}")
 
     cur_block = int(version.wk[1]) - 1
     prev_mang = None
     for row, snap_ma in enumerate(snap_mas, FIRST_ROW):
         for letter, fid in COLUMN_FIELDS.items():
             idx, key = column_index_from_string(letter), f"{snap_ma}|{fid}"
-            if fid == "x":
+            if fid == "x" or (ex_cols == "vis" and hidden.get(fid) and fid != "ma"):  # a hidden column leaks no values
                 continue
             if fid == "mang":
                 value = snap.get(key) or ""
@@ -161,7 +175,7 @@ def build_excel_from_version(
             else:
                 continue
             _put(ws, row, letter, fid, value, fmt, wrap, key)
-    _auto_fit(ws, last)
+    _auto_fit(ws, last, tpl_widths, base_height)
     for letter, fid in COLUMN_FIELDS.items():
         ws.column_dimensions[letter].hidden = ex_cols == "vis" and bool(hidden.get(fid)) and fid != "ma"
     when = version.locked_at or datetime.now()

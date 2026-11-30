@@ -76,3 +76,48 @@ def test_settings_creates_storage_dirs(tmp_path):
     s = Settings(STORAGE_DIR=str(tmp_path / "st"), _env_file=None)
     assert Path(s.UPLOADS_DIR).is_dir() and Path(s.EXPORTS_DIR).is_dir() and Path(s.TEMPLATES_DIR).is_dir()
     assert s.FIXTURES_DIR == str(tmp_path / "st" / "fixtures")
+
+
+def test_database_url_survives_special_characters_in_the_install_path(tmp_path):
+    from sqlalchemy.engine import make_url
+    from server.app.core.config import Settings
+    odd = tmp_path / "My Apps #1 100%"
+    s = Settings(STORAGE_DIR=str(odd), DATABASE_URL="", _env_file=None)
+    assert make_url(s.DATABASE_URL).database == (odd / "pmo_reporting.db").as_posix()
+    import server.app.core.database as database
+    database.ensure_sqlite_dir(s.DATABASE_URL)
+    assert odd.is_dir()
+
+
+def test_relative_storage_paths_resolve_against_the_app_dir(tmp_path, monkeypatch):
+    from server.app.core import paths
+    from server.app.core.config import Settings
+    monkeypatch.setattr(paths, "app_dir", lambda: tmp_path)
+    monkeypatch.setattr("server.app.core.config.resolve_app_relative", paths.resolve_app_relative)
+    s = Settings(STORAGE_DIR="data", UPLOADS_DIR="up", EXPORTS_DIR="", TEMPLATES_DIR="", FIXTURES_DIR="", _env_file=None)
+    assert Path(s.STORAGE_DIR) == tmp_path / "data" and Path(s.UPLOADS_DIR) == tmp_path / "up"
+    assert Path(s.EXPORTS_DIR) == tmp_path / "data" / "exports"
+
+
+def test_sqlite_engine_uses_wal_and_busy_timeout():
+    from server.app.core.database import engine
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql("PRAGMA journal_mode").scalar() == "wal"
+        assert conn.exec_driver_sql("PRAGMA busy_timeout").scalar() == 5000
+
+
+def test_cors_origins_never_contain_none(monkeypatch):
+    from fastapi.middleware.cors import CORSMiddleware
+    from server.app.main import app
+    cors = next(m for m in app.user_middleware if m.cls is CORSMiddleware)
+    assert all(isinstance(o, str) and o for o in cors.kwargs["allow_origins"])
+
+
+def test_index_html_has_no_external_font_so_the_app_loads_offline():
+    html = (Path(__file__).resolve().parents[2] / "client" / "index.html").read_text(encoding="utf-8")
+    assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html
+
+
+def test_pyinstaller_spec_does_not_bundle_repo_fixtures():
+    spec = (Path(__file__).resolve().parents[2] / "desktop" / "ai_reporting.spec").read_text(encoding="utf-8")
+    assert "'fixtures'" not in spec

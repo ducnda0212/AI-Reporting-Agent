@@ -84,9 +84,9 @@ def test_default_mapping_cannot_be_deleted_and_clone_is_independent():
 def test_upload_includes_dynamic_groups_for_all_returned_rows():
     csv_bytes = (
         "Summary,Issue key,Issue Type,Status\n"
-        "I.1.6.5 Chuẩn hóa sự cố,PMO-1,Epic,In Progress\n"
-        "x.x.20 Cảnh báo SLA,PMO-2,Epic,To Do\n"
-        "I.Z.9.1 Dự án mới ngoài mẫu,PMO-3,Epic,To Do\n"
+        "I.1.6.5 Chuẩn hóa sự cố,PMO-1,Task,In Progress\n"
+        "x.x.20 Cảnh báo SLA,PMO-2,Task,To Do\n"
+        "I.Z.9.1 Dự án mới ngoài mẫu,PMO-3,Task,To Do\n"
     ).encode("utf-8")
     res = _upload(csv_bytes, name="extra.csv", cycle="2026_03_w1")
     assert res.status_code == 200

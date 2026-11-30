@@ -141,3 +141,116 @@ def test_gui_shows_message_and_exits_when_webview2_missing(tmp_path, monkeypatch
     assert len(boxes) == 1 and "WebView2" in boxes[0]
     fake_webview.start.assert_not_called()
     fake_webview.create_window.assert_not_called()
+
+
+def test_unblock_internal_files_removes_mark_of_the_web_and_never_raises(tmp_path, monkeypatch):
+    import os
+
+    internal = tmp_path / "_internal" / "sub"
+    internal.mkdir(parents=True)
+    dll, txt, missing = internal / "a.dll", internal / "b.txt", internal / "c.pyd"
+    for f in (dll, txt, missing):
+        f.write_bytes(b"x")
+    try:
+        for f in (dll, txt):
+            Path(str(f) + ":Zone.Identifier").write_text("[ZoneTransfer]\nZoneId=3\n")
+    except OSError:
+        import pytest
+        pytest.skip("filesystem without alternate data streams")
+    launcher._unblock_internal_files(tmp_path / "_internal")
+    assert not os.path.exists(str(dll) + ":Zone.Identifier")   # .dll cleared
+    assert os.path.exists(str(txt) + ":Zone.Identifier")       # only .dll/.pyd/.exe are touched
+    monkeypatch.setattr(os, "remove", MagicMock(side_effect=PermissionError))
+    launcher._unblock_internal_files(tmp_path / "_internal")   # locked file: ignored
+    launcher._unblock_internal_files(tmp_path / "does-not-exist")
+
+
+def test_dotnet462_installed_needs_release_394802():
+    def reg(release=None, error=None):
+        r = MagicMock()
+        r.HKEY_LOCAL_MACHINE = 1
+        r.OpenKey.return_value.__enter__.return_value = "k"
+        if error:
+            r.OpenKey.side_effect = error
+        r.QueryValueEx.return_value = (release, 4)
+        return r
+    assert launcher.dotnet462_installed(winreg=reg(394802)) is True
+    assert launcher.dotnet462_installed(winreg=reg(528040)) is True
+    assert launcher.dotnet462_installed(winreg=reg(394254)) is False  # 4.6.1
+    assert launcher.dotnet462_installed(winreg=reg(error=FileNotFoundError())) is False
+
+
+def test_webview2_installed_needs_version_86_0_622_0():
+    assert launcher.webview2_installed(winreg=_fake_winreg(pv="86.0.622.0")) is True
+    assert launcher.webview2_installed(winreg=_fake_winreg(pv="100.0.1.0")) is True
+    assert launcher.webview2_installed(winreg=_fake_winreg(pv="85.0.564.70")) is False
+    assert launcher.webview2_installed(winreg=_fake_winreg(pv="86.0.621.99")) is False
+    assert launcher.webview2_installed(winreg=_fake_winreg(pv="not-a-version")) is False
+
+
+def test_check_writable_dir_returns_hint_when_the_folder_is_not_writable(tmp_path, monkeypatch):
+    assert launcher._check_writable_dir(tmp_path / "storage") is None
+    assert (tmp_path / "storage").is_dir() and not list((tmp_path / "storage").iterdir())  # probe file removed
+    (tmp_path / "blocked").write_text("a file where the folder should be")
+    hint = launcher._check_writable_dir(tmp_path / "blocked")
+    assert hint and "giải nén" in hint
+    monkeypatch.setattr(Path, "mkdir", MagicMock(side_effect=PermissionError))
+    assert launcher._check_writable_dir(tmp_path / "new") and "giải nén" in launcher._check_writable_dir(tmp_path / "new")
+
+
+def test_classify_startup_error_names_the_real_cause(tmp_path):
+    log = tmp_path / "app.log"
+    log.write_text("l1\nl2\nboom line\n", encoding="utf-8")
+    blocked = launcher._classify_startup_error(OSError("Could not load file or assembly (0x80131515)"), log)
+    assert "Unblock" in blocked or "chặn" in blocked
+    assert "WebView2" in launcher._classify_startup_error(Exception("WebView2 runtime not found"), log)
+    other = launcher._classify_startup_error(ValueError("weird"), log)
+    assert "boom line" in other and "weird" not in blocked
+
+
+def test_save_excel_appends_xlsx_when_the_user_typed_a_bare_name(tmp_path):
+    window = MagicMock()
+    window.create_file_dialog.return_value = str(tmp_path / "bao-cao")
+    res = launcher.DesktopApi(window).save_excel("x.xlsx", base64.b64encode(b"DATA").decode())
+    assert res["saved"] is True and (tmp_path / "bao-cao.xlsx").read_bytes() == b"DATA"
+
+
+def test_headless_logging_opens_app_log_once_and_shares_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    cfg = launcher.configure_headless_logging(tmp_path / "logs")
+    stream = cfg["handlers"]["file"]["stream"]
+    assert sys.stdout is stream and sys.stderr is stream and Path(stream.name) == tmp_path / "logs" / "app.log"
+    assert cfg["handlers"]["file"]["class"] == "logging.StreamHandler"
+    stream.close()
+
+
+def test_mutex_handle_type_is_a_pointer_and_main_keeps_it(tmp_path, monkeypatch):
+    import ctypes
+    k32 = MagicMock()
+    k32.CreateMutexW.return_value = 7
+    k32.GetLastError.return_value = 0
+    launcher.acquire_instance_mutex(tmp_path, kernel32=k32)
+    assert k32.CreateMutexW.restype is ctypes.c_void_p and len(k32.CreateMutexW.argtypes) == 3
+
+
+def test_main_shows_a_message_instead_of_exiting_silently_on_unexpected_errors(tmp_path, monkeypatch):
+    boxes = []
+    monkeypatch.setattr(launcher, "app_dir", lambda: tmp_path)
+    monkeypatch.setattr(launcher, "_run", MagicMock(side_effect=RuntimeError("kaboom")))
+    monkeypatch.setattr(launcher, "_message_box", lambda text, *a: boxes.append(text))
+    assert launcher.main([]) == 1
+    assert len(boxes) == 1
+
+
+def test_start_server_dotenv_overrides_inherited_environment(tmp_path, monkeypatch):
+    import dotenv
+    import uvicorn
+
+    calls = []
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: calls.append((a, k)))
+    monkeypatch.setattr(uvicorn, "Server", MagicMock())
+    monkeypatch.setattr(uvicorn, "Config", MagicMock())
+    monkeypatch.setattr(launcher.threading, "Thread", MagicMock())
+    launcher.start_server(tmp_path, {})
+    assert calls and calls[0][1].get("override") is True

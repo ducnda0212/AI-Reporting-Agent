@@ -19,7 +19,6 @@ assert 'server.app.main' in server_modules, 'collect_submodules(server.app) foun
 datas = [
     (str(CLIENT_DIST), 'client_dist'),
     *[(str(p), 'templates') for p in (REPO_ROOT / 'server' / 'storage' / 'templates').glob('*.xlsx')],
-    (str(REPO_ROOT / 'server' / 'storage' / 'fixtures'), 'fixtures'),
 ]
 
 hiddenimports = [

@@ -9,7 +9,7 @@ describe('Stage 2 Debounced Draft Auto-Save', () => {
   it('debounces draft sync by 800ms and suppresses during initial hydration', async () => {
     const spy = vi.spyOn(api, 'saveDraft').mockResolvedValue({ success: true, session_id: 's1', updated_at: '' });
     withSuppressedDraftSync(() => {
-      mutate((d) => { d.loaded = true; d.sessionId = 's1'; d.cycleId = '2026_11_w2'; d.allRows = [{ i: 0, ma: 'I.C.1.2', ovr: {}, ai: {}, reasons: {}, pr: [], prw: {}, stages: [], tags: [], jira: { pic: '', po: '', gdk: '' } } as any]; });
+      mutate((d) => { d.loaded = true; d.sessionId = 's1'; d.cycleId = '2026_11_w2'; d.allRows = [{ i: 0, key: 'PKD-2', ma: 'I.C.1.2', ovr: {}, ai: {}, reasons: {}, pr: [], prw: {}, stages: [], tags: [], jira: { pic: '', po: '', gdk: '' } } as any]; });
     });
     expect(spy).not.toHaveBeenCalled();
 
@@ -19,6 +19,6 @@ describe('Stage 2 Debounced Draft Auto-Save', () => {
     expect(spy).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(400);
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy).toHaveBeenCalledWith('s1', expect.objectContaining({ overrides: { 'I.C.1.2': { pic: 'Manual' } } }));
+    expect(spy).toHaveBeenCalledWith('s1', expect.objectContaining({ overrides: { 'PKD-2': { pic: 'Manual' } } }));
   });
 });

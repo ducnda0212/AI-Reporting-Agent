@@ -75,16 +75,23 @@ def _unique_headers(raw: list[str]) -> list[str]:
     return out
 
 
+_MERGE_DUPLICATES = ("Summary", "Issue key", "Parent key")
+
+
 def build_table(raw_rows) -> tuple[list[str], list[str], list[dict[str, str]], int]:
     """Row iterator (first row = header) -> (canonical headers, unique headers, records, skipped empty rows)."""
     rows = iter(raw_rows)
-    raw_headers = next(rows, None)
+    raw_headers = next((r for r in rows if any(c.strip() for c in r)), None)  # leading blank rows come before the header
     if not raw_headers or not any(h.strip() for h in raw_headers):
         raise InvalidSchemaError("E_FILE_INVALID_SCHEMA: empty file")
     raw_headers = _canonical_headers(raw_headers)
     if not all(any(c in raw_headers for c in group) for group in REQUIRED_ANY):
         raise InvalidSchemaError("E_FILE_INVALID_SCHEMA: missing Summary / Issue key column")
-    headers = _unique_headers(raw_headers)
+    unique = _unique_headers(raw_headers)
+    # a doubled key column (Summary / Issue key / Parent key) collapses to one plain-named column holding the first non-empty value
+    same = {n: [i for i, h in enumerate(raw_headers) if h == n] for n in _MERGE_DUPLICATES}
+    keep = [i for i, h in enumerate(raw_headers) if h not in same or same[h][0] == i]
+    headers = [raw_headers[i] if raw_headers[i] in same else unique[i] for i in keep]
 
     records: list[dict[str, str]] = []
     skipped = 0
@@ -94,13 +101,18 @@ def build_table(raw_rows) -> tuple[list[str], list[str], list[dict[str, str]], i
         if not any(c.strip() for c in cells):
             skipped += 1
             continue
-        cells = cells + [""] * (len(headers) - len(cells))
-        records.append(dict(zip(headers, (c.replace("\r\n", "\n").replace("\r", "\n") for c in cells))))
+        cells = [c.replace("\r\n", "\n").replace("\r", "\n") for c in cells + [""] * (len(raw_headers) - len(cells))]
+        rec = {h: cells[i] for h, i in zip(headers, keep)}
+        for n, idx in same.items():
+            if len(idx) > 1:
+                rec[n] = next((cells[i] for i in idx if cells[i].strip()), "")
+        records.append(rec)
     return raw_headers, headers, records, skipped
 
 
 def csv_rows(file_bytes: bytes):
     text = decode_bytes(file_bytes).lstrip("\ufeff")
+    text = re.sub(r"\A\s*sep=.[ \t]*\r?\n", "", text)  # Excel delimiter hint line
     return csv.reader(io.StringIO(text, newline=""), delimiter=_delimiter(text))
 
 

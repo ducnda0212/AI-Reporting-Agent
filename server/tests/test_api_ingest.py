@@ -88,9 +88,9 @@ def test_upload_sheet_index_and_duplicate_cache_respects_sheet_and_mapping():
 
 def test_upload_14_and_duplicate_codes_and_no_blockers():
     head = "Summary,Issue key,Issue Type,Parent key,Status,Assignee,Custom field (Start date),Due date\n"
-    body = ("I.A.4.1 Food,E1,Epic,,In Progress,An,01/10/2026,31/12/2026\n"
-            "x.x.x Giữ chỗ 1,X1,Epic,,In Progress,An,01/10/2026,31/12/2026\n"
-            "x.x.x Giữ chỗ 2,X2,Epic,,In Progress,An,01/10/2026,31/12/2026\n"
+    body = ("I.A.4.1 Food,E1,Task,,In Progress,An,01/10/2026,31/12/2026\n"
+            "x.x.x Giữ chỗ 1,X1,Task,,In Progress,An,01/10/2026,31/12/2026\n"
+            "x.x.x Giữ chỗ 2,X2,Task,,In Progress,An,01/10/2026,31/12/2026\n"
             "Họp PMO,PMO-300,Task,,In Progress,An,01/10/2026,31/12/2026\n"
             "I.A.10.1 Con mất cha,L1,Task,PMO-GONE,In Progress,An,01/10/2026,31/12/2026\n")
     cycle = "2026_06_w2"
@@ -103,3 +103,27 @@ def test_upload_14_and_duplicate_codes_and_no_blockers():
     assert (same["modified_count"], same["added_projects"], same["removed_projects"]) == (0, [], [])
     changed = _upload((head + body.replace("Giữ chỗ 2", "Giữ chỗ 2 (v2)")).encode(), cycle=cycle).json()["diff_summary"]
     assert (changed["modified_count"], changed["added_projects"], changed["removed_projects"]) == (1, [], [])
+
+
+def test_upload_does_not_leave_file_or_db_on_422_and_cache_respects_mapping_update():
+    import os
+    from server.app.core.database import SessionLocal
+    from server.app.models.file import UploadedFile
+
+    bad = b"foo,bar\n1,2\n"
+    cycle = "2026_07_w1"
+    assert _upload(bad, cycle=cycle).status_code == 422
+    with SessionLocal() as db:
+        assert db.query(UploadedFile).filter_by(cycle_id=cycle).count() == 0
+    folder = os.path.join(settings.UPLOADS_DIR, cycle)
+    assert not os.path.isdir(folder) or os.listdir(folder) == []
+
+    good = b"Summary,Issue key\nI.C.1.2 A,K-1\n"
+    clone = client.post("/api/v1/mappings/map_default_pmo_49col/clone", json={}).json()["id"]
+
+    def up():
+        return client.post("/api/v1/ingest/upload", files={"file": ("m.csv", good, "text/csv")},
+                           data={"cycle_id": cycle, "mapping_id": clone}).json()
+    assert up()["is_duplicate_file"] is False and up()["is_duplicate_file"] is True
+    client.put(f"/api/v1/mappings/{clone}", json={"description": "edited"})
+    assert up()["is_duplicate_file"] is False

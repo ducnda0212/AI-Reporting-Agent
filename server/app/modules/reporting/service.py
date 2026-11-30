@@ -3,6 +3,7 @@ import re
 from datetime import date, datetime
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from server.app.core.config import settings
@@ -32,7 +33,7 @@ def _diff(old: dict, new: dict) -> list[list[str | None]]:
     for key in dict.fromkeys([*new, *old]):
         snap_ma, _, fid = key.partition("|")
         if fid in labels and (old.get(key) or None) != (new.get(key) or None):
-            out.append([_raw_ma(snap_ma), labels[fid], old.get(key), new.get(key)])
+            out.append([new.get(f"{snap_ma}|ma") or old.get(f"{snap_ma}|ma") or _raw_ma(snap_ma), labels[fid], old.get(key), new.get(key)])
     return out
 
 
@@ -53,27 +54,32 @@ def lock_report(db: Session, req: LockReportRequest) -> VersionOut:
     except ValueError:
         raise ValueError("E_CYCLE_INVALID") from None
     month = req.cycle_id[:7]
-    prev = db.scalars(select(ReportVersion).where(ReportVersion.cycle_month == month, ReportVersion.wk == req.wk)
-                      .order_by(ReportVersion.version_no.desc())).first()
-    draft = db.get(SessionDraft, req.session_id)
-    edits = req.edits if req.edits is not None else (_draft_edits(draft) if draft else [])
-    stats = req.stats or VersionStats(rows=len({k.partition("|")[0] for k in req.snap}))
-    no = (prev.version_no if prev else 0) + 1
-    now = datetime.now()
     dump = lambda x: json.dumps(x, ensure_ascii=False)  # noqa: E731
-    version = ReportVersion(
-        id=f"ver_{month}_{req.wk}_v{no}", session_id=req.session_id, cycle_id=req.cycle_id, cycle_month=month,
-        wk=req.wk, version_no=no, locked_by=by, locked_at=now, at_label=f"{now:%d/%m %H:%M}", note=req.note,
-        file_name=req.file_name, snap_json=dump(req.snap), raw_notes_json=dump(req.raw_notes), fmt_json=dump(req.fmt),
-        wrap_json=dump(req.wrap), hidden_json=dump(req.hidden), stats_json=dump(stats.model_dump()),
-        changes_json=dump(_diff(json.loads(prev.snap_json) if prev else {}, req.snap)),
-        edits_json=dump([e.model_dump() for e in edits]),
-    )
-    db.add(version)
-    if draft:
-        draft.lock_by, draft.lock_seq = by, req.log_seq
-    db.commit()
-    return version_to_out(version)
+    for _ in range(3):  # two simultaneous locks pick the same number: the loser re-reads the latest version and retries
+        prev = db.scalars(select(ReportVersion).where(ReportVersion.cycle_month == month, ReportVersion.wk == req.wk)
+                          .order_by(ReportVersion.version_no.desc())).first()
+        draft = db.get(SessionDraft, req.session_id)
+        edits = req.edits if req.edits is not None else (_draft_edits(draft) if draft else [])
+        stats = req.stats or VersionStats(rows=len({k.partition("|")[0] for k in req.snap}))
+        no = (prev.version_no if prev else 0) + 1
+        now = datetime.now()
+        version = ReportVersion(
+            id=f"ver_{month}_{req.wk}_v{no}", session_id=req.session_id, cycle_id=req.cycle_id, cycle_month=month,
+            wk=req.wk, version_no=no, locked_by=by, locked_at=now, at_label=f"{now:%d/%m %H:%M}", note=req.note,
+            file_name=req.file_name, snap_json=dump(req.snap), raw_notes_json=dump(req.raw_notes), fmt_json=dump(req.fmt),
+            wrap_json=dump(req.wrap), hidden_json=dump(req.hidden), stats_json=dump(stats.model_dump()),
+            changes_json=dump(_diff(json.loads(prev.snap_json) if prev else {}, req.snap)),
+            edits_json=dump([e.model_dump() for e in edits]),
+        )
+        db.add(version)
+        if draft:
+            draft.lock_by, draft.lock_seq = by, req.log_seq
+        try:
+            db.commit()
+            return version_to_out(version)
+        except IntegrityError:
+            db.rollback()
+    raise ValueError("E_LOCK_CONFLICT")
 
 
 def get_version(db: Session, version_id: str) -> ReportVersion:

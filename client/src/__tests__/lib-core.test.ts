@@ -102,9 +102,9 @@ describe('Core Pure Helpers', () => {
   });
 
   it('vCompare2 đọc nháp AI chưa duyệt trên bảng đang làm (cur) và đánh dấu draft', () => {
-    const snapA = { 'I.A.3.1|tt': 'Đang thực hiện', 'I.A.3.1|td': 'Đúng tiến độ', 'I.A.3.1|vd': 'Không có.' };
-    const snapCur = { 'I.A.3.1|tt': 'Đang thực hiện', 'I.A.3.1|td': 'Đúng tiến độ', 'I.A.3.1|vd': null };
-    const rows = [{ ma: 'I.A.3.1', viec: 'Điều phối', ai: { vd: { text: 'Chưa có Progress Report tuần này\nChờ DPO', why: '', src: '', ok: false } } }] as never;
+    const snapA = { 'K1|tt': 'Đang thực hiện', 'K1|td': 'Đúng tiến độ', 'K1|vd': 'Không có.' };
+    const snapCur = { 'K1|tt': 'Đang thực hiện', 'K1|td': 'Đúng tiến độ', 'K1|vd': null };
+    const rows = [{ key: 'K1', ma: 'I.A.3.1', viec: 'Điều phối', ai: { vd: { text: 'Chưa có Progress Report tuần này\nChờ DPO', why: '', src: '', ok: false } } }] as never;
     const cmp = vCompare2(side('w2|1', 'w2', snapA), side('cur', 'w3', snapCur), rows);
     expect(cmp.cross).toBe(true);
     expect(cmp.plan[0].vB).toEqual({ v: 'Chờ DPO', draft: true });
