@@ -97,7 +97,7 @@ export function TopBar(): JSX.Element {
     const off = n > 1 && !L && !s.impHist.length; // chưa có file nào để mở: bước 2, 3 khoá nhưng vẫn bấm được để được báo lý do (goStep hiện thông báo)
     return (
     <button className={'stp' + (done ? ' done' : now === n ? ' now' : '') + (cs === n ? ' cur' : '') + (off ? ' lock' : '')} onClick={() => goStep(n)} aria-current={cs === n ? 'step' : undefined}
-      aria-disabled={off || undefined} title={off ? label + ': nhập file ở Bước 1 trước' : label}>
+      aria-disabled={off || undefined} title={off ? label + ': nhập file ở Bước 1 trước' : label + (n === 3 && L && c3 ? ': còn ' + c3 + ' ô cần điền hoặc duyệt' : '')}>
       <i>{done ? '✓' : n > 2 ? n - 1 : n}</i><span className="lb">{label}</span>{cnt ? <b><SlidingNumber value={cnt} /></b> : null}
     </button>
     );
@@ -110,7 +110,7 @@ export function TopBar(): JSX.Element {
       {!onImp && <WeekPicker s={s} />}
       <nav className="tsteps fxhl" aria-label="Các bước" ref={stepsRef}>
         {stp(1, 'Nhập file', d1, 0)}{lnk(d1)}
-        {stp(3, 'Bảng · điền & duyệt', d3, L ? c3 : 0)}{lnk(d3)}
+        {stp(3, 'Bảng điền & duyệt', d3, 0)}{lnk(d3)}   {/* bỏ số đếm trên nút; số ô còn phải điền / duyệt chỉ hiện khi rê chuột */}
         {stp(4, 'Chốt & xuất', d4, 0)}
       </nav>
       <div className="tact">

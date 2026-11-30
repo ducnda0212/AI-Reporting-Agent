@@ -1,20 +1,29 @@
 /* Trợ lý AI (prototype hubAI lớp cuối L12435 + chat mượt L12167 + bản xem trước stgHtml L11941 + khung nhập panelHub L4283).
-   Màn chào ai9, hội thoại có "đang gõ…", MỘT hàng .aisug phía trên ô nhập. Agent không ghi thẳng vào bảng:
+   Màn chào G1 (lời chào + Launchpad + Insight tuần, như màn Trợ lý), hội thoại có "đang gõ…", MỘT hàng .aisug phía trên ô nhập. Agent không ghi thẳng vào bảng:
    lệnh sửa chỉ tạo bản xem trước (state.stages), bảng chỉ đổi khi bấm "Áp dụng". App chỉ gắn khi state.panel === 'ai'. */
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { transcribeAudio } from '@/lib/api';
-import { Recorder, voiceSupported } from '@/lib/voice';
+import { Recorder, voiceIssue, voiceSupported } from '@/lib/voice';
 import { useAutoGrow } from '@/hooks/useAutoGrow';
+import { RawHtml, useChatFlow } from '@/hooks/useChatFlow';
 import { ASKQ } from '@/data/constants';
-import { agExamples } from '@/lib/ai';
-import { activeWkOf, displayText, fieldById } from '@/lib/cell';
+import { homeData, Launchpad } from '@/views/Assistant/HomeBits';
+import { WeekInsight } from '@/views/Assistant/WeekInsight';
+import { agExamples, exTT } from '@/lib/ai';
+import type { InsightBlock, InsightView } from '@/lib/api';
+import { splitInsight } from '@/lib/insight';
+import { setView } from '@/store/actions/flow';
+import { InsightPanel } from '@/views/Assistant/InsightPanel';
+import { activeWkOf, fieldById } from '@/lib/cell';
 import { now, rowsOf, useAppState } from '@/store';
 import '@/styles/agent-extra.css';
-import { warmAgent, chatClear, chatDelete, chatHistory, chatNew, chatOpen, chatSearch, askSend, exGo, pendingList, stgApply, stgDrop, stgGo, stgMore, stgShow, stgToggle } from '@/store/actions/ai';
+import { warmAgent, chatClear, chatDelete, chatHistory, chatNew, chatOpen, chatSearch, askSend, exGo, stgApply, stgDrop, stgGo, stgMore, stgShow, stgToggle } from '@/store/actions/ai';
 import { groupChats, previewOf, whenLabel } from '@/lib/chatHistory';
 import { wkName } from '@/store/actions/versions';
 import type { AgStage, AppState } from '@/types';
 import '@/styles/ai-answer.css';
+import '@/styles/insight.css';
+import '@/styles/assistant-home.css';
 import { AgentRun } from './AgentRun';
 import { PanelShell, PnClose, PnExpand } from './PanelShell';
 
@@ -55,39 +64,27 @@ export function Stage({ id, S, s }: { id: string; S: AgStage; s: AppState }): JS
   );
 }
 
-/** Dải chữ chạy ngang, nhân đôi để chạy vòng; dừng khi rê chuột (CSS). */
-function Row({ L, ag, rev }: { L: string[]; ag: boolean; rev: boolean }): JSX.Element {
-  const chip = (q: string, dup: boolean): JSX.Element => (
-    <button key={q + (dup ? '#' : '')} className={'ai9c' + (ag ? ' ag9' : '')} data-act="askIdea" data-q={q} {...(dup ? { 'aria-hidden': true, tabIndex: -1 } : {})} onClick={() => askSend(q)}>
-      {ag && <span aria-hidden="true">✦</span>}{q}
-    </button>
-  );
-  return <div className={'ai9row' + (rev ? ' rev' : '')}><div className="ai9track">{L.map((q) => chip(q, false))}{L.map((q) => chip(q, true))}</div></div>;
-}
-
+/** Màn chào của khung Trợ lý AI (phương án G1 đã chốt): cùng bố cục với màn Trợ lý toàn trang, thu gọn cho khung hẹp.
+    Lời chào, hai hàng biểu tượng (hỏi nhanh / nhờ Agent soạn), Insight tuần (donut + "Cần chú ý") tính từ bảng, không gọi AI. */
 function Welcome({ s }: { s: AppState }): JSX.Element {
-  const rows = rowsOf(s), r0 = s.sel ? s.allRows[s.sel.i] : null, td = fieldById('td')!;
-  const late = rows.filter((r) => displayText(r, td, s) === 'Chậm tiến độ').length, pend = pendingList(s).length;
-  const Q = [r0 ? 'Tóm tắt dự án đang chọn' : ASKQ[0], ASKQ[1], ASKQ[2], ASKQ[3]], D = agExamples(r0, rows);
-  const stat = (n: number, t: string, cls: string, q: string): JSX.Element => <button className={'ai9st ' + cls} data-act="askIdea" data-q={q} onClick={() => askSend(q)}><b>{n}</b>{t}</button>;
+  const h = homeData(s), wk = wkName(activeWkOf(s), true);
   return (
-    <div className="ai9">
-      <div className="ai9hero"><div className="ai9orb" aria-hidden="true"><i /><span>✦</span></div>
-        <h3>Chào bạn, cần gì cho <em>{wkName(activeWkOf(s), true)}</em>?</h3>
-        <p>Hỏi về số liệu, hoặc nhờ Agent sửa bảng. Agent gửi bản xem trước, bạn duyệt mới áp dụng.</p>
-        <div className="ai9sts">
-          {stat(rows.length, 'dự án', '', 'Tóm tắt tuần này')}
-          {stat(late, 'chậm tiến độ', late ? 'bad' : '', 'Dự án nào có nguy cơ trễ?')}
-          {stat(pend, 'nháp chờ duyệt', pend ? 'ai' : '', 'Duyệt hết nháp của ' + (rows[0] ? rows[0].ma : ''))}
-        </div>
+    <div className="aiwel">
+      <div className="aiwel-hi">
+        <span className="aiwel-orb" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg></span>
+        <div><p>Chào bạn,</p><h3>hôm nay bạn muốn xem gì ở {wk.toLowerCase()}?</h3></div>
       </div>
-      <div className="ai9lbl">Hỏi nhanh</div><Row L={Q} ag={false} rev={false} />
-      <div className="ai9lbl">Nhờ Agent làm</div><Row L={D} ag rev />
+      <Launchpad ask={h.ask} edit={h.edit} onAsk={askSend} />
+      <section className="aiwel-ins" aria-label={'Insight ' + wk.toLowerCase()}>
+        <div className="aiwel-h"><b>Insight {wk.toLowerCase()}</b></div>
+        <WeekInsight compact week={wk} items={h.items} groupName={h.groupName} onAsk={askSend} />
+      </section>
     </div>
   );
 }
 
 const ico = (d: string): JSX.Element => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
+const BAR_I = ico('M4 20V10M10 20V4M16 20v-7M22 20H2'), UP_I = ico('M6 15l6-6 6 6'), DOWN_I = ico('M6 9l6 6 6-6'), EXT_I = ico('M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5');
 const PLUS_I = ico('M12 5v14M5 12h14'), CLOCK_I = ico('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z'), BACK_I = ico('M15 18l-6-6 6-6'),
   TRASH_I = ico('M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'), SEARCH_I = ico('M21 21l-4.3-4.3M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0z');
 
@@ -139,8 +136,8 @@ export function AiAssistantPanel(): JSX.Element {
   const scroll = useRef<HTMLDivElement>(null), L = s.askLog, busy = !!L[L.length - 1]?.busy;
   const r0 = s.sel ? s.allRows[s.sel.i] : null;
   useEffect(() => { void warmAgent(); }, []);   // nạp sẵn embeddings cho bảng: câu hỏi đầu tiên không phải chờ
-  /* tin mới: cuộn xuống cuối */
-  useEffect(() => { const el = scroll.current; if (el) el.scrollTop = el.scrollHeight; }, [L.length, busy]);
+  /* gửi câu hỏi: câu hỏi lên đầu khung; câu trả lời hiện dần, không tự cuộn (xem useChatFlow) */
+  const flow = useChatFlow(scroll, L.length, busy);
   const send = (t: string): void => { if (t.trim()) { askSend(t); setQ(''); } };
   const busyRef = useRef(busy); busyRef.current = busy;
   /* giọng nói: Ctrl+M (hoặc Alt+M) bật/tắt thu âm; nói xong chữ nhận được chỉ điền vào ô chat, người dùng kiểm tra rồi Enter hoặc Ctrl+M nói tiếp */
@@ -162,6 +159,7 @@ export function AiAssistantPanel(): JSX.Element {
   const toggleMic = async (): Promise<void> => {
     if (mic === 'busy') return;
     if (mic === 'rec') { await finish(); return; }
+    if (!micOk) { setMicMsg(voiceIssue() || 'Trình duyệt hoặc địa chỉ này chưa hỗ trợ ghi âm. Hãy mở app bằng localhost hoặc HTTPS rồi thử lại.'); return; }
     try {
       const r = new Recorder(); await r.start(() => { void finish(); }); rec.current = r; setMic('rec'); setMicMsg('Đang nghe… bấm Ctrl+M để dừng, Esc để hủy.');
     } catch { setMicMsg('Chưa được dùng micro. Cho phép micro cho trang này trong trình duyệt.'); }
@@ -181,6 +179,35 @@ export function AiAssistantPanel(): JSX.Element {
     const b = (e.target as Element).closest('[data-act]') as HTMLElement | null; if (!b) return;
     if (b.dataset.act === 'askIdea') askSend(b.dataset.q || ''); else if (b.dataset.act === 'exGo') exGo(+(b.dataset.i || 0));
   };
+  /* Insight gắn ngay dưới câu trả lời (phương án E1): khối số liệu nằm trong HTML câu trả lời (thẻ ẩn), tách ra để vẽ.
+     Câu trả lời mới nhất mở sẵn, câu cũ thu gọn; người dùng mở / thu từng cái. Mỗi câu nhớ dạng đã chọn theo khoá (vị trí + câu hỏi). */
+  const parsed = useMemo<{ html: string; blocks: InsightBlock[] }[]>(() => L.map((x) => (x.busy ? { html: '', blocks: [] } : splitInsight(x.a.html))), [L]);
+  const [insOpen, setInsOpen] = useState<Record<string, boolean>>({}), [picked, setPicked] = useState<Record<string, Record<number, InsightView[]>>>({});
+  const rows = rowsOf(s), byCode = (c: string): (typeof rows)[number] | undefined => rows.find((r) => r.ma.toUpperCase() === c.toUpperCase());
+  const openFull = (k: number): void => { try { sessionStorage.setItem('pmo.asv.focus', String(k)); } catch { /* không lưu được thì màn Trợ lý mở câu mới nhất */ } setView('ai'); };
+  const insight = (k: number, q: string, blocks: InsightBlock[], latest: boolean): JSX.Element => {
+    const key = k + '|' + q, open = insOpen[key] ?? latest, title = blocks.length === 1 ? blocks[0].tieu_de : blocks.length + ' insight';
+    return (
+      <div className={'aiins' + (open ? ' on' : '')}>
+        <div className="aiins-h">{BAR_I}<b>{title}</b>
+          <button type="button" className="aiins-t" aria-expanded={open} aria-label={open ? 'Thu gọn insight' : 'Mở insight'} title={open ? 'Thu gọn' : 'Mở insight'} onClick={() => setInsOpen((m) => ({ ...m, [key]: !open }))}>{open ? UP_I : DOWN_I}</button>
+        </div>
+        {open && <>
+          <InsightPanel blocks={blocks} picked={picked[key] || {}} onPick={(bi, v) => setPicked((p) => ({ ...p, [key]: { ...(p[key] || {}), [bi]: v } }))}
+            meta={(c) => { const r = byCode(c); return r ? { tt: exTT(r, s), rui: r.ai.rui?.text || '' } : null; }}
+            nameOf={(c) => byCode(c)?.viec || ''} known={(c) => !!byCode(c)} onCode={(c) => { const r = byCode(c); if (r) exGo(r.i); }} />
+          <div className="aiins-f"><button type="button" className="aiins-x" data-act="insFull" onClick={() => openFull(k)}>Mở rộng để xem đủ insight{EXT_I}</button></div>
+        </>}
+      </div>
+    );
+  };
+  /* chữ trả lời → khối insight → dòng nguồn và gợi ý hỏi tiếp (cắt HTML ngay trước dòng nguồn) */
+  const answer = (k: number, q: string, html: string, blocks: InsightBlock[], latest: boolean): JSX.Element => {
+    const raw = (h: string): JSX.Element => <RawHtml html={h} />;
+    if (!blocks.length) return raw(html);
+    const cut = html.indexOf('<div class="src"');
+    return cut > 0 ? <>{raw(html.slice(0, cut))}{insight(k, q, blocks, latest)}{raw(html.slice(cut))}</> : <>{raw(html)}{insight(k, q, blocks, latest)}</>;
+  };
   const asked = L.map((x) => x.q);
   const Q = ASKQ.filter((x) => !asked.includes(x)).slice(0, 2), D = agExamples(r0, rowsOf(s)).filter((x) => !asked.includes(x)).slice(0, 2);
   return (
@@ -196,7 +223,7 @@ export function AiAssistantPanel(): JSX.Element {
         <PnExpand k="hub" /><PnClose />
       </div>
       {s.chatView === 'history' ? <History s={s} busy={busy} /> : <>
-      <div className="hbd" id="askScroll" ref={scroll} onClick={onAns}>
+      <div className="hbd" id="askScroll" ref={scroll} onClick={onAns} onScroll={flow.onScroll}>
         <div className="aiwrap">
           {r0 && <div className="ctxchip">◎ <span>Đang chọn <b>{r0.ma}</b> · {r0.viec}</span></div>}
           {!L.length ? <Welcome s={s} /> : L.map((x, k) => {
@@ -206,12 +233,14 @@ export function AiAssistantPanel(): JSX.Element {
                 <div className={'askme' + (nw && x.busy ? ' nw' : '')}>{x.q}</div>
                 {x.busy
                   ? <div className="askai nw agrun"><AgentRun q={x.q} /></div>
-                  : <div className={'askai' + (nw ? ' nw' : '')}><div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: x.a.html }} />{S && x.stage && <Stage id={x.stage} S={S} s={s} />}</div>}
+                  : <div className={'askai' + (nw ? ' nw' : '')} data-ans={k}>{answer(k, x.q, parsed[k]?.html ?? x.a.html, parsed[k]?.blocks ?? [], nw)}{S && x.stage && <Stage id={x.stage} S={S} s={s} />}</div>}
               </Fragment>
             );
           })}
+          {L.length > 0 && <div ref={flow.spacerRef} className="aispace" aria-hidden="true" style={{ height: flow.spacer }} />}
         </div>
       </div>
+      {flow.down && <div className="aidown-w"><button type="button" className="aidown" aria-label="Cuộn xuống cuối câu trả lời" title="Xuống cuối" onClick={flow.toBottom}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg></button></div>}
       {L.length > 0 && !busy && (
         <div className="aisug"><span className="aisugl">Gợi ý</span><div className="aisugs">
           {Q.map((x) => <button key={x} className="aisp" data-act="askIdea" data-q={x} onClick={() => askSend(x)}>{x}</button>)}
@@ -222,8 +251,8 @@ export function AiAssistantPanel(): JSX.Element {
         <textarea id="askIn" ref={taRef} rows={1} value={q} onChange={(e) => setQ(e.target.value)} placeholder={r0 ? 'Hỏi về ' + r0.ma + ' hoặc cả tuần…' : 'Hỏi về dữ liệu tuần này…'}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(q); } }} />
         <div className="r"><small className={mic === 'rec' ? 'rec' : ''} role="status">{micMsg || 'Trả lời từ bảng ' + wkName(activeWkOf(s), true).toLowerCase() + ', ghi rõ cột nguồn'}</small>
-          {micOk && <button className={'aimic' + (mic === 'rec' ? ' on' : '')} data-act="askMic" aria-label={mic === 'rec' ? 'Dừng ghi âm' : 'Nói để hỏi (Ctrl+M)'} title="Nói để hỏi (Ctrl+M)" disabled={mic === 'busy'} onClick={() => { void toggleMic(); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg></button>}
-          <button data-act="askSend" aria-label="Gửi" onClick={() => send(q)}>↑</button></div>
+          <button className={'aimic' + (mic === 'rec' ? ' on' : '')} data-act="askMic" aria-label={mic === 'rec' ? 'Dừng ghi âm' : 'Nói để hỏi (Ctrl+M)'} title="Nói để hỏi (Ctrl+M)" disabled={mic === 'busy'} onClick={() => { void toggleMic(); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg></button>
+          {flow.revealing ? <button type="button" className="aiskip" data-act="askSkip" aria-label="Hiện hết câu trả lời" title="Hiện hết" onClick={flow.skip}><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /></svg></button> : <button data-act="askSend" aria-label="Gửi" onClick={() => send(q)}>↑</button>}</div>
       </div>
       </>}
     </PanelShell>

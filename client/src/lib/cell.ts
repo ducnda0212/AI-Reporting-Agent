@@ -77,9 +77,10 @@ export function grpName(g: FieldGroup, s?: WeeksCtx): string {
   return /^w[1-4]$/.test(g) ? (s?.weeks?.find((w) => w.k === g)?.name ?? GRP[g]).split(' · ')[0] : GRP[g];
 }
 
-/** Ô không sửa trên bảng: cột khoá ghép dòng (Mã DA), cột lấy từ Dữ liệu hệ thống, cột X không dùng.
- *  Khối tuần đã chốt hoặc chưa tới KHÔNG còn bị khoá: người dùng xem và sửa được như tuần đang làm. */
-export const locked = (f: Field, s?: WeeksCtx): boolean => !!f.key || ['cfg', 'none'].includes(effectiveKind(f, s));
+/** Ô không sửa trên bảng: chỉ còn cột khoá ghép dòng (Mã DA, dùng để ghép dòng giữa các tuần và phiên bản) và cột X không dùng.
+ *  Mọi cột khác sửa được như Excel (30/11), kể cả cột lấy từ Dữ liệu hệ thống / Jira: giá trị sửa tay ghi đè nguồn, khôi phục được.
+ *  Khối tuần đã chốt hoặc chưa tới cũng sửa được như tuần đang làm. */
+export const locked = (f: Field, s?: WeeksCtx): boolean => !!f.key || effectiveKind(f, s) === 'none';
 
 export function optsFor(f: Field): readonly string[] | null {
   if (f.opts) return f.opts;
@@ -98,7 +99,7 @@ export function phName(f: Pick<Field, 'name'>): string {
 }
 
 /** Ô có giá trị gốc lấy từ nguồn (Jira/quy đổi/tính/báo cáo) nên sửa tay sẽ lệch nguồn. */
-export const isSrc = (f: Field): boolean => ['jira', 'bucket', 'calc', 'report', 'tpl'].includes(f.kind);
+export const isSrc = (f: Field): boolean => ['cfg', 'jira', 'bucket', 'calc', 'report', 'tpl'].includes(f.kind);
 
 /* Trạng thái / tiến độ: sửa tay, rồi giá trị máy chủ đã quy đổi theo cấu hình mapping, rồi bảng quy đổi mặc định. */
 const statusOf = (r: Row): string | null => r.ovr?.tt || r.tt || mapNorm(STATUS_MAP, r.rawStatus) || null;

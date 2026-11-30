@@ -139,7 +139,6 @@ function FxVal({ s, keys, rows }: { s: AppState; keys: string[]; rows: number })
   if (effectiveKind(f, s) === 'future' && !r.ovr[f.id]) return <span style={MUT}>{f.col + ' · tuần chưa tới — đang để trống, nhấp đúp để nhập.'}</span>;
   if (f.kind === 'none') return <span style={MUT}>Cột X trong mẫu không có tên — giữ trống.</span>;
   const val = (t: string): JSX.Element => <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t}</span>;
-  if (f.kind === 'cfg') return <><span className="lbl" style={{ flex: 'none' }}>{f.col + ' · Jira'}</span>{val(cellValue(r, f, s) || '')}</>;
   if (locked(f, s)) {
     return <><span className="lbl" style={{ flex: 'none' }}>{f.col + (f.key ? ' · khoá ghép dòng' : ' · đã chốt')}</span>{val(cellValue(r, f, s) || '')}
       <span style={NOTE}>{f.key ? 'không sửa · bấm để mở chi tiết dự án' : 'giữ nguyên khi xuất, không sửa'}</span></>;

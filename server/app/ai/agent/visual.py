@@ -11,7 +11,7 @@ Khối: {'loai', 'tieu_de', 'ly_do', 'mac_dinh', 'views', ...dữ liệu theo lo
   danh_sach cot[{k, nhan}], hang[{ma, ten, o}]        views the | bang
   van_de    muc[{ma, ten, muc_do, nguyen_nhan, tom_tat, tien_do}], nhom[], dem{}   views the | bang
   uu_tien   muc[{ma, priority, loai, canh_bao, hanh_dong, do_chac_chan}]           views the | bang
-  xu_huong  tuan[{tuan, co_bao_cao, co_van_de}], thay_doi{}                       views cot | bang
+  xu_huong  tuan[{tuan, co_bao_cao, co_van_de, moi?}], thay_doi{moi,het,con,chua_bao_cao,xuat_hien}                       views cot | bang
   ma_tran   hang[str], cot[str], o[[int]] (khối lượng theo người: cột xếp chồng)   views cot | bang
   dien_bien ma, tuan[{tuan, da_lam, ke_hoach, van_de}]  views the
   the_so    the[{nhan, gia_tri, phu}]                  views the
@@ -196,9 +196,10 @@ def _journey(res: dict, want: str | None) -> list[dict]:
 def _weeks_block(res: dict, want: str | None) -> list[dict]:
     trend = res.get('xu_huong_cac_tuan') or []
     return [_block('xu_huong', f'Các tuần: tuần {res.get("tuan_a")} so với tuần {res.get("tuan_b")}', 'So số lượng giữa các tuần liền kề.', want,
-                   tuan=[{'tuan': x['tuan'], 'co_bao_cao': x['so_du_an_co_bao_cao'], 'co_van_de': x['so_du_an_co_ghi_van_de']} for x in trend],
+                   tuan=[{'tuan': x['tuan'], 'co_bao_cao': x['so_du_an_co_bao_cao'], 'co_van_de': x['so_du_an_co_ghi_van_de'],
+                          **({'moi': x['so_du_an_moi_xuat_hien']} if 'so_du_an_moi_xuat_hien' in x else {})} for x in trend],
                    thay_doi={'moi': res.get('moi_phat_sinh_van_de') or [], 'het': res.get('het_ghi_van_de') or [], 'con': res.get('van_con_ghi_van_de') or [],
-                             'chua_bao_cao': res.get('tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a') or []},
+                             'chua_bao_cao': res.get('tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a') or [], 'xuat_hien': res.get('du_an_moi_xuat_hien') or []},
                    tuan_a=res.get('tuan_a'), tuan_b=res.get('tuan_b'))]
 
 

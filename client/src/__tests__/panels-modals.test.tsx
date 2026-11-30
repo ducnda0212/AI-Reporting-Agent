@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { getState, mutate, resetStore, rowsOf } from '@/store';
+import { slotHtml } from '@/lib/insight';
+import type { InsightBlock } from '@/lib/api';
 import { loadFixture, mockReportApi, seedVersions } from './fixtures';
 import { pnSetWidth, pnToggleBig, pnToggleSec, setModal, setPanel, setView } from '@/store/actions/flow';
 import { askSubmit, startReview, trOpen } from '@/store/actions/ai';
@@ -35,21 +37,27 @@ const stubLs = (): Record<string, string> => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('Panel Trợ lý AI', () => {
-  it('Micro tạm ẩn: không có nút .aimic dù trình duyệt hỗ trợ micro', () => {
+  it('Ô hỏi luôn có nút micro (.aimic), kể cả khi trình duyệt chưa hỗ trợ ghi âm', () => {
     fresh();
+    expect(renderToString(<AiAssistantPanel />)).toContain('aimic');
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: vi.fn() } }); vi.stubGlobal('AudioContext', class {});
-    expect(renderToString(<AiAssistantPanel />)).not.toContain('aimic');
+    expect(renderToString(<AiAssistantPanel />)).toContain('data-act="askMic"');
     vi.unstubAllGlobals();
   });
-  it('màn chào ai9: quả cầu, lời chào, 3 thẻ số, 2 dải gợi ý, không còn .seg3', () => {
+  it('màn chào G1 giống màn Trợ lý: lời chào, hai hàng biểu tượng, Insight tuần (donut + Cần chú ý), chưa có .aisug', () => {
     fresh();
     const h = renderToString(<AiAssistantPanel />);
-    expect(h).toContain('ai9orb');
+    expect(h).toContain('aiwel');
     expect(h).toContain('Trợ lý AI');
-    expect(h).toContain('Chào');
-    expect(h).toContain('cần gì cho');
-    expect(h).toContain('Hỏi nhanh');
-    expect(h).toContain('Nhờ Agent làm');
+    expect(h).toContain('Chào bạn,');
+    expect(h).toContain('hôm nay bạn muốn xem gì ở');
+    expect(h).toContain('Hỏi nhanh về số liệu');
+    expect(h).toContain('Nhờ Agent soạn thay đổi');
+    expect(h.match(/class="ah-lp"/g)).toHaveLength(8);   // 4 hỏi nhanh + 4 nhờ Agent
+    expect(h).toContain('ah-donut');
+    expect(h).toContain('Cần chú ý');
+    expect(h).not.toContain('ah-chart');   // khung hẹp: bỏ biểu đồ đổi dạng
+    expect(h).not.toContain('ai9orb');
     expect(h).toContain('id="askIn"');
     expect(h).not.toContain('seg3');
     expect(h).not.toContain('aisug');
@@ -67,6 +75,25 @@ describe('Panel Trợ lý AI', () => {
     expect(h).toContain('>Bỏ<');
     expect(h.match(/class="aisug"/g)).toHaveLength(1);
     expect(h.indexOf('aisug')).toBeLessThan(h.indexOf('id="askIn"'));
+  });
+
+  it('câu trả lời có số liệu: insight gắn ngay dưới chữ, trước dòng nguồn; câu mới nhất mở sẵn, câu cũ thu gọn; có nút mở rộng', () => {
+    fresh();
+    const PIE = { loai: 'phan_bo', tieu_de: 'Tiến độ các dự án', ly_do: '', mac_dinh: 'tron', views: ['tron', 'cot', 'bang'], tong: 14,
+      muc: [{ nhan: 'Đúng tiến độ', so: 10, tone: 'ok' }, { nhan: 'Chậm tiến độ', so: 4, tone: 'bad' }] } as InsightBlock;
+    const html = '<div class="am"><div class="al">Có <b>4</b> dự án chậm.</div></div><div class="src">Nguồn: bảng</div>' + slotHtml([PIE]);
+    mutate((d) => { d.askLog = [{ q: 'câu cũ', a: { html, act: [] } }, { q: 'tiến độ thế nào', a: { html, act: [] } }]; });
+    const h = renderToString(<AiAssistantPanel />);
+    expect(h).not.toContain('ins-slot');
+    expect(h.match(/class="aiins( on)?"/g)).toEqual(['class="aiins"', 'class="aiins on"']);
+    expect(h.match(/Mở rộng để xem đủ insight/g)).toHaveLength(1);
+    expect(h).toContain('Tiến độ các dự án');
+    expect(h).toContain('ix-dn');
+    expect(h).toContain('data-ans="1"'); expect(h).toContain('class="rvh"'); expect(h).toContain('aispace');   // hiện dần kiểu F2: câu trả lời có mốc để bọc chữ và khoảng trống cuối khung
+    expect(h).toContain('data-act="askSend"'); expect(h).not.toContain('aidown');
+    const last = h.lastIndexOf('class="askai');
+    expect(h.indexOf('aiins on', last)).toBeGreaterThan(h.indexOf('dự án chậm', last));
+    expect(h.indexOf('aiins on', last)).toBeLessThan(h.indexOf('Nguồn: bảng', last));
   });
 
   it('panel nhớ độ rộng, phóng to và gập mục qua state.pn (và ghi pmo-proto-panel-v1)', () => {

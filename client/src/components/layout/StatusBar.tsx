@@ -25,7 +25,7 @@ function SelInfo({ s }: { s: AppState }): JSX.Element | null {
 }
 
 const LG_SRC: [f: Pick<Field, 'key' | 'kind' | 'opts'>, t: string][] = [
-  [{ key: true, kind: 'jira' }, 'Khoá ghép dòng (Mã DA)'], [{ kind: 'cfg' }, 'Lấy từ Jira, chỉ xem'], [{ kind: 'jira' }, 'Lấy thẳng từ Jira'],
+  [{ key: true, kind: 'jira' }, 'Khoá ghép dòng (Mã DA)'], [{ kind: 'cfg' }, 'Lấy từ hệ thống, sửa được'], [{ kind: 'jira' }, 'Lấy thẳng từ Jira'],
   [{ kind: 'bucket' }, 'Từ Jira, quy đổi theo rổ gom'], [{ kind: 'calc' }, 'Code tự tính'], [{ kind: 'report' }, 'Đọc từ Progress Report'],
   [{ kind: 'ai' }, 'AI soạn nháp'], [{ kind: 'manual', opts: ['a'] }, 'Chọn từ danh sách'], [{ kind: 'manual' }, 'Nhập tay']
 ];

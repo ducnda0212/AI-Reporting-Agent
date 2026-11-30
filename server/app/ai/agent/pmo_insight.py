@@ -158,13 +158,21 @@ def so_sanh_tuan(rows: list[dict], m, week: str, tuan_a: int | None = None, tuan
 
     def reported(code: str, n: int) -> bool:
         return any((per[code].get(n) or {}).values())
-    trend = [{'tuan': n, 'so_du_an_co_bao_cao': sum(reported(c, n) for c in per), 'so_du_an_co_ghi_van_de': sum(has(c, n, 'van_de') for c in per)} for n in weeks]
+    def prev_of(n: int) -> int | None:
+        return max([w for w in weeks if w < n], default=None)
+
+    def appeared(c: str, n: int) -> bool:   # dự án "mọc lên" ở tuần n: có báo cáo tuần n mà tuần liền trước (có dữ liệu) chưa có
+        p = prev_of(n)
+        return p is not None and reported(c, n) and not reported(c, p)
+    trend = [{'tuan': n, 'so_du_an_co_bao_cao': sum(reported(c, n) for c in per), 'so_du_an_co_ghi_van_de': sum(has(c, n, 'van_de') for c in per),
+              'so_du_an_moi_xuat_hien': sum(appeared(c, n) for c in per)} for n in weeks]
     new = [c for c in per if has(c, b, 'van_de') and not has(c, a, 'van_de')]
     gone = [c for c in per if has(c, a, 'van_de') and not has(c, b, 'van_de')]
     both = [c for c in per if has(c, a, 'van_de') and has(c, b, 'van_de')]
     silent = [c for c in per if reported(c, a) and not reported(c, b)]
+    fresh = [c for c in per if reported(c, b) and not reported(c, a)]   # dự án mới xuất hiện ở tuần b so với tuần a
     res = {'tuan_a': a, 'tuan_b': b, 'xu_huong_cac_tuan': trend,
-           'moi_phat_sinh_van_de': new, 'het_ghi_van_de': gone, 'van_con_ghi_van_de': both, 'tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a': silent,
+           'moi_phat_sinh_van_de': new, 'het_ghi_van_de': gone, 'van_con_ghi_van_de': both, 'tuan_b_chua_bao_cao_du_an_da_co_o_tuan_a': silent, 'du_an_moi_xuat_hien': fresh,
            'ghi_chu': 'Có ghi vấn đề = ô Vấn đề, rủi ro của tuần đó không trống, chưa phải mức nghiêm trọng; muốn biết mức độ thì gọi ra_soat_van_de. Tuần nào không có số liệu thì nói rõ là không có.'}
     codes = [c for c in dict.fromkeys(ma or []) if c in per]
     if codes:
