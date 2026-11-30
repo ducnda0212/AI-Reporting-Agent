@@ -16,6 +16,18 @@ describe('Lịch sử trò chuyện · hàm thuần', () => {
     expect(chatTitle('   ')).toBe('Cuộc trò chuyện mới');
   });
 
+  it('tiêu đề tạm bỏ từ đệm và dấu câu cuối, viết hoa chữ đầu; tiêu đề AI đã đặt được giữ khi lưu lại', () => {
+    expect(chatTitle('cho tôi xem các dự án chậm tiến độ nhé?')).toBe('Các dự án chậm tiến độ');
+    expect(chatTitle('bạn là ai')).toBe('Bạn là ai');
+    expect(chatTitle('nhé?')).toBe('Nhé');
+    const prev: ChatRec = { id: 'c1', at: 1, title: 'Dự án chậm tiến độ tuần 4', named: true, log: [{ q: 'q', html: 'h' }] };
+    const r = toRec('c1', 2, [msg('liệt kê dự án chậm', 'a'), msg('còn tuần trước?', 'b')], prev)!;
+    expect(r.title).toBe('Dự án chậm tiến độ tuần 4');
+    expect(r.named).toBe(true);
+    expect(toRec('c1', 2, [msg('liệt kê dự án chậm', 'a')], { ...prev, named: false })!.title).toBe('Liệt kê dự án chậm');
+    expect(parseChats(JSON.stringify([prev]))[0].named).toBe(true);
+  });
+
   it('chỉ lưu câu đã trả lời xong; bản xem trước được ghi chú là không lưu lại', () => {
     expect(toRec('c1', 1, [msg('q', '', { busy: true })])).toBeNull();
     const r = toRec('c1', 5, [msg('Đổi tiến độ', 'Mình đã soạn 2 thay đổi', { stage: 's1' }), msg('hỏi tiếp', '', { busy: true })])!;

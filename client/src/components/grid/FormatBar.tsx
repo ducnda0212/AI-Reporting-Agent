@@ -227,9 +227,8 @@ export function FormatBar(): JSX.Element {
         <button className={'xgchip aichip' + (aiOn ? ' on' : '')} data-act="panel" data-p={aiOn ? '' : 'ai'} title={'Mở Trợ lý AI · ' + nPend + ' ô nháp chờ duyệt'} onClick={() => setPanel(aiOn ? null : 'ai')}>
           <AgIc s={13} />AI{nPend > 0 && <em>{nPend}</em>}
         </button>
-        {s.onlyFix ? <button className="fixchip on" data-act="toggle" data-k="onlyFix" title="Bấm để hiện lại mọi dòng" onClick={toggleOnlyFix}>Đang lọc dòng cần sửa<em>{nFix}</em> ×</button>
-          : !nFix ? <span className="fixchip ok" title="Không có dòng nào còn lỗi hay ô bắt buộc trống">✓ Không dòng nào cần sửa</span>
-            : <button className="fixchip sm" title="Dòng cần sửa: bấm để chỉ hiện các dòng còn lỗi hoặc ô bắt buộc trống" data-act="toggle" data-k="onlyFix" onClick={toggleOnlyFix}><span aria-hidden="true">⚠</span><span className="sr-only">Dòng cần sửa</span><em>{nFix}</em></button>}
+        {/* bỏ cảnh báo "dòng / ô cần sửa" (30/11); chỉ còn nút tắt lọc nếu bộ lọc này đang bật từ trước */}
+        {s.onlyFix && <button className="fixchip on" data-act="toggle" data-k="onlyFix" title="Bấm để hiện lại mọi dòng" onClick={toggleOnlyFix}>Đang lọc dòng cần sửa<em>{nFix}</em> ×</button>}
       </div>
       {nHidden > 0 && (
         <button className="chip" data-act="colPreset" data-p="all" title={nHidden + ' cột đang ẩn — bấm để hiện lại'} style={{ cursor: 'pointer', height: 30, borderColor: 'var(--accentLine)', color: 'var(--accentDk)' }} onClick={() => colPreset('all')}>{nHidden + ' cột ẩn'}</button>

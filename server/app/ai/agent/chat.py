@@ -431,8 +431,16 @@ def _week_problems(answer: str, results: list, question: str, week: str) -> list
     return out
 
 
+def _dangling_list(answer: str) -> bool:
+    """Câu trả lời hứa có danh sách ("… dưới đây?", "gồm:") nhưng dừng ngay ở đó, không liệt kê gì."""
+    lines = [x.strip() for x in (answer or '').strip().splitlines() if x.strip()]
+    return bool(lines) and bool(re.search(r'(dưới đây|sau đây|như sau|bên dưới)\s*[?:.!…]*$|:\s*$', lines[-1], re.I))
+
+
 def check(answer: str, results: list, question: str, rows: list[dict], m, week: str = '') -> list[str]:
     problems = _week_problems(answer, results, question, week)
+    if _dangling_list(answer):
+        problems.append('câu trả lời nói có danh sách bên dưới nhưng không liệt kê gì; hãy liệt kê đủ các ý hoặc viết lại thành câu trả lời hoàn chỉnh')
     known = {r['code'] for r in rows}
     for c in re.findall(r'(?<![\w.])(?:[IVX]+|x)\.[\w.]*\d', answer):
         if c not in known and not any(k.startswith(c + '.') for k in known):

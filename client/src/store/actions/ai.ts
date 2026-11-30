@@ -3,12 +3,13 @@
 import type { Draft } from 'immer';
 import { WEEKS } from '@/data/constants';
 import { aiDrafts, askAnswer, exTT, isLate, trDraft, trInputs, trText, type TrVariant } from '@/lib/ai';
-import { agentAsk, agentEdit, agentWarm, aiStatus, draftRemote, type AgentAnswer, type AgentRow, type AgentTurn, type AiStatus } from '@/lib/api';
+import { agentAsk, agentEdit, agentTitle, agentWarm, aiStatus, draftColumn, draftRemote, type AgentAnswer, type AgentRow, type AgentTurn, type AiStatus } from '@/lib/api';
 import { editFields, editHtml, editRows, looksLikeEdit, toStageItems } from '@/lib/agentEdit';
 import { DRAFT_CHUNK, draftRequestRow, mergeRemote, type RemoteDrafts } from '@/lib/draftRemote';
 import { fromRec, toRec, upsert } from '@/lib/chatHistory';
+import { chooserHtml, codesIn, detectDraftFields, draftableFields, isAiField, isDraftAsk, isEmpty, isLongField, wantsAllAi } from '@/lib/draftCols';
 import { REMOTE_MAX_QUESTION, REMOTE_MAX_ROWS, agentHtml, intentCommand, keepLocal, subtaskText, textColumns } from '@/lib/agentRemote';
-import { activeWkOf, aiColsOf, aiFieldsOf, ck, displayText, fieldById } from '@/lib/cell';
+import { activeWkOf, aiColsOf, aiFieldsOf, ck, displayText, fieldById, optsFor } from '@/lib/cell';
 import { groupedRows } from '@/lib/grid';
 import type { AgStageItem, AiFieldId, AppState, ChatRec, FieldId, Row, TraceTarget } from '@/types';
 import { getState, inBrowser, log, mutate, now, rowsOf, toast } from '@/store';
@@ -32,8 +33,27 @@ function walk(d: Draft<AppState>, items: (Pick<AgStageItem, 'i' | 'f' | 'off'> &
 /** Lưu cuộc trò chuyện đang mở vào lịch sử (tạo mới nếu chưa có). Gọi sau mỗi câu trả lời. */
 function syncChat(d: Draft<AppState>): void {
   if (!d.chatId) d.chatId = 'c' + now().getTime().toString(36) + d.chats.length;
-  const rec = toRec(d.chatId, now().getTime(), d.askLog);
-  if (rec) d.chats = upsert(d.chats, rec);
+  const id = d.chatId, prev = d.chats.find((x: ChatRec) => x.id === id);
+  const rec = toRec(id, now().getTime(), d.askLog, prev);
+  if (!rec) return;
+  d.chats = upsert(d.chats, rec);
+  if (!rec.named && inBrowser()) setTimeout(() => { void nameChat(id); }, 0);   // AI đặt tên sau khi state đã ghi xong
+}
+
+/* AI đặt tên cuộc trò chuyện (như ChatGPT): sau câu trả lời đầu, V-LLM đọc tối đa 3 câu hỏi đầu và viết tiêu đề 3–7 chữ.
+   Đặt được một lần thì giữ; backend tắt hoặc lỗi thì giữ tiêu đề tạm và thử lại ở câu trả lời sau. Chỉ gửi câu hỏi, không gửi bảng. */
+const naming = new Set<string>();
+async function nameChat(id: string): Promise<void> {
+  const c = getState().chats.find((x) => x.id === id);
+  if (!c || c.named || naming.has(id)) return;
+  naming.add(id);
+  try {
+    if (!(await backendReady())) return;
+    const r = await agentTitle(c.log.slice(0, 3).map((m) => m.q));
+    const t = (r.title || '').trim();
+    if (r.source !== 'ai' || !t) return;
+    mutate((d) => { const x = d.chats.find((y: ChatRec) => y.id === id); if (x && !x.named) { x.title = t; x.named = true; } }, { track: false });
+  } catch { /* giữ tiêu đề tạm */ } finally { naming.delete(id); }
 }
 const answering = (): boolean => { const L = getState().askLog; return !!L.length && !!L[L.length - 1].busy; };
 
@@ -226,7 +246,7 @@ type Decision =
   | { kind: 'edit'; edit: RemoteEdit }
   | { kind: 'local'; cmd: string | string[] }
   | { kind: 'say'; html: string }
-  | { kind: 'draft' }
+  | { kind: 'draft'; fields: string[]; codes: string[] }
   | { kind: 'export' }
   | { kind: 'undo' }
   | { kind: 'fallback' };
@@ -243,7 +263,7 @@ async function decide(q: string): Promise<Decision> {
     const edit = await remoteEdit(q);
     return edit ? { kind: 'edit', edit } : { kind: 'say', html: EDIT_DOWN };
   }
-  if (res.intent === 'draft') return { kind: 'draft' };
+  if (res.intent === 'draft') return { kind: 'draft', fields: res.draft?.fields ?? [], codes: res.target ?? [] };
   if (res.intent === 'export') return { kind: 'export' };
   if (res.intent === 'undo') return { kind: 'undo' };
   if (res.intent === 'view' || res.intent === 'approve') {
@@ -277,10 +297,7 @@ async function respond(q: string): Promise<void> {
       : 'Chưa có thay đổi nào trên bảng để hoàn tác.');
     return;
   }
-  if (d0.kind === 'draft') {
-    say('Mình đang nhờ AI soạn nháp các ô còn trống (Mức độ rủi ro, Vấn đề &amp; rủi ro, Progress Report). Nháp chưa ghi vào báo cáo cho tới khi bạn duyệt từng ô.');
-    aiStart(); return;
-  }
+  if (d0.kind === 'draft') { await draftFlow(q, d0.fields, d0.codes); return; }
   if (d0.kind === 'html') {
     mutate((d) => {
       if (d.askLog.length && d.askLog[d.askLog.length - 1].busy) d.askLog.pop();
@@ -291,6 +308,7 @@ async function respond(q: string): Promise<void> {
     return;
   }
   /* V-LLM không dùng được: luật từ khóa tại chỗ (câu sửa viết tự nhiên thì nói rõ là chưa đọc được) */
+  if (isDraftAsk(q)) { await draftFlow(q, [], []); return; }   // nhờ soạn: cột AI vẫn soạn được theo luật tại chỗ
   if (!keepLocal(q) && looksLikeEdit(q)) { say(EDIT_DOWN); return; }
   answer(q, true);
 }
@@ -315,6 +333,7 @@ export function stgApply(id: string): void {
     S.items.forEach((x) => {
       if (x.off) return;
       if (x.kind === 'approve') { const a = d.allRows[x.i].ai[x.f as AiFieldId]; if (a && !a.ok) { a.ok = true; n++; } }
+      else if (x.kind === 'draft') { if (!x.st && writeDraft(d, x, x.to)) n++; }
       else if (editCell(d, x.i, x.f, x.to)) n++;
     });
     S.st = 'applied'; S.n = n;
@@ -350,8 +369,8 @@ function writeDrafts(d: Draft<AppState>, remote?: RemoteDrafts): void {
 }
 
 /** Gọi backend soạn nháp cho các dòng còn thiếu ô AC hoặc AT. Trả `null` khi backend tắt/chưa sẵn sàng hoặc không có dòng nào cần AI (dùng bản theo luật). */
-async function remoteDrafts(): Promise<RemoteDrafts | null> {
-  const s = getState(), rows = rowsOf(s);
+async function remoteDrafts(only?: Row[]): Promise<RemoteDrafts | null> {
+  const s = getState(), rows = only ?? rowsOf(s);
   if (!rows.length || !(await backendReady())) return null;
   const need = new Set(aiDrafts(rows, s).filter((x) => x.f === 'rui' || x.f.endsWith('vd')).map((x) => x.i));
   const send = rows.filter((r) => need.has(r.i));
@@ -400,6 +419,130 @@ export function aiStart(): void {
     if (remote) mutate((d) => { d.aiRun = null; writeDrafts(d, remote); });
     else animateLocal();
   });
+}
+
+/* ---------- "Nhờ AI soạn" theo đúng cột: bản xem trước trong chat, duyệt từng ô ---------- */
+const escH = (t: string): string => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const fname = (f: FieldId): string => fieldById(f)!.name.split(' (')[0];
+
+/** Ghi một nháp đã duyệt: cột AI lưu vào `row.ai` (đã duyệt), cột khác ghi thẳng vào ô qua cùng đường sửa tay. */
+function writeDraft(d: Draft<AppState>, x: AgStageItem, text: string): boolean {
+  const t = text.trim(); if (!t) return false;
+  if (isAiField(x.f, d)) {
+    d.allRows[x.i].ai[x.f as AiFieldId] = { text: t, why: x.why || 'AI soạn', src: x.src || '', ok: true };
+    d.touched[ck(x.i, x.f)] = 1;
+    return true;
+  }
+  return editCell(d, x.i, x.f, t);
+}
+
+/** Câu nhờ soạn → cột cần soạn → nháp (cột AI: V-LLM + luật tại chỗ; cột khác: V-LLM qua /api/ai/draft-col) → bản xem trước trong chat.
+    Chưa rõ cột thì hỏi lại bằng danh sách cột kèm số ô trống. Không ghi gì vào bảng cho tới khi người dùng duyệt. */
+async function draftFlow(q: string, srvFields: string[], srvCodes: string[]): Promise<void> {
+  const s = getState(), all = rowsOf(s), ok = new Set(draftableFields(s).map((f) => f.id as string));
+  let fields = detectDraftFields(q, s);
+  if (!fields.length) fields = srvFields.filter((id) => ok.has(id)) as FieldId[];
+  if (!fields.length && wantsAllAi(q)) fields = [...aiFieldsOf(s)];
+  const codes = (srvCodes.length ? srvCodes : codesIn(q, all)).filter((c) => all.some((r) => r.ma === c));
+  const rows = codes.length ? all.filter((r) => codes.includes(r.ma)) : all;
+  const wk = activeWkOf(s), week = (s.weeks?.find((w) => w.k === wk) ?? WEEKS.find((w) => w.k === wk))?.name ?? '';
+  const post = (html: string, items: AgStageItem[] = []): void => mutate((d) => {
+    if (d.askLog.length && d.askLog[d.askLog.length - 1].busy) d.askLog.pop();
+    let id: string | null = null;
+    if (items.length) {
+      d.stgSeq++; id = 's' + d.stgSeq;
+      d.stages[id] = { q, items, st: 'open', draft: { mode: items.some((x) => isLongField(x.f, d) || x.to.length > 90) ? 'card' : 'list', cur: 0 } };
+      walk(d, items, 'aiwalk', 6);
+    }
+    const a = { html, act: [] };
+    d.askLog.push(id ? { q, a, stage: id } : { q, a });
+    syncChat(d);
+    log(d, 'Nhờ AI soạn', q, items.length + ' nháp chờ duyệt');
+  });
+  if (!fields.length) { post(chooserHtml(rows, s, week, codes)); return; }
+
+  const items: AgStageItem[] = [], notes: string[] = [], per: string[] = [];
+  const empties = new Map(fields.map((f) => [f, rows.filter((r) => isEmpty(r, f, s))]));
+  /* 3 cột AI: nháp theo luật tại chỗ, V-LLM thay cho Mức độ rủi ro và Vấn đề khi backend sẵn sàng */
+  const aiF = fields.filter((f) => isAiField(f, s));
+  if (aiF.length) {
+    const need = rows.filter((r) => aiF.some((f) => empties.get(f)!.includes(r)));
+    let cells = aiDrafts(need, s).filter((x) => aiF.includes(x.f));
+    if (need.length && aiF.some((f) => f === 'rui' || f.endsWith('vd'))) {
+      const remote = await remoteDrafts(need);
+      mutate((d) => { d.aiRun = null; }, { track: false });
+      if (remote) cells = mergeRemote(cells, remote).cells;
+    }
+    cells.forEach((x) => items.push({ i: x.i, f: x.f, from: '', to: x.d.text, kind: 'draft', why: x.d.why, src: x.d.src }));
+  }
+  /* cột khác: V-LLM soạn qua backend; không có backend thì nói rõ */
+  const other = fields.filter((f) => !isAiField(f, s) && empties.get(f)!.length);
+  if (other.length && !(await backendReady())) notes.push('Soạn cột ' + other.map(fname).join(', ') + ' cần V-LLM; hiện chưa kết nối được nên mình chưa soạn.');
+  else {
+    for (const f of other) {
+      const fd = fieldById(f)!, list = empties.get(f)!;
+      let failed = 0;
+      for (let k = 0; k < list.length; k += 40) {
+        const part = list.slice(k, k + 40);
+        try {
+          const res = await draftColumn({ id: f, name: fd.name, options: [...(optsFor(fd) || [])] }, part.map((r) => agentRow(r, getState())), week);
+          if (res.loi) { notes.push(escH(res.loi)); break; }
+          failed += Object.keys(res.errors || {}).length;
+          part.forEach((r) => { const x = res.drafts[r.ma]; if (x?.text) items.push({ i: r.i, f, from: '', to: x.text, kind: 'draft', why: x.why || '' }); });
+        } catch (e) { failed += part.length; if (k === 0) notes.push('AI lỗi khi soạn cột ' + escH(fname(f)) + ': ' + escH(e instanceof Error ? e.message : 'không rõ lỗi')); }
+      }
+      if (failed) notes.push(failed + ' dự án ở cột ' + escH(fname(f)) + ' AI chưa soạn được.');
+    }
+  }
+  const order = new Map(rows.map((r, k) => [r.i, k]));
+  items.sort((a, b) => (order.get(a.i) ?? 0) - (order.get(b.i) ?? 0) || fields.indexOf(a.f) - fields.indexOf(b.f));
+  fields.forEach((f) => {
+    const n = items.filter((x) => x.f === f).length, e = empties.get(f)!.length;
+    per.push('<li><b>' + escH(fname(f)) + '</b>: ' + (e ? n + ' nháp cho ' + e + '/' + rows.length + ' ô trống' + (n < e ? ' (' + (e - n) + ' dự án không đủ thông tin nên để trống)' : '') : 'không còn ô trống') + '</li>');
+  });
+  const head = items.length
+    ? '<p class="lead">Đã soạn <b>' + items.length + ' nháp</b> cho ' + fields.map((f) => '<b>' + escH(fname(f)) + '</b>').join(', ') + (codes.length ? ' của ' + escH(codes.join(', ')) : '') + '. Bảng chưa đổi cho tới khi bạn duyệt.</p>'
+    : '<p class="lead">Chưa có nháp nào để duyệt cho ' + fields.map((f) => '<b>' + escH(fname(f)) + '</b>').join(', ') + '.</p>';
+  post(head + '<ul class="bl">' + per.join('') + '</ul>' + notes.map((n) => '<div class="ins"><span aria-hidden="true">✦</span><p>' + n + '</p></div>').join(''), items);
+}
+
+/** Gọi thẳng luồng "nhờ AI soạn" (không qua bước đọc ý): dùng cho kiểm thử và các nút gợi ý. */
+export const aiDraftCols = (q: string, fields: string[] = [], codes: string[] = []): Promise<void> => draftFlow(q, fields, codes);
+
+/** Bản xem trước của nháp: còn ô chưa xử lý thì để mở; hết thì ghi số ô đã duyệt. */
+function settle(S: { items: AgStageItem[]; st: string; n?: number }): void {
+  if (S.items.some((x) => !x.st)) return;
+  const n = S.items.filter((x) => x.st === 'ok').length;
+  S.st = n ? 'applied' : 'dropped'; S.n = n;
+}
+/** Duyệt (ok = true, ghi `text` nếu người dùng đã sửa) hoặc bỏ một nháp; thẻ lần lượt chuyển sang nháp kế. */
+export function dfOne(id: string, k: number, ok: boolean, text?: string): void {
+  mutate((d) => {
+    const S = d.stages[id], x = S?.items[k]; if (!S || !x || x.st || S.st !== 'open') return;
+    if (ok) { const t = text ?? x.to; if (!writeDraft(d, x, t)) return; x.to = t.trim(); x.st = 'ok'; walk(d, [x], 'aiflash', 1); log(d, 'Duyệt nháp AI', d.allRows[x.i].ma + ' · ' + fieldById(x.f)!.col, x.to); }
+    else { x.st = 'no'; }
+    if (S.draft) { const nx = S.items.findIndex((y, j) => j > k && !y.st); S.draft.cur = nx >= 0 ? nx : Math.max(0, S.items.findIndex((y) => !y.st)); }
+    settle(S);
+  });
+}
+/** Duyệt (hoặc bỏ) mọi nháp còn lại đang được chọn, trong MỘT bước hoàn tác. */
+export function dfAll(id: string, ok: boolean): void {
+  mutate((d) => {
+    const S = d.stages[id]; if (!S || S.st !== 'open') return;
+    let n = 0;
+    S.items.forEach((x) => {
+      if (x.st) return;
+      if (!ok) { x.st = 'no'; return; }
+      if (x.off) return;
+      if (writeDraft(d, x, x.to)) { x.st = 'ok'; n++; }
+    });
+    if (ok) { toast(d, 'Đã duyệt ' + n + ' nháp'); log(d, 'Duyệt nháp AI', n + ' ô', S.q); walk(d, S.items.filter((x) => x.st === 'ok'), 'aiflash', 6); }
+    settle(S);
+  });
+}
+/** Đổi cách duyệt: danh sách ↔ thẻ lần lượt. */
+export function dfMode(id: string, mode: 'list' | 'card'): void {
+  mutate((d) => { const S = d.stages[id]; if (S?.draft) S.draft.mode = mode; }, { track: false });
 }
 
 /* ---------- khung "AI soạn nháp" ---------- */

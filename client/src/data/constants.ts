@@ -19,6 +19,8 @@ export const ASKQ: readonly string[] = ['Dự án nào có nguy cơ trễ?', 'D�
 
 
 export const DOMAINS: readonly string[] = ['Food','Ride','Express','Driver','Fleet','Payment','Platform'];
+/** Market: chọn từ danh sách như Domain (30/11). Giá trị Jira ngoài danh sách vẫn hiện như cũ cho tới khi chọn lại. */
+export const MARKETS: readonly string[] = ['VN','Indo','India','Malay'];
 
 export const FIELDS: Field[] = [
   { col:'B',  id:'ma',       name:'Mã DA',                 grp:'pin',  kind:'jira',   src:'tách mã đầu Summary', w:92, key:true, required:true },
@@ -56,7 +58,7 @@ export const FIELDS: Field[] = [
   { col:'AF', id:'loai',     name:'Loại dự án',            grp:'eval', kind:'manual', src:'nhập tay', w:110 },
   { col:'AG', id:'link',     name:'Link Confluence',       grp:'eval', kind:'manual', src:'nhập tay', w:170 },
   { col:'AH', id:'domain',   name:'Domain',                grp:'eval', kind:'manual', src:'chọn từ danh sách', w:100, opts:DOMAINS },
-  { col:'AI', id:'market',   name:'Market',                grp:'eval', kind:'jira',  src:'Custom field (Location/Department)', w:100, required:true },
+  { col:'AI', id:'market',   name:'Market',                grp:'eval', kind:'jira',  src:'Custom field (Location/Department) · chọn từ danh sách', w:100, required:true, opts:MARKETS },
   { col:'AJ', id:'buoc',     name:'AI Lifecycle',          grp:'eval', kind:'bucket', src:'Custom field (Phase)', w:200, required:true },
   { col:'AK', id:'uoctinh',  name:'Ước tính chi tiết giá trị mang lại', grp:'eval', kind:'manual', src:'nhập tay', w:200 },
   { col:'AL', id:'w1ht',     name:'Công việc đã hoàn thành trong tuần', grp:'w1', kind:'report', src:'Progress Report · Tiến độ · Tuần 1', w:230 },

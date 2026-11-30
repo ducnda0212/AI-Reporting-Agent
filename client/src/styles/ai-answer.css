@@ -66,3 +66,6 @@
 .askai .ins p>b:first-child{color:var(--ai)}
 @keyframes aa-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.askai .pr{animation:none}}
+/* tiêu đề phần trong câu trả lời ("Dự án chậm (8):", "Rủi ro cần chú ý:"): tách các khối của nhận xét PMO cho dễ đọc */
+.askai .al p.sec{margin:12px 0 4px;font-size:12.5px;font-weight:600;line-height:1.4;color:var(--ink);letter-spacing:.01em}
+.askai .al p.sec+ul{margin-top:2px}

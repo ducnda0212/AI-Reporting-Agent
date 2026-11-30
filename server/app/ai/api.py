@@ -5,8 +5,10 @@
   *    /api/ai/ping         gọi thử một câu ngắn tới V-LLM
   GET  /api/ai/models       danh sách model của V-LLM
   POST /api/ai/draft        gợi ý nháp cho các dòng báo cáo
+  POST /api/ai/draft-col    soạn nháp MỘT cột bất kỳ còn trống (Note, Next Step…) cho nhiều dự án
   POST /api/risk/assess     đánh giá một rủi ro theo bộ tiêu chí
   POST /api/agent/ask       Agent hỏi đáp / đề xuất sửa ô (không tự ghi)
+  POST /api/agent/title     tiêu đề ngắn cho một cuộc trò chuyện (V-LLM đọc 1–3 câu hỏi đầu)
   POST /api/agent/transcribe  giọng nói -> chữ (V-LLM /v1/audio/transcriptions); thân yêu cầu là file âm thanh thô
   POST /api/import          (cũ) đọc file Jira; đã được /api/v1/ingest/upload thay thế
 """
@@ -22,7 +24,8 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .. import jira_import
-from . import agent, drafts, rag, risk, speech
+from . import agent, drafts, rag, risk, speech, titles
+from .agent import draft_col
 from .llm import VllmError, client
 from .settings import settings
 
@@ -115,6 +118,19 @@ async def ai_draft(request: Request):
     return JSONResponse(await run_in_threadpool(drafts.draft_rows, rows))
 
 
+async def ai_draft_col(request: Request):
+    """Soạn nháp một cột còn trống cho nhiều dự án; chỉ trả đề xuất, giao diện hiện bản xem trước để duyệt từng ô."""
+    body = await _json(request)
+    rows, field = body.get('rows'), body.get('field')
+    if not isinstance(field, dict) or not str(field.get('id') or '').strip():
+        return err('Thiếu cột cần soạn (field).')
+    if not isinstance(rows, list) or not rows:
+        return err('Thiếu danh sách rows.')
+    if len(rows) > draft_col.MAX_ROWS:
+        return err(f'Tối đa {draft_col.MAX_ROWS} dòng mỗi lần gọi.')
+    return JSONResponse(await run_in_threadpool(draft_col.draft_column, field, rows, str(body.get('week') or '')[:60]))
+
+
 async def agent_ask(request: Request):
     body = await _json(request)
     question = (body.get('question') or '').strip()
@@ -148,6 +164,14 @@ async def agent_warm(request: Request):
         return JSONResponse({'ok': True, **await run_in_threadpool(agent.warm, rows)})
     except VllmError as e:
         return JSONResponse({'ok': False, 'enabled': True, 'error': str(e)})
+
+
+async def agent_title(request: Request):
+    """Tiêu đề ngắn cho cuộc trò chuyện, như ChatGPT. Chỉ nhận câu hỏi (không nhận bảng). V-LLM lỗi thì trả tiêu đề theo luật, không trả lỗi."""
+    qs = (await _json(request)).get('questions')
+    if not isinstance(qs, list) or not any(str(q).strip() for q in qs):
+        return err('Thiếu danh sách câu hỏi (questions).')
+    return JSONResponse(await run_in_threadpool(titles.make_title, [str(q) for q in qs[:3]]))
 
 
 async def agent_transcribe(request: Request):
@@ -194,9 +218,11 @@ routes = [
     Route('/api/ai/models', ai_models),
     Route('/api/import', import_file, methods=['POST']),
     Route('/api/ai/draft', ai_draft, methods=['POST']),
+    Route('/api/ai/draft-col', ai_draft_col, methods=['POST']),
     Route('/api/risk/assess', risk_assess, methods=['POST']),
     Route('/api/agent/ask', agent_ask, methods=['POST']),
     Route('/api/agent/warm', agent_warm, methods=['POST']),
+    Route('/api/agent/title', agent_title, methods=['POST']),
     Route('/api/agent/transcribe', agent_transcribe, methods=['POST']),
 ]
 app = Starlette(routes=routes)

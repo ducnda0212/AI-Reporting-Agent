@@ -18,6 +18,7 @@ import { useAutoGrow } from '@/hooks/useAutoGrow';
 import { RawHtml, useChatFlow } from '@/hooks/useChatFlow';
 import { AgentRun } from '@/components/panels/AgentRun';
 import { History, Stage } from '@/components/panels/AiAssistantPanel';
+import { DraftStage } from '@/components/panels/DraftStage';
 import { InsightPanel } from './InsightPanel';
 import { WeekInsight } from './WeekInsight';
 import { weekStats } from '@/lib/weekInsight';
@@ -215,7 +216,7 @@ export function AssistantView(): JSX.Element {
                         : <div className={'askai' + (nw ? ' nw' : '')} data-ans={k}><RawHtml html={parsed[k]?.html ?? x.a.html} />{!!parsed[k]?.blocks.length && (
                           <button type="button" className={'ins-open' + (fe?.i === k ? ' on' : '')} aria-pressed={fe?.i === k} onClick={() => openInsight(k)}>
                             {BAR_I}{(fe?.i === k ? 'Đang xem ' : 'Xem ') + (parsed[k].blocks.length > 1 ? parsed[k].blocks.length + ' insight' : LOAI_LABEL[parsed[k].blocks[0].loai].toLowerCase())}
-                          </button>)}{S && x.stage && <Stage id={x.stage} S={S} s={s} />}</div>}
+                          </button>)}{S && x.stage && (S.draft ? <DraftStage id={x.stage} S={S} s={s} /> : <Stage id={x.stage} S={S} s={s} />)}</div>}
                     </Fragment>
                   );
                 })}

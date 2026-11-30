@@ -43,8 +43,7 @@ describe('Spreadsheet Grid UI SSR', () => {
     expect(fb).not.toContain('Rổ gom');
     /* chip ✦ AI: số ô nháp chờ duyệt; chip ⚠ gọn (R34); menu Cột đủ phần */
     expect(fb).toMatch(/class="xgchip aichip"[^>]*>[\s\S]*?AI<em>168<\/em>/);
-    expect(fb).toContain('class="fixchip sm"');
-    expect(fb).toContain('<span class="sr-only">Dòng cần sửa</span>');
+    expect(fb).not.toContain('fixchip');   // đã bỏ cảnh báo "dòng cần sửa"
     expect(fb).toContain('Cấu hình mẫu: số tuần, cột, phiên bản…');
     expect(fb).toContain('class="gtgm"');
     for (const t of ['Thông tin', 'Tiến độ', 'Đơn vị &amp; NS', 'Phân loại', 'T01/11', 'T02/11', 'T3/11', 'T4/11']) expect(fb).toContain('>' + t + '</button>');
@@ -59,8 +58,8 @@ describe('Spreadsheet Grid UI SSR', () => {
     const g = renderToString(<Grid />);
     expect(g).toContain('Mã DA');
     expect(g).toContain('I.A.3.1');
-    expect(g).toContain('fixgo');
-    expect(g).toMatch(/\d+ ô cần sửa · \d+ dòng →/);
+    expect(g).not.toContain('fixgo');   // đã bỏ "N ô cần sửa →" ở dòng nhóm
+    expect(g).not.toContain('ô cần sửa');
     expect(g).toContain('class="malink" data-poi="' + rowOf('I.A.3.1').i + '"');
     mutate((d) => { d.hidden = {}; });
     expect(count(renderToString(<Grid />), 'data-act="fltOpen"')).toBe(49);
@@ -87,7 +86,7 @@ describe('Spreadsheet Grid UI SSR', () => {
     expect(g).toContain('<i class="cdd" aria-hidden="true">▾</i>');
     expect(g).toContain('class="reqph pick" title="Bắt buộc · bấm để chọn"');
     expect(g).toContain('Chọn tiến độ<i class="reqv" aria-hidden="true">▾</i>');
-    expect(g).toContain('Nhập market');
+    expect(g).toContain('Chọn market');   // Market chọn từ danh sách như Domain
     expect(g).not.toContain('Nhập loại dự án');
     expect(g).toContain('class="cellsel');
     expect(g).not.toContain('<select');
