@@ -81,13 +81,14 @@ describe('Spreadsheet Grid UI SSR', () => {
   it('Ô bảng: nhãn trạng thái, mũi tên ▾, chữ gợi ý ô bắt buộc, không có <select> trong ô', () => {
     load();
     const r = rowOf('I.A.3.1');
-    mutate((d) => { const x = d.allRows[r.i]; x.rawProgress = ''; x.rawStatus = 'IN PROGRESS'; x.loai = ''; });
+    mutate((d) => { const x = d.allRows[r.i]; x.rawProgress = ''; x.rawStatus = 'IN PROGRESS'; x.market = ''; });
     const g = renderToString(<Grid />);
     expect(g).toMatch(/class="spill [eonbw]"/);
     expect(g).toContain('<i class="cdd" aria-hidden="true">▾</i>');
     expect(g).toContain('class="reqph pick" title="Bắt buộc · bấm để chọn"');
     expect(g).toContain('Chọn tiến độ<i class="reqv" aria-hidden="true">▾</i>');
-    expect(g).toContain('Nhập loại dự án');
+    expect(g).toContain('Nhập market');
+    expect(g).not.toContain('Nhập loại dự án');
     expect(g).toContain('class="cellsel');
     expect(g).not.toContain('<select');
     /* nút .cellsel trông như <select> của prototype: căn trái, một dòng, cắt "…" */

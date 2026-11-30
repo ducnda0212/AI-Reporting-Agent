@@ -370,7 +370,7 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
       if (t.proj && k === 0) return <td key={0}><div className="ix-pj"><b>{(r[1] as string) || nm(r[0] as string) || (r[0] as string)}</b>{code(r[0] as string)}</div></td>;
       const c = r[i];
       const hd = fold(t.head[k] ?? ''), st = typeof c === 'string' && c !== '' && (hd.includes('tien do') || hd.includes('rui ro')) ? toneOf(hd, c) : undefined;
-      return <td key={k} className={typeof c === 'number' ? 'n' : ''}>{st ? <span className="ix-tag" style={st}>{c}</span> : draw(c, i, bar && numCol(i))}</td>;
+      return <td key={k} className={typeof c === 'number' ? 'n' : ''}>{st && typeof c === 'string' ? <span className="ix-tag" style={st}>{c}</span> : draw(c, i, bar && numCol(i))}</td>;
     });
     const first = t.rows[0] ?? t.total ?? [], cols = ids(first);
     return (
