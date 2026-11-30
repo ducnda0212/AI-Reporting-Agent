@@ -37,7 +37,7 @@ COLS = {
     'bat_dau': ('start', 'Bắt đầu'), 'han': ('end', 'Hạn'), 'buoc': ('step', 'Bước'), 'uu_tien': ('priority', 'Ưu tiên'),
     'tien_do_jira': ('jira_progress', 'Tiến độ ghi trên Jira'), 'muc_tieu': ('goal', 'Mục tiêu'), 'kpi': ('kpi', 'KPI'),
     'milestone': ('milestone', 'Milestone'), 'da_lam': ('done', 'Đã làm tuần này'), 'ke_hoach': ('plan', 'Kế hoạch tuần sau'),
-    'van_de': ('issue', 'Vấn đề, rủi ro và đề xuất'), 'tuan_truoc': ('prev', 'Các tuần trước'), 'comment': ('comment', 'Comment'),
+    'van_de': ('issue', 'Vấn đề, rủi ro và đề xuất'), 'tuan_truoc': ('prev', 'Các tuần trước (gộp mọi tuần cũ; đếm dự án có báo cáo của MỘT tuần thì dùng so_sanh_tuan, không lọc cột này)'), 'comment': ('comment', 'Comment'),
     'ghi_chu': ('note', 'Ghi chú'), 'subtask': ('subtasks', 'Subtask'), 'cho_duyet': ('pending', 'Có ô nháp AI chờ duyệt'),
     'so_ngay_den_han': ('_days', 'Số ngày còn đến hạn (âm = đã quá hạn; trống với dự án đã xong / huỷ)'),
 }
@@ -143,6 +143,7 @@ NHẬN XÉT PMO (khi hỏi tình hình chung, điểm cần chú ý, nên làm g
 - Trả lời kiểu người điều hành: kết luận một câu, 2–4 điểm đáng chú ý xếp theo mức khẩn (quá hạn / sắp đến hạn / nhiều dự án cùng một nguyên nhân / một người gánh nhiều dự án chậm), mỗi điểm kèm mã dự án và con số.
 - Cách xử lý vấn đề: gọi xu_ly_theo_tieu_chi (Bộ tiêu chí chung của công ty) và nêu loại vấn đề, Priority, hành động chuẩn kèm nguồn "theo Bộ tiêu chí chung"; không tự lấy cách xử lý từ nơi khác.
 - Gợi ý hành động chỉ dựa trên điều có trong báo cáo (đề xuất, giải pháp, Todo đã ghi); không bịa quy định, tiêu chuẩn hay giải pháp ngoài báo cáo. Gợi ý nào là suy luận của bạn thì mở đầu bằng "Gợi ý:" và nói rõ dựa trên điều gì.
+- Số dự án của một tuần (có báo cáo, ghi vấn đề, mới xuất hiện), nhất là tuần khác tuần đang xem: gọi so_sanh_tuan và dùng đúng số trong xu_huong_cac_tuan. KHÔNG lấy lại con số của câu trả lời trước trong cuộc trò chuyện, không tự đếm, không tự cộng trừ; chênh lệch giữa hai tuần thì tính từ hai số của kết quả. Số dự án tuần sau = tuần trước + mới xuất hiện − không còn báo cáo.
 - So với tuần trước / so các tuần: gọi so_sanh_tuan (code đếm, kèm ma của dự án được hỏi để đọc nội dung hai tuần); nêu cái gì đổi (vấn đề mới, vấn đề đã hết, vẫn còn, chưa báo cáo, dự án mới xuất hiện), kèm mã dự án và tuần. "Có ghi vấn đề" chỉ là ô vấn đề không trống, muốn nói mức nghiêm trọng thì gọi thêm ra_soat_van_de. Tuần nào không có số liệu thì nói rõ.
 
 ĐỘ TIN CẬY:
@@ -397,8 +398,41 @@ def _known_numbers(results: list, question: str, answer: str, rows: list[dict], 
     return nums
 
 
-def check(answer: str, results: list, question: str, rows: list[dict], m) -> list[str]:
-    problems = []
+_WEEK_N = re.compile(r'(?i)tu[aầ]n\s*(\d{1,2})\b[^.\n;\d]{0,40}?(\d+)(?:\s*/\s*\d+)?\s*d[ựu]\s*[áa]n|(\d+)(?:\s*/\s*\d+)?\s*d[ựu]\s*[áa]n[^.\n;\d]{0,30}?tu[aầ]n\s*(\d{1,2})\b')   # "18/20 dự án": lấy 18
+_COUNT_Q = re.compile(r'(?i)bao nhi[êe]u|m[ấa]y\s+d[ựu]|s[ốo]\s*l[ưu][ợo]ng|s[ốo]\s+d[ựu]\s*[áa]n')
+
+
+def _week_counts(results: list) -> dict[int, dict[str, int]]:
+    """Số đếm theo tuần do code tính (so_sanh_tuan): tuần → {có báo cáo, ghi vấn đề, mới xuất hiện}."""
+    out: dict[int, dict[str, int]] = {}
+    for res in results:
+        for x in (res.get('xu_huong_cac_tuan') or []) if isinstance(res, dict) else []:
+            if isinstance(x, dict) and isinstance(x.get('tuan'), int):
+                out[x['tuan']] = {'có báo cáo': x.get('so_du_an_co_bao_cao', 0), 'ghi vấn đề': x.get('so_du_an_co_ghi_van_de', 0),
+                                  'mới xuất hiện': x.get('so_du_an_moi_xuat_hien', 0)}
+    return out
+
+
+def _week_problems(answer: str, results: list, question: str, week: str) -> list[str]:
+    """Số dự án của một tuần phải khớp số code đếm, không lấy lại số của câu trả lời trước (V-LLM hay "nhớ" số cũ rồi tự trừ cộng).
+    Hỏi đếm dự án của một tuần KHÁC tuần đang xem mà chưa gọi so_sanh_tuan: bắt gọi, vì bảng chỉ có cột của tuần đang xem."""
+    counts, out = _week_counts(results), []
+    if counts:
+        for g in _WEEK_N.finditer(answer):
+            w, n = (int(g.group(1)), int(g.group(2))) if g.group(1) else (int(g.group(4)), int(g.group(3)))
+            if w in counts and n not in counts[w].values():
+                out.append(f'tuần {w} ghi {n} dự án nhưng code đếm tuần {w}: ' + ', '.join(f'{v} {k}' for k, v in counts[w].items())
+                           + '; dùng đúng số này, không lấy số của câu trả lời trước')
+        return out
+    asked = [int(x) for x in re.findall(r'(?i)tu[aầ]n\s*(\d{1,2})\b', question)]
+    cur = pmo_insight.week_number(week) if week else None
+    if asked and _COUNT_Q.search(question) and any(w != cur for w in asked):
+        out.append(f'câu hỏi đếm dự án của tuần {asked[0]} (khác tuần đang xem): gọi so_sanh_tuan và lấy số trong xu_huong_cac_tuan, không tự đếm')
+    return out
+
+
+def check(answer: str, results: list, question: str, rows: list[dict], m, week: str = '') -> list[str]:
+    problems = _week_problems(answer, results, question, week)
     known = {r['code'] for r in rows}
     for c in re.findall(r'(?<![\w.])(?:[IVX]+|x)\.[\w.]*\d', answer):
         if c not in known and not any(k.startswith(c + '.') for k in known):
@@ -540,7 +574,7 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
                 steps.append({'cong_cu': 'doc_lenh_viet_thanh_chu', 'ten': leaked['name']})
         if not r['tool_calls']:
             ans = re.sub(r'\*\*(.+?)\*\*|__(.+?)__', lambda x: x.group(1) or x.group(2), m.unmask(str(r['content'] or '').strip()))
-            problems = check(ans, results, question, rows, m) if ans else ['AI không trả lời']
+            problems = check(ans, results, question, rows, m, week) if ans else ['AI không trả lời']
             if ans and re.match(r'\s*[\[{]', ans):   # V-LLM đôi khi dán nguyên cấu trúc JSON làm câu trả lời
                 problems.insert(0, 'câu trả lời là JSON, hãy viết lại bằng văn thường theo CÁCH TRÌNH BÀY')
             if problems and not retried:

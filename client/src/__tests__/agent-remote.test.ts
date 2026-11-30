@@ -6,10 +6,10 @@ const rows = [{ i: 3, ma: 'I.A.1.1' }, { i: 7, ma: 'II.B.2.4' }];
 const ans = (o: Partial<AgentAnswer>): AgentAnswer => ({ intent: 'filter', answer: '', codes: [], by: 'v-llm-v1-medium', grounded: true, warnings: [], mode: 'vllm', model: 'v-llm-v1-medium', ...o });
 
 describe('Agent hỏi đáp qua backend', () => {
-  it('lệnh sửa bảng và câu về ô đang chọn giữ ở giao diện, câu hỏi số liệu đi qua backend', () => {
-    ['Đổi tiến độ của I.A.1.1 thành Chậm tiến độ', 'nhờ điền Mức độ rủi ro', 'Duyệt hết nháp của I.A.1.1', 'Ẩn cột PIC', 'Tóm tắt dự án đang chọn', 'dự án này thế nào']
+  it('lệnh sửa bảng giữ ở giao diện, câu hỏi số liệu (kể cả "dự án này") đi qua backend', () => {
+    ['Đổi tiến độ của I.A.1.1 thành Chậm tiến độ', 'nhờ điền Mức độ rủi ro', 'Duyệt hết nháp của I.A.1.1', 'Ẩn cột PIC']
       .forEach((q) => expect(keepLocal(q), q).toBe(true));
-    ['Tóm tắt tuần này', 'Dự án nào có nguy cơ trễ?', 'Nháp nào đang chờ duyệt?', 'Có bao nhiêu dự án rủi ro cao?', 'I.A.1.1 đang thế nào']
+    ['Tóm tắt tuần này', 'Dự án nào có nguy cơ trễ?', 'Nháp nào đang chờ duyệt?', 'Có bao nhiêu dự án rủi ro cao?', 'I.A.1.1 đang thế nào', 'Tóm tắt dự án đang chọn', 'dự án này thế nào']
       .forEach((q) => expect(keepLocal(q), q).toBe(false));
   });
 
@@ -68,10 +68,10 @@ describe('Mã x.x.* và Issue key trong câu trả lời', () => {
 });
 
 describe('Nhớ ngữ cảnh khi hỏi tiếp', () => {
-  it('"dự án đó" đi qua backend, còn "dự án này" (ô đang chọn) vẫn do giao diện xử lý', () => {
+  it('"dự án đó" / "dự án này" đều đi qua backend, hiểu theo các câu đã hỏi (không lấy ô đang chọn)', () => {
     expect(keepLocal('dự án đó là dự án gì')).toBe(false);
     expect(keepLocal('trong số đó dự án nào rủi ro cao')).toBe(false);
-    expect(keepLocal('dự án này thế nào')).toBe(true);
+    expect(keepLocal('dự án này thế nào')).toBe(false);
   });
 
   it('historyOf lấy 3 câu gần nhất, bỏ tin đang gõ, mặc định không có mã', () => {

@@ -54,15 +54,15 @@ export const QUICK: [string, string, string, string, string][] = [
   ['Dự án mới', 'Dự án nào mới xuất hiện hoặc không còn so với tuần trước?', ICON.plus, '#38BDF8', '#6D5BE8'],
 ];
 
-export function homeData(s: AppState): { rows: Row[]; r0: Row | null; items: WkItem[]; groupName: (k: string) => string; Q: string[]; D: string[]; ask: Tile[]; edit: Tile[] } {
-  const rows = rowsOf(s), r0 = s.sel ? s.allRows[s.sel.i] : null, prioF = fieldById('prio');
+export function homeData(s: AppState): { rows: Row[]; items: WkItem[]; groupName: (k: string) => string; Q: string[]; D: string[]; ask: Tile[]; edit: Tile[] } {
+  const rows = rowsOf(s), prioF = fieldById('prio');
   const items: WkItem[] = rows.map((r) => ({
     i: r.i, ma: r.ma, name: r.viec, tt: exTT(r, s), g: r.g, prio: prioF ? displayText(r, prioF, s).trim() : '', rui: r.ai.rui?.text || '',
     pct: r.total > 0 ? Math.round((100 * r.done) / r.total) : null,
   }));
   const groupName = (k: string): string => s.groups.find((g) => g.k === k)?.name ?? k;
   /* bốn câu hỏi nhanh theo góc nhìn PMO điều hành tuần (Khuê chốt 30/11) */
-  const Q = QUICK.map((x) => x[1]), D = agExamples(r0, rows).slice(0, 3);
+  const Q = QUICK.map((x) => x[1]), D = agExamples(null, rows).slice(0, 3);   // gợi ý chung, không theo ô đang chọn trên bảng
   const ask: Tile[] = QUICK.map(([label, q, icon, a, b]) => ({ label, q, icon, a, b }));
   const edit: Tile[] = [
     { label: 'Đổi tiến độ', q: D[0], icon: ICON.edit, a: '#E5389B', b: '#8B3DE8' },
@@ -70,7 +70,7 @@ export function homeData(s: AppState): { rows: Row[]; r0: Row | null; items: WkI
     { label: 'Duyệt nháp', q: D[2], icon: ICON.check, a: '#34D399', b: '#3B82F6' },
     { label: 'Nhận xét PMO', q: 'Soạn nhận xét PMO ngắn cho tuần này: tình hình chung, dự án chậm và rủi ro cần chú ý', icon: ICON.spark, a: '#FF7AB6', b: '#8B5CF6' },
   ];
-  return { rows, r0, items, groupName, Q, D, ask, edit };
+  return { rows, items, groupName, Q, D, ask, edit };
 }
 
 export const HINT_IDLE = 'Chạm vào một biểu tượng để hỏi nhanh, hoặc gõ câu hỏi của bạn.';

@@ -1,9 +1,10 @@
 /* Panel Insight bên phải màn Trợ lý, dựng theo bản mô phỏng đã chốt: thanh chọn dạng, thẻ số đầu trang, rồi biểu đồ
    (donut / cột / bảng / timeline / ma trận / cột xếp chồng / cột theo tuần / dòng thời gian dự án). Một khối có thể hiện nhiều dạng một lúc (xếp dọc).
-   Số liệu do server tính từ kết quả công cụ, không phải chữ AI viết. Chỉ đọc: không ghi gì vào bảng. Bấm mã dự án để nhảy tới dòng đó. */
-import type { ReactNode } from 'react';
+   Số liệu do server tính từ kết quả công cụ, không phải chữ AI viết. Chỉ đọc: không ghi gì vào bảng. Bấm mã dự án để mở bảng dự án (popup). */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { InsightBlock, InsightSlice, InsightTone, InsightView } from '@/lib/api';
 import { VIEW_LABEL, pct, viewsFor, viewsOf } from '@/lib/insight';
+import { isLongText, parseComments, plainText, splitIssue } from '@/lib/jiraText';
 
 /* bảng màu chung với Insight tuần: đỏ / hổ phách / xanh lá cho tình trạng, tím - hồng - chàm cho phân loại */
 const BLUE = '#4F5BE8', ORANGE = '#F5A524', RED = '#D92D20', GREEN = '#12B76A', GREY = '#B4AECB', MAG = '#C9276D';
@@ -53,7 +54,12 @@ const tabOf = (b: InsightBlock, nm: (c: string) => string): Tab => {
   switch (b.loai) {
     case 'phan_bo': case 'xep_hang': return { head: ['Nhóm', 'Số dự án', 'Tỉ lệ'], rows: b.muc.map((x, i) => [{ dot: colorOf(x.tone, i), t: x.nhan }, x.so, pct(x.so, b.tong) + '%']), total: ['Tổng', b.tong, '100%'] };
     case 'han': return { proj: true, head: ['Dự án', 'Hạn', 'Còn lại'], rows: b.muc.map((x) => [x.ma, x.ten, x.han, leftChip(x.con_ngay)]) };
-    case 'danh_sach': return { proj: true, head: ['Dự án', ...b.cot.map((c) => c.nhan)], rows: b.hang.map((h) => [h.ma, h.ten, ...b.cot.map((c) => h.o[c.k] ?? '')]) };
+    case 'danh_sach': {
+      /* cột chữ dài (vấn đề, comment…) xuống dòng riêng dưới hàng, comment Jira bỏ mã tài khoản; cột ngắn giữ làm cột */
+      const long = b.cot.filter((c) => b.hang.some((h) => isLongText(h.o[c.k]))), short = b.cot.filter((c) => !long.includes(c));
+      return { proj: true, head: ['Dự án', ...short.map((c) => c.nhan)], sub: long.map((c, j) => ({ at: 2 + short.length + j, label: c.nhan })),
+        rows: b.hang.map((h) => [h.ma, h.ten, ...short.map((c) => h.o[c.k] ?? ''), ...long.map((c) => plainText(h.o[c.k] ?? ''))]) };
+    }
     case 'van_de': return { proj: true, head: ['Dự án', 'Mức'], sub: [{ at: 3, label: 'Nguyên nhân' }, { at: 4, label: 'Tóm tắt' }], rows: b.muc.map((x) => [x.ma, x.ten, sevChip(x.muc_do), x.nguyen_nhan, x.tom_tat]) };
     case 'uu_tien': return { proj: true, head: ['Dự án', 'Ưu tiên', 'Loại vấn đề'], sub: [{ at: 4, label: 'Hành động chuẩn' }], rows: b.muc.map((x) => [x.ma, nm(x.ma), priChip(x.priority), x.loai, x.hanh_dong]) };
     case 'xu_huong': return { head: ['Tuần', 'Có báo cáo', 'Ghi vấn đề'], rows: b.tuan.map((x) => ['Tuần ' + x.tuan, x.co_bao_cao, x.co_van_de]) };
@@ -65,9 +71,44 @@ const tabOf = (b: InsightBlock, nm: (c: string) => string): Tab => {
 
 interface BarItem { key: string; label: ReactNode; v: number; text: string; color: string }
 
+/** Đoạn chữ dài: hiện tối đa 3 dòng, dài hơn thì có nút "Xem thêm". */
+function Clamp({ text }: { text: string }): JSX.Element {
+  const ref = useRef<HTMLParagraphElement>(null), [open, setOpen] = useState(false), [over, setOver] = useState(false);
+  useEffect(() => { const el = ref.current; if (el && !open) setOver(el.scrollHeight > el.clientHeight + 1); }, [text, open]);
+  return (
+    <>
+      <p ref={ref} className={'ix-clamp' + (open ? ' open' : '')}>{text}</p>
+      {(over || open) && <button type="button" className="ix-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Thu gọn' : 'Xem thêm'}</button>}
+    </>
+  );
+}
+
+/** Ô chữ dài trong thẻ dự án: tiêu đề cột, rồi từng comment (giờ · vai trò · người viết, nội dung) hoặc từng đoạn vấn đề (ngày, nội dung, khung Đề xuất). */
+function LongField({ label, text }: { label: string; text: string }): JSX.Element {
+  const cm = parseComments(text), parts = cm.length ? [] : splitIssue(text);
+  return (
+    <div className="ix-lf">
+      <div className="ix-lfh">{label}{cm.length > 1 && <span title={cm.length + ' comment'}>{cm.length}</span>}</div>
+      {cm.length > 0
+        ? <ul className="ix-cm">{cm.map((x, i) => (
+            <li key={i}>
+              {(x.when || x.role || x.who) && <div className="ix-cmh">{x.when && <time>{x.when}</time>}{x.role && <b>{x.role}</b>}{x.who && <span>{x.who}</span>}</div>}
+              {x.text && <Clamp text={x.text} />}
+            </li>))}
+          </ul>
+        : parts.map((p, i) => (
+            <div className="ix-is" key={i}>
+              {p.date && <time>{p.date}</time>}
+              {p.text && <Clamp text={p.text} />}
+              {p.sug && <div className="ix-sg"><b>Đề xuất</b><p>{p.sug}</p></div>}
+            </div>))}
+    </div>
+  );
+}
+
 export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, meta }: InsightPanelProps): JSX.Element {
   const code = (c: string): ReactNode => (known(c)
-    ? <button type="button" className="ix-cd" onClick={() => onCode(c)} title="Đi tới dòng này trong bảng">{c}</button>
+    ? <button type="button" className="ix-cd" onClick={() => onCode(c)} title="Mở bảng dự án">{c}</button>
     : <span className="ix-cd off">{c}</span>);
   const nm = (c: string): string => nameOf?.(c) || '';
 
@@ -218,6 +259,9 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
           { n: <span style={{ color: MAG }}>{signed(B.co_bao_cao - A.co_bao_cao)}</span>, label: 'dự án có báo cáo (' + A.co_bao_cao + ' → ' + B.co_bao_cao + ')', bg: '#F4EAFE' },
           { n: <span style={{ color: '#B54708' }}>{signed(B.co_van_de - A.co_van_de)}</span>, label: 'dự án ghi vấn đề (' + A.co_van_de + ' → ' + B.co_van_de + ')', bg: '#FEF1D8' },
           ...(hasNew ? [{ n: <span style={{ color: '#067647' }}>{'+' + appeared.length}</span>, label: 'dự án mới xuất hiện' + (gone.length ? ', ' + gone.length + ' dự án không còn báo cáo' : ''), bg: '#E1F6EA' }] : [])])}
+        {hasNew && A && B && A.co_bao_cao + appeared.length - gone.length === B.co_bao_cao && (   // giải thích phép tính để không ai thắc mắc vì sao +4 mà chỉ tăng 3
+          <p className="ix-eq">{'Tuần ' + B.tuan + ': ' + A.co_bao_cao + ' (tuần ' + A.tuan + ') + ' + appeared.length + ' mới xuất hiện' + (gone.length ? ' − ' + gone.length + ' không còn báo cáo' : '') + ' = ' + B.co_bao_cao + ' dự án có báo cáo'}</p>
+        )}
         {view !== 'bang' && (
           <div className="ix-wk">
             <p className="ix-key"><span><i style={{ background: MAG }} />Có báo cáo</span><span><i style={{ background: ORANGE }} />Ghi vấn đề</span>{hasNew && <span><i style={{ background: GREEN }} />Mới xuất hiện</span>}</p>
@@ -327,12 +371,18 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
   };
   const list = (b: Extract<InsightBlock, { loai: 'danh_sach' }>): JSX.Element => (
     <div className="ix-col">
-      {b.hang.map((h) => (
-        <div className="ix-pc" key={h.ma}>
-          <div><small>{code(h.ma)}</small><b>{h.ten}</b></div>
-          <div className="ix-chips">{b.cot.map((c) => { const v = h.o[c.k]; return v === null || v === undefined || v === '' ? null : <span key={c.k} className="ix-chip" style={toneOf(c.nhan, String(v))} title={c.nhan}>{c.nhan + ': ' + v}</span>; })}</div>
-        </div>
-      ))}
+      {b.hang.map((h) => {
+        /* giá trị ngắn (tiến độ, rủi ro, hạn…) là chip; chữ dài (vấn đề, comment) là đoạn riêng có tiêu đề, không nhét vào chip */
+        const vals = b.cot.filter((c) => { const v = h.o[c.k]; return v !== null && v !== undefined && String(v).trim() !== ''; });
+        const short = vals.filter((c) => !isLongText(h.o[c.k])), long = vals.filter((c) => isLongText(h.o[c.k]));
+        return (
+          <div className="ix-pc" key={h.ma}>
+            <div><small>{code(h.ma)}</small><b>{h.ten}</b></div>
+            {short.length > 0 && <div className="ix-chips">{short.map((c) => <span key={c.k} className="ix-chip" style={toneOf(c.nhan, String(h.o[c.k]))} title={c.nhan}>{c.nhan + ': ' + h.o[c.k]}</span>)}</div>}
+            {long.map((c) => <LongField key={c.k} label={c.nhan} text={String(h.o[c.k])} />)}
+          </div>
+        );
+      })}
     </div>
   );
 
@@ -369,8 +419,8 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
     const cells = (r: Cell[], bar: boolean): ReactNode[] => ids(r).map((i, k) => {
       if (t.proj && k === 0) return <td key={0}><div className="ix-pj"><b>{(r[1] as string) || nm(r[0] as string) || (r[0] as string)}</b>{code(r[0] as string)}</div></td>;
       const c = r[i];
-      const hd = fold(t.head[k] ?? ''), st = typeof c === 'string' && c !== '' && (hd.includes('tien do') || hd.includes('rui ro')) ? toneOf(hd, c) : undefined;
-      return <td key={k} className={typeof c === 'number' ? 'n' : ''}>{st ? <span className="ix-tag" style={st}>{c}</span> : draw(c, i, bar && numCol(i))}</td>;
+      const hd = fold(t.head[k] ?? ''), txt = typeof c === 'string' ? c : '', st = txt !== '' && (hd.includes('tien do') || hd.includes('rui ro')) ? toneOf(hd, txt) : undefined;
+      return <td key={k} className={typeof c === 'number' ? 'n' : ''}>{st ? <span className="ix-tag" style={st}>{txt}</span> : draw(c, i, bar && numCol(i))}</td>;
     });
     const first = t.rows[0] ?? t.total ?? [], cols = ids(first);
     return (

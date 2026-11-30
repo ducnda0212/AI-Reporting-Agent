@@ -193,6 +193,21 @@ def test_so_sanh_tuan_detects_projects_that_appear_or_disappear():
     assert [x['so_du_an_moi_xuat_hien'] for x in res['xu_huong_cac_tuan']] == [0, 2, 1]   # tuần 2 là tuần đầu: không tính mới
 
 
+def test_check_catches_week_counts_that_do_not_match_the_code_count():
+    """Lỗi thật 30/11: AI trả "tuần 3 có 16 dự án" (nhớ số của câu trước) trong khi code đếm 17. Kiểm tra tự động phải bắt và cho thử lại."""
+    res = [{'xu_huong_cac_tuan': [{'tuan': 2, 'so_du_an_co_bao_cao': 14, 'so_du_an_co_ghi_van_de': 0, 'so_du_an_moi_xuat_hien': 5},
+                                  {'tuan': 3, 'so_du_an_co_bao_cao': 17, 'so_du_an_co_ghi_van_de': 0, 'so_du_an_moi_xuat_hien': 4}]}]
+    bad = chat.check('Tuần 3 có 16 dự án báo cáo, nhiều hơn 2 dự án so với 14 dự án của tuần 2.', res, 'so sánh', [], Masker(False), WEEK4)
+    assert any('tuần 3 ghi 16 dự án' in p and '17 có báo cáo' in p for p in bad)
+    ok = chat.check('Tuần 3 có 17 dự án báo cáo, nhiều hơn 3 dự án so với 14 dự án của tuần 2.', res, 'so sánh', [], Masker(False), WEEK4)
+    assert not any('tuần' in p for p in ok)
+    ask = chat.check('Tuần 3 có 16 dự án có báo cáo.', [], 'số lượng dự án ở tuần 3 là bao nhiêu', [], Masker(False), WEEK4)
+    assert any('gọi so_sanh_tuan' in p for p in ask)   # đếm tuần khác tuần đang xem mà chưa gọi công cụ
+    wk1 = [{'xu_huong_cac_tuan': [{'tuan': 1, 'so_du_an_co_bao_cao': 9, 'so_du_an_co_ghi_van_de': 0, 'so_du_an_moi_xuat_hien': 0}]}]
+    frac = chat.check('Có 18/20 dự án có báo cáo ở tuần 1 (90%).', wk1, 'có bao nhiêu dự án có báo cáo ở tuần 1', [], Masker(False), WEEK4)
+    assert any('tuần 1 ghi 18 dự án' in p for p in frac)   # lỗi thật 30/11: đếm dự án có cột "Các tuần trước" rồi gọi là tuần 1
+
+
 def test_so_sanh_tuan_is_a_chat_tool_and_masks_text():
     from server.app.ai.agent import chat
     assert 'so_sanh_tuan' in {t['name'] for t in chat.TOOLS}

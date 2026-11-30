@@ -397,3 +397,44 @@
 .aiwel .ah-pr{border:1px solid #EEF0F4;background:#fff}
 .aiwel .ah-pr:hover{border-color:#F0C6D8}
 .aiwel .ah-pb i{background:#C9276D}
+
+/* ---------- cột Insight khi thu gọn: chỉ cao vừa nội dung, có số chính của tuần (thay cho dải trắng dài chữ dọc) ---------- */
+.asv.ah>.asv-ins.rail{align-self:flex-start;height:auto;max-height:calc(100% - 32px);border-radius:20px;padding:0}
+.asv.ah .asv-irail.ah-rl{gap:6px;padding:8px}
+.asv.ah .asv-irail.ah-rl>em{display:none}
+.ah-rdiv{display:block;width:24px;height:1px;margin:2px 0;background:var(--ah-track)}
+.ah-rs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:48px;min-height:48px;padding:6px 0;border:0;border-radius:14px;background:var(--ah-card);color:var(--ah-ink);font-family:'Be Vietnam Pro',var(--font);cursor:pointer;transition:background .15s,transform .2s}
+.ah-rs:hover{background:var(--ah-solid);transform:translateY(-1px)}
+.ah-rs:focus-visible{outline:2px solid var(--ah-focus);outline-offset:2px}
+.ah-rs b{font-size:16px;line-height:1;font-weight:700}
+.ah-rs small{font-size:9.5px;line-height:1.2;color:var(--ah-mute);text-align:center}
+.ah-rs.late b{color:#D92D20}
+.ah-rs.risk b{color:#B54708}
+.ah-rs.ins{color:#C9276D;background:#FBEAF2}
+.ah-rs.ins svg{width:18px;height:18px}
+/* khoảng trống dưới câu trả lời thu lại mềm khi trả lời xong */
+.aispace{transition:height .45s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.aispace{transition:none}}
+
+/* Insight trong màn Trợ lý / khung chat: ô chữ dài dùng màu theo theme (sáng/tối) */
+:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-lf{border-top-color:var(--ah-line)}
+:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-lfh,:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-cmh,:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-is>time{color:var(--ah-mute)}
+:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-lfh span{background:var(--ah-track);color:var(--ah-sub)}
+:is(.asv.ah .asv-ins,.aiins) .ix-pc p.ix-clamp,:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-cmh b{color:var(--ah-ink)}
+:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-cm{border-left-color:var(--ah-line)}
+:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-sg{background:color-mix(in srgb,#C9276D 8%,var(--ah-solid))}
+:is(.asv.ah .asv-ins,.aiins) .ix-pc .ix-sg p{color:var(--ah-sub)}
+
+/* gợi ý hỏi tiếp trong khung Trợ lý AI: lưới 2 cột (tối đa 2 dòng chữ mỗi nút), một kiểu nút, không nền gradient, không gạch tím */
+.phub.phai .aisug{display:block;margin:0;padding:6px 14px 8px;background:none;border:0;animation:aisug-in .35s cubic-bezier(.2,.8,.2,1) both}
+.phub.phai .aisugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.phub.phai .aisp{display:flex;align-items:center;gap:7px;min-width:0;max-width:none;height:auto;min-height:34px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg,#fff);color:var(--ink2);font:500 12.5px 'Be Vietnam Pro',var(--font);text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s,color .15s;transform:none}
+.phub.phai .aisp svg{flex:none;width:14px;height:14px;color:var(--mut)}
+.phub.phai .aisp span{min-width:0;line-height:1.35;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.phub.phai .aisp:hover{border-color:color-mix(in srgb,#C9276D 35%,var(--line));background:color-mix(in srgb,#C9276D 6%,var(--bg,#fff));color:var(--ink);transform:none}
+.phub.phai .aisp.agp{border-color:var(--line);background:var(--bg,#fff);color:var(--ink2)}
+.phub.phai .aisp.agp svg{color:#C9276D}
+.phub.phai .aisp.agp:hover{border-color:color-mix(in srgb,#C9276D 35%,var(--line));background:color-mix(in srgb,#C9276D 6%,var(--bg,#fff));color:var(--ink)}
+.phub.phai .aisp:focus-visible{outline:2px solid #C9276D;outline-offset:2px}
+@keyframes aisug-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.phub.phai .aisug{animation:none}}

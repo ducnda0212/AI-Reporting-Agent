@@ -8,7 +8,8 @@ import { ASKQ } from '@/data/constants';
 import { agExamples, exTT } from '@/lib/ai';
 import { activeWkOf } from '@/lib/cell';
 import { rowsOf, useAppState } from '@/store';
-import { askNote, askSend, chatNew, exGo, warmAgent } from '@/store/actions/ai';
+import { askNote, askSend, chatNew, warmAgent } from '@/store/actions/ai';
+import { poOpen } from '@/store/actions/popout';
 import type { InsightBlock, InsightView } from '@/lib/api';
 import { LOAI_LABEL, VIEW_LABEL, fold, parseViewAsk, pickFor, readViews, splitInsight, viewsOf } from '@/lib/insight';
 import { wkName } from '@/store/actions/versions';
@@ -19,6 +20,7 @@ import { AgentRun } from '@/components/panels/AgentRun';
 import { History, Stage } from '@/components/panels/AiAssistantPanel';
 import { InsightPanel } from './InsightPanel';
 import { WeekInsight } from './WeekInsight';
+import { weekStats } from '@/lib/weekInsight';
 import { Launchpad, TypedPh, homeData } from './HomeBits';
 import '@/styles/ai-answer.css';
 import '@/styles/agent-extra.css';
@@ -31,7 +33,7 @@ const readSide = (): { open: boolean; w: number } => {
   try { const v = JSON.parse(localStorage.getItem(SIDE_KEY) || 'null'); if (v && typeof v.w === 'number') return { open: narrow ? false : !!v.open, w: Math.min(SIDE_MAX, Math.max(SIDE_MIN, v.w)) }; } catch { /* bộ nhớ trình duyệt bị chặn: dùng mặc định */ }
   return { open: !narrow, w: 300 };
 };
-const INS_MIN = 320, INS_MAX = 760, INS_DEF = 420, INS_RAIL = 44, INS_KEY = 'pmo.asv.ins';
+const INS_MIN = 320, INS_MAX = 760, INS_DEF = 420, INS_RAIL = 64, INS_KEY = 'pmo.asv.ins';
 const readIns = (): { open: boolean; w: number } => {
   try { const v = JSON.parse(localStorage.getItem(INS_KEY) || 'null'); if (v && typeof v.w === 'number') return { open: v.open !== false, w: Math.min(INS_MAX, Math.max(INS_MIN, v.w)) }; } catch { /* bộ nhớ trình duyệt bị chặn: dùng mặc định */ }
   return { open: true, w: INS_DEF };
@@ -68,7 +70,7 @@ export function AssistantView(): JSX.Element {
     const d = e.key === 'ArrowRight' ? 24 : e.key === 'ArrowLeft' ? -24 : 0;
     if (d) { e.preventDefault(); saveSide({ ...side, w: Math.round(Math.min(maxW(), Math.max(SIDE_MIN, side.w + d))) }); }
   };
-  const L = s.askLog, busy = !!L[L.length - 1]?.busy, r0 = s.sel ? s.allRows[s.sel.i] : null;
+  const L = s.askLog, busy = !!L[L.length - 1]?.busy;
   const scroll = useRef<HTMLDivElement>(null), ta = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(ta, q, L.length ? 1 : 0);
   const { mic, micMsg, toggleMic } = useMic((t) => { setQ((p) => (p.trim() ? p.trim() + ' ' : '') + t); ta.current?.focus(); });   // nói xong chỉ điền vào ô chat; người dùng kiểm tra rồi Enter, hoặc Ctrl+M nói tiếp (chữ mới nối vào sau)
@@ -144,13 +146,14 @@ export function AssistantView(): JSX.Element {
   };
   const onAns = (e: React.MouseEvent): void => {
     const b = (e.target as Element).closest('[data-act]') as HTMLElement | null; if (!b) return;
-    if (b.dataset.act === 'askIdea') askSend(b.dataset.q || ''); else if (b.dataset.act === 'exGo') exGo(+(b.dataset.i || 0));
+    if (b.dataset.act === 'askIdea') askSend(b.dataset.q || ''); else if (b.dataset.act === 'exGo') poOpen(+(b.dataset.i || 0));   // mã dự án: mở bảng dự án dạng popup, không chuyển sang Bảng tính
   };
   const rows = rowsOf(s), wk = wkName(activeWkOf(s), true);
   /* Insight tuần và hai hàng biểu tượng: dữ liệu chung với khung Trợ lý AI (HomeBits.homeData), tính từ bảng, không gọi AI */
   const { items, groupName, Q, D, ask: T_ASK, edit: T_EDIT } = homeData(s);
-  const phDef = r0 ? 'Hỏi về ' + r0.ma + ' hoặc cả tuần…' : 'Hỏi về dữ liệu ' + wk.toLowerCase() + ' hoặc nhờ Agent sửa bảng…';
-  const phs = [Q[1], r0 ? 'Tóm tắt ' + r0.ma : 'Tóm tắt ' + wk.toLowerCase() + ' cho tôi', D[2]];
+  const wst = ins.open ? { n: 0, late: 0, risk: 0 } : weekStats(items, groupName);   // số cho cột Insight khi thu gọn
+  const phDef = 'Hỏi về dữ liệu ' + wk.toLowerCase() + ' hoặc nhờ Agent sửa bảng…';
+  const phs = [Q[1], 'Tóm tắt ' + wk.toLowerCase() + ' cho tôi', D[2]];
   /* ô hỏi: một thanh kính mờ dùng cho cả màn chào lẫn lúc chat (chat thì cao dần theo nội dung, có chữ mờ thường) */
   const bar = (home: boolean): JSX.Element => (
     <div className={'ah-bar' + (home ? '' : ' ah-cb')}>
@@ -165,7 +168,7 @@ export function AssistantView(): JSX.Element {
     </div>
   );
   /* gợi ý hỏi tiếp: bỏ những câu đã hỏi */
-  const asked = L.map((x) => x.q), FQ = ASKQ.filter((x) => !asked.includes(x)).slice(0, 1), FD = agExamples(r0, rows).filter((x) => !asked.includes(x)).slice(0, 2);   // tối đa 3 gợi ý chung, một hàng
+  const asked = L.map((x) => x.q), FQ = ASKQ.filter((x) => !asked.includes(x)).slice(0, 1), FD = agExamples(null, rows).filter((x) => !asked.includes(x)).slice(0, 2);   // tối đa 3 gợi ý chung, một hàng
   return (
     <section className={'asv' + (side.open ? '' : ' sc') + (drag ? ' dragging' : '') + ' ah' + (L.length === 0 ? ' ah-home' : '')} aria-label="Trợ lý AI" ref={secRef}>
       <div className="ah-blob b1" aria-hidden="true" /><div className="ah-blob b2" aria-hidden="true" /><div className="ah-blob b3" aria-hidden="true" />
@@ -202,7 +205,6 @@ export function AssistantView(): JSX.Element {
           <>
             <div className="asv-scroll" id="askScroll" ref={scroll} onClick={onAns} onScroll={flow.onScroll}>
               <div className="aiwrap asv-wrap">
-                {r0 && <div className="ctxchip">◎ <span>Đang chọn <b>{r0.ma}</b> · {r0.viec}</span></div>}
                 {L.map((x, k) => {
                   const nw = k === L.length - 1, S = x.stage ? s.stages[x.stage] : undefined;
                   return (
@@ -251,16 +253,22 @@ export function AssistantView(): JSX.Element {
                   <InsightPanel blocks={blocks} picked={picked[fe.i] || {}} onPick={(bi, v) => setPicked((p) => ({ ...p, [fe.i]: { ...(p[fe.i] || {}), [bi]: v } }))}
                     meta={(c) => { const r = rows.find((x) => x.ma.toUpperCase() === c.toUpperCase()); return r ? { tt: exTT(r, s), rui: r.ai.rui?.text || '' } : null; }}
                     nameOf={(c) => rows.find((r) => r.ma.toUpperCase() === c.toUpperCase())?.viec || ''}
-                    known={(c) => rows.some((r) => r.ma.toUpperCase() === c.toUpperCase())} onCode={(c) => { const r = rows.find((x) => x.ma.toUpperCase() === c.toUpperCase()); if (r) exGo(r.i); }} />
+                    known={(c) => rows.some((r) => r.ma.toUpperCase() === c.toUpperCase())} onCode={(c) => { const r = rows.find((x) => x.ma.toUpperCase() === c.toUpperCase()); if (r) poOpen(r.i); }} />
                   ) : L.length === 0
                     ? <WeekInsight week={wk} items={items} groupName={groupName} onAsk={askSend} />
                     : <div className="asv-ie"><b>Insight sẽ hiện ở đây</b><p>Hỏi về tiến độ, hạn chót, rủi ro, vấn đề trong tuần… Số liệu nào vẽ được sẽ hiện thành thẻ, biểu đồ, bảng, và bạn có thể gõ "dạng cột", "dạng bảng", "ma trận" để đổi.</p></div>}
                 </div>
               </>
             ) : (
-              <div className="asv-irail">
+              <div className="asv-irail ah-rl">   {/* thu gọn: một cột nhỏ có số chính của tuần, bấm số nào cũng mở lại panel */}
                 <button type="button" className="asv-sb" aria-label="Mở insight" aria-expanded="false" title="Mở insight" onClick={() => saveIns({ ...ins, open: true })}>{INS_I}</button>
-                <em>Insight</em>
+                {fe && blocks.length > 0 && <button type="button" className="ah-rs ins" title={'Mở ' + blocks.length + ' insight của câu trả lời'} onClick={() => saveIns({ ...ins, open: true })}>{BAR_I}<small>{blocks.length + ' insight'}</small></button>}
+                {wst.n > 0 && <>
+                  <i className="ah-rdiv" aria-hidden="true" />
+                  <button type="button" className="ah-rs" title={wst.n + ' dự án ' + wk.toLowerCase()} onClick={() => saveIns({ ...ins, open: true })}><b>{wst.n}</b><small>dự án</small></button>
+                  <button type="button" className="ah-rs late" title={wst.late + ' dự án chậm tiến độ'} onClick={() => saveIns({ ...ins, open: true })}><b>{wst.late}</b><small>chậm</small></button>
+                  <button type="button" className="ah-rs risk" title={wst.risk + ' dự án có nguy cơ chậm'} onClick={() => saveIns({ ...ins, open: true })}><b>{wst.risk}</b><small>nguy cơ</small></button>
+                </>}
               </div>
             )}
           </aside>

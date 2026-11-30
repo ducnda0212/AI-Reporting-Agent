@@ -17,7 +17,8 @@ import { InsightPanel } from '@/views/Assistant/InsightPanel';
 import { activeWkOf, fieldById } from '@/lib/cell';
 import { now, rowsOf, useAppState } from '@/store';
 import '@/styles/agent-extra.css';
-import { warmAgent, chatClear, chatDelete, chatHistory, chatNew, chatOpen, chatSearch, askSend, exGo, stgApply, stgDrop, stgGo, stgMore, stgShow, stgToggle } from '@/store/actions/ai';
+import { warmAgent, chatClear, chatDelete, chatHistory, chatNew, chatOpen, chatSearch, askSend, stgApply, stgDrop, stgGo, stgMore, stgShow, stgToggle } from '@/store/actions/ai';
+import { poOpen } from '@/store/actions/popout';
 import { groupChats, previewOf, whenLabel } from '@/lib/chatHistory';
 import { wkName } from '@/store/actions/versions';
 import type { AgStage, AppState } from '@/types';
@@ -86,7 +87,7 @@ function Welcome({ s }: { s: AppState }): JSX.Element {
 const ico = (d: string): JSX.Element => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const BAR_I = ico('M4 20V10M10 20V4M16 20v-7M22 20H2'), UP_I = ico('M6 15l6-6 6 6'), DOWN_I = ico('M6 9l6 6 6-6'), EXT_I = ico('M14 4h6v6M20 4l-8 8M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5');
 const PLUS_I = ico('M12 5v14M5 12h14'), CLOCK_I = ico('M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z'), BACK_I = ico('M15 18l-6-6 6-6'),
-  TRASH_I = ico('M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'), SEARCH_I = ico('M21 21l-4.3-4.3M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0z');
+  TRASH_I = ico('M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6'), ASKQ_I = ico('M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12z'), EDIT_I = ico('M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'), SEARCH_I = ico('M21 21l-4.3-4.3M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0z');
 
 /** Màn "Lịch sử": ô tìm kiếm, nhóm theo ngày, mỗi dòng có tiêu đề, câu trả lời gần nhất, giờ. Xoá từng cuộc hoặc xoá tất cả đều hỏi lại một bước ngay trên dòng. */
 export function History({ s, busy }: { s: AppState; busy: boolean }): JSX.Element {
@@ -134,7 +135,6 @@ export function History({ s, busy }: { s: AppState; busy: boolean }): JSX.Elemen
 export function AiAssistantPanel(): JSX.Element {
   const s = useAppState((x) => x), [q, setQ] = useState('');
   const scroll = useRef<HTMLDivElement>(null), L = s.askLog, busy = !!L[L.length - 1]?.busy;
-  const r0 = s.sel ? s.allRows[s.sel.i] : null;
   useEffect(() => { void warmAgent(); }, []);   // nạp sẵn embeddings cho bảng: câu hỏi đầu tiên không phải chờ
   /* gửi câu hỏi: câu hỏi lên đầu khung; câu trả lời hiện dần, không tự cuộn (xem useChatFlow) */
   const flow = useChatFlow(scroll, L.length, busy);
@@ -177,7 +177,7 @@ export function AiAssistantPanel(): JSX.Element {
   /* nút trong câu trả lời (HTML của lib/ai): chip gợi ý và mã DA */
   const onAns = (e: React.MouseEvent): void => {
     const b = (e.target as Element).closest('[data-act]') as HTMLElement | null; if (!b) return;
-    if (b.dataset.act === 'askIdea') askSend(b.dataset.q || ''); else if (b.dataset.act === 'exGo') exGo(+(b.dataset.i || 0));
+    if (b.dataset.act === 'askIdea') askSend(b.dataset.q || ''); else if (b.dataset.act === 'exGo') poOpen(+(b.dataset.i || 0));   // mã dự án: mở bảng dự án dạng popup, không rời khung chat
   };
   /* Insight gắn ngay dưới câu trả lời (phương án E1): khối số liệu nằm trong HTML câu trả lời (thẻ ẩn), tách ra để vẽ.
      Câu trả lời mới nhất mở sẵn, câu cũ thu gọn; người dùng mở / thu từng cái. Mỗi câu nhớ dạng đã chọn theo khoá (vị trí + câu hỏi). */
@@ -195,7 +195,7 @@ export function AiAssistantPanel(): JSX.Element {
         {open && <>
           <InsightPanel blocks={blocks} picked={picked[key] || {}} onPick={(bi, v) => setPicked((p) => ({ ...p, [key]: { ...(p[key] || {}), [bi]: v } }))}
             meta={(c) => { const r = byCode(c); return r ? { tt: exTT(r, s), rui: r.ai.rui?.text || '' } : null; }}
-            nameOf={(c) => byCode(c)?.viec || ''} known={(c) => !!byCode(c)} onCode={(c) => { const r = byCode(c); if (r) exGo(r.i); }} />
+            nameOf={(c) => byCode(c)?.viec || ''} known={(c) => !!byCode(c)} onCode={(c) => { const r = byCode(c); if (r) poOpen(r.i); }} />
           <div className="aiins-f"><button type="button" className="aiins-x" data-act="insFull" onClick={() => openFull(k)}>Mở rộng để xem đủ insight{EXT_I}</button></div>
         </>}
       </div>
@@ -209,7 +209,7 @@ export function AiAssistantPanel(): JSX.Element {
     return cut > 0 ? <>{raw(html.slice(0, cut))}{insight(k, q, blocks, latest)}{raw(html.slice(cut))}</> : <>{raw(html)}{insight(k, q, blocks, latest)}</>;
   };
   const asked = L.map((x) => x.q);
-  const Q = ASKQ.filter((x) => !asked.includes(x)).slice(0, 2), D = agExamples(r0, rowsOf(s)).filter((x) => !asked.includes(x)).slice(0, 2);
+  const Q = ASKQ.filter((x) => !asked.includes(x)).slice(0, 2), D = agExamples(null, rowsOf(s)).filter((x) => !asked.includes(x)).slice(0, 2);
   return (
     <PanelShell k="hub" cls="phub phai" label="Trợ lý AI">
       <div className="ph2">
@@ -225,7 +225,6 @@ export function AiAssistantPanel(): JSX.Element {
       {s.chatView === 'history' ? <History s={s} busy={busy} /> : <>
       <div className="hbd" id="askScroll" ref={scroll} onClick={onAns} onScroll={flow.onScroll}>
         <div className="aiwrap">
-          {r0 && <div className="ctxchip">◎ <span>Đang chọn <b>{r0.ma}</b> · {r0.viec}</span></div>}
           {!L.length ? <Welcome s={s} /> : L.map((x, k) => {
             const nw = k === L.length - 1, S = x.stage ? s.stages[x.stage] : undefined;
             return (
@@ -241,14 +240,16 @@ export function AiAssistantPanel(): JSX.Element {
         </div>
       </div>
       {flow.down && <div className="aidown-w"><button type="button" className="aidown" aria-label="Cuộn xuống cuối câu trả lời" title="Xuống cuối" onClick={flow.toBottom}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg></button></div>}
-      {L.length > 0 && !busy && (
-        <div className="aisug"><span className="aisugl">Gợi ý</span><div className="aisugs">
-          {Q.map((x) => <button key={x} className="aisp" data-act="askIdea" data-q={x} onClick={() => askSend(x)}>{x}</button>)}
-          {D.map((x) => <button key={x} className="aisp agp" data-act="askIdea" data-q={x} onClick={() => askSend(x)}><span aria-hidden="true">✦</span>{x}</button>)}
+      {/* gợi ý hỏi tiếp: lưới 2 cột cùng một kiểu nút (biểu tượng hỏi / biểu tượng bút cho việc nhờ Agent sửa), hiện sau khi chữ trả lời đã hiện xong;
+          câu trả lời đã có gợi ý theo ngữ cảnh (.fx-fu) thì không thêm gợi ý chung */}
+      {L.length > 0 && !busy && !flow.revealing && (Q.length > 0 || D.length > 0) && !(L[L.length - 1]?.a?.html || '').includes('fx-fu') && (
+        <div className="aisug" role="group" aria-label="Gợi ý hỏi tiếp"><div className="aisugs">
+          {Q.map((x) => <button key={x} type="button" className="aisp" data-act="askIdea" data-q={x} title={x} onClick={() => askSend(x)}>{ASKQ_I}<span>{x}</span></button>)}
+          {D.map((x) => <button key={x} type="button" className="aisp agp" data-act="askIdea" data-q={x} title={'Nhờ Agent: ' + x} onClick={() => askSend(x)}>{EDIT_I}<span>{x}</span></button>)}
         </div></div>
       )}
       <div className="aiin">
-        <textarea id="askIn" ref={taRef} rows={1} value={q} onChange={(e) => setQ(e.target.value)} placeholder={r0 ? 'Hỏi về ' + r0.ma + ' hoặc cả tuần…' : 'Hỏi về dữ liệu tuần này…'}
+        <textarea id="askIn" ref={taRef} rows={1} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hỏi về dữ liệu tuần này…"
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(q); } }} />
         <div className="r"><small className={mic === 'rec' ? 'rec' : ''} role="status">{micMsg || 'Trả lời từ bảng ' + wkName(activeWkOf(s), true).toLowerCase() + ', ghi rõ cột nguồn'}</small>
           <button className={'aimic' + (mic === 'rec' ? ' on' : '')} data-act="askMic" aria-label={mic === 'rec' ? 'Dừng ghi âm' : 'Nói để hỏi (Ctrl+M)'} title="Nói để hỏi (Ctrl+M)" disabled={mic === 'busy'} onClick={() => { void toggleMic(); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg></button>

@@ -79,7 +79,8 @@ function memoryOf(s: AppState, n = 8): AgentTurn[] {
 
 function answer(q: string, replaceBusy: boolean, cmd?: string | string[]): string | null {
   const s = getState();
-  const ctx = { rows: rowsOf(s), allRows: s.allRows, sel: s.sel, phaseBucket: s.phaseBucket };
+  /* ô đang chọn trên bảng KHÔNG còn là ngữ cảnh cho Trợ lý: câu hỏi chỉ dựa vào chữ người dùng gõ và các câu đã hỏi */
+  const ctx = { rows: rowsOf(s), allRows: s.allRows, sel: null, phaseBucket: s.phaseBucket };
   /* V-LLM đã đọc ý định: `cmd` là lệnh chuẩn để chạy đúng chức năng có sẵn (ẩn cột, soạn nháp, duyệt…), khung chat vẫn hiện câu gốc của người dùng */
   const list = cmd === undefined ? [q] : Array.isArray(cmd) ? cmd : [cmd];
   const rs = list.map((c) => askAnswer(c, ctx));
@@ -165,10 +166,8 @@ async function remoteAsk(q: string): Promise<AgentAnswer | null> {
   const s = getState(), rows = rowsOf(s);
   if (q.length > REMOTE_MAX_QUESTION || !rows.length || rows.length > REMOTE_MAX_ROWS) return null;
   if (!(await backendReady())) return null;
-  /* dòng đang chọn trên bảng là "dự án này" cho câu nối tiếp; đặt trước các câu đã hỏi nên câu hỏi gần nhất vẫn ưu tiên */
-  const sel = s.sel ? s.allRows[s.sel.i] : null;
-  const hist = memoryOf(s);
-  const history = sel && rows.some((r) => r.ma === sel.ma) ? [{ q: '(dòng đang chọn trên bảng)', codes: [sel.ma] }, ...hist] : hist;
+  /* chỉ gửi các câu đã hỏi; ô đang chọn trên bảng không được tự thêm vào ngữ cảnh */
+  const history = memoryOf(s);
   const wk = activeWkOf(s), week = (s.weeks?.find((w) => w.k === wk) ?? WEEKS.find((w) => w.k === wk))?.name ?? '';
   try { return await agentAsk(q, rows.map((r) => agentRow(r, s)), history, editFields(), week); } catch { return null; }
 }

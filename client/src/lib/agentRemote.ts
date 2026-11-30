@@ -11,15 +11,14 @@ export const REMOTE_MAX_ROWS = 300;
 export const REMOTE_MAX_QUESTION = 500;
 
 const COMMAND = /^\s*(?:(?:hãy|nhờ|giúp|vui lòng|agent|bạn)\s+)*(?:đổi|điền|sửa|đặt|chuyển|ghi(?!\s*chú)|cập nhật|duyệt|áp dụng|thêm|xoá|xóa|ẩn|hiện|bỏ|lọc|chốt|gán|đánh dấu)(?![\p{L}\p{N}])/iu;
-const SELECTION = /đang chọn|dự án này|dòng này|ô này/i;
 /* Mã DA / Issue key (`CODE_SRC`), phân biệt hoa/thường như backend. Một nhóm bắt duy nhất (dùng cho `split`). */
 const CODE = new RegExp(String.raw`\b(` + CODE_SRC + String.raw`)\b`, 'g');
 
 const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-/** true = giữ ở giao diện (lệnh sửa bảng, hoặc câu cần biết ô đang chọn). */
-export const keepLocal = (q: string): boolean => COMMAND.test(q) || SELECTION.test(q);
+/** true = giữ ở giao diện (lệnh sửa bảng). Câu "dự án này" đi qua backend, hiểu theo các câu đã hỏi (không lấy ô đang chọn trên bảng). */
+export const keepLocal = (q: string): boolean => COMMAND.test(q);
 
 /** Mỗi ô chữ gửi lên tối đa ngần này ký tự (backend cũng cắt lại). */
 export const REMOTE_MAX_TEXT = 1200;

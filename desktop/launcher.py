@@ -267,6 +267,50 @@ class DesktopApi:
             return {"saved": False, "error": str(e) or e.__class__.__name__}
 
 
+def zoom_for_screen(avail_width) -> float:
+    """Màn nhỏ (laptop 13–14 inch: Windows phóng 125–150% nên chỉ còn 1280–1536 px CSS) thì thu giao diện lại như bấm Ctrl −.
+    Chuẩn là 1600 px; không nhỏ hơn 75% để chữ còn đọc được. Không đọc được bề rộng thì giữ 100%."""
+    try:
+        w = float(avail_width)
+    except (TypeError, ValueError):
+        return 1.0
+    if w <= 0:
+        return 1.0
+    return round(max(0.75, min(1.0, w / 1600)), 2)
+
+
+def _webview2_control(window):
+    """Control WebView2 bên trong cửa sổ pywebview (backend edgechromium); tên thuộc tính khác nhau giữa các bản pywebview."""
+    form = getattr(window, "native", None)
+    for owner in (getattr(form, "browser", None), form):
+        for name in ("webview", "web_view"):
+            wv = getattr(owner, name, None) if owner is not None else None
+            if wv is not None and hasattr(wv, "ZoomFactor"):
+                return wv
+    return None
+
+
+def apply_auto_zoom(window) -> float:
+    """Đặt ZoomFactor của WebView2 theo bề rộng màn hình (giống zoom của trình duyệt: bố cục, kéo thả không lệch).
+    Biến môi trường PMO_ZOOM (vd 0.85) ghi đè. Người dùng vẫn chỉnh tiếp bằng Ctrl + / Ctrl − / Ctrl 0. Lỗi thì bỏ qua, giữ 100%."""
+    try:
+        env = os.environ.get("PMO_ZOOM", "").strip()
+        factor = float(env) if env else zoom_for_screen(window.evaluate_js("screen.availWidth"))
+        if not 0.5 <= factor <= 2 or abs(factor - 1.0) < 0.01:
+            return 1.0
+        wv = _webview2_control(window)
+        if wv is None:
+            log.warning("auto zoom: không tìm thấy control WebView2")
+            return 1.0
+        from System import Action  # pythonnet, có sẵn cùng backend edgechromium
+        wv.Invoke(Action(lambda: setattr(wv, "ZoomFactor", factor)))
+        log.info("auto zoom %.2f", factor)
+        return factor
+    except Exception:
+        log.exception("auto zoom failed")
+        return 1.0
+
+
 def start_server(directory: Path, log_config: dict):
     """Load APP_DIR/.env, then import the app (import-time DB/seed work reads that env). Returns (server, thread, port)."""
     from dotenv import load_dotenv
@@ -371,9 +415,17 @@ def _run(args: list[str]) -> int:
 
     webview.settings["ALLOW_DOWNLOADS"] = True
     api = DesktopApi(None)
+    # text_select: cho bôi đen và copy chữ như trình duyệt (pywebview mặc định tắt); zoomable: Ctrl + / Ctrl − / Ctrl 0
     window = webview.create_window(WINDOW_TITLE, f"http://127.0.0.1:{port}/", js_api=api,
-                                   width=1360, height=860, min_size=(1024, 680))
+                                   width=1360, height=860, min_size=(1024, 680), text_select=True, zoomable=True)
     api._window = window
+    zoomed = {"done": False}
+
+    def _on_loaded() -> None:   # màn nhỏ: tự thu giao diện một lần khi trang mở xong
+        if not zoomed["done"]:
+            zoomed["done"] = True
+            apply_auto_zoom(window)
+    window.events.loaded += _on_loaded
     window.events.closed += lambda: setattr(server, "should_exit", True)
     try:
         webview.start(gui="edgechromium", private_mode=False, storage_path=str(storage / "webview"))
