@@ -1,0 +1,686 @@
+﻿Summary,Issue key,Issue id,Issue Type,Status,Project key,Project name,Project type,Project lead,Project lead id,Project description,Priority,Resolution,Assignee,Assignee Id,Reporter,Reporter Id,Creator,Creator Id,Created,Updated,Last Viewed,Resolved,Due date,Votes,Labels,Labels,Description,Environment,Watchers,Watchers Id,Original estimate,Remaining Estimate,Time Spent,Work Ratio,Σ Original Estimate,Σ Remaining Estimate,Σ Time Spent,Security Level,Custom field (Atlassian project),Custom field (Atlassian project status),Custom field (Board of Management),Custom field (Business Goal),Custom field (Business Owner),Custom field (Comments),Custom field (Delivery progress),Custom field (Delivery status),Custom field (Delivery status),Custom field (Department),Custom field (Design file),Custom field (Designs ready),Custom field (Dev-BE),Custom field (Dev-FE),Custom field (Development),Custom field (Documents),Custom field (Effort),Custom field (Goals),Custom field (Idea archived),Custom field (Idea archived on),Custom field (Idea short description),Custom field (Impact),Custom field (Insights),Custom field (Issue color),Custom field (KPI/Outcome),Custom field (Linked items),Custom field (Location/Department),Custom field (PM),Custom field (PO),Custom field (PRD),Custom field (Phase),Custom field (Progress),Custom field (Progress Report),Custom field (Project),Custom field (Project Type),Custom field (Project start),Custom field (Project target),Custom field (Rank),Custom field (Risk Notes),Custom field (Roadmap),Custom field (Score),Custom field (Start date),Custom field (State),Custom field (Story point estimate),Custom field (Team),Custom field (Team Name),Custom field (Tech lead),Custom field (Technical Documents),Custom field (Vulnerability),Comment,Comment,Comment,Parent,Parent key,Parent summary,Status category,Status category changed
+I.A.3.PAI – Cá nhân hóa trải nghiệm cho từng khách,PMOGOLD-147,10494,Epic,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 12:56 PM,,,31/Dec/26 12:00 AM,0,ai-final-20261130,,Mảng việc I.A.3: Cá nhân hóa trải nghiệm cho từng khách hàng thông qua điều phối thích ứng nhanh.,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Nguyễn Văn Hùng,,,,,,,Tổ Điều phối Thông minh & Trải nghiệm Khách hàng,,,,,{},,,,,,,,,,,,,,,,,,,,KHHĐ 2026,,,0|i0021a:,,,,01/May/26 12:00 AM,,,,Tổ Điều phối Thông minh & Trải nghiệm Khách hàng,,,,,,,,,,In Progress,30/Nov/26 12:56 PM
+I.A.4.Tối ưu Food & Express,PMOGOLD-148,10495,Epic,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 12:56 PM,,,31/Dec/26 12:00 AM,0,ai-final-20261130,,"Mảng việc I.A.4: Tối ưu ghép đơn, gợi ý món ăn và định tuyến đa điểm giao vận Food & Express.",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Trần Thị Minh Châu,,,,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,,,,,{},,,,,,,,,,,,,,,,,,,,KHHĐ 2026,,,0|i0021l:,,,,01/May/26 12:00 AM,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,,,,,,,,,,In Progress,30/Nov/26 12:56 PM
+I.A.5.Tối ưu khuyến mại và thông báo,PMOGOLD-149,10496,Epic,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 12:56 PM,,,31/Dec/26 12:00 AM,0,ai-final-20261130,,"Mảng việc I.A.5: Nền tảng thực nghiệm A/B, tối ưu khuyến mại Causal Uplift và gửi thông báo đa kênh.",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Trần Thị Minh Châu,,,,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,,,,,{},,,,,,,,,,,,,,,,,,,,KHHĐ 2026,,,0|i0021o:,,,,01/May/26 12:00 AM,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,,,,,,,,,,In Progress,30/Nov/26 12:56 PM
+I.A.6. An toàn & Cá nhân hóa thống nhất & nâng cao,PMOGOLD-150,10497,Epic,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 12:56 PM,,,31/Dec/26 12:00 AM,0,ai-final-20261130,,"Mảng việc I.A.6: Cảnh báo an toàn lái xe, xác thực sinh trắc học tài xế và hồ sơ khách hàng thống nhất.",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,,,,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,,,,,{},,,,,,,,,,,,,,,,,,,,KHHĐ 2026,,,0|i0021y:,,,,01/May/26 12:00 AM,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,,,,,,,,,,In Progress,30/Nov/26 12:56 PM
+I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,PMOGOLD-151,10498,Epic,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 12:56 PM,,,31/Dec/26 12:00 AM,0,ai-final-20261130,,"Mảng việc I.C.1: Dự báo nhu cầu H3, điều phối cung-cầu lõi và ước lượng ETA thời gian thực.",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,,,,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,,,{},,,,,,,,,,,,,,,,,,,,KHHĐ 2026,,,0|i00220:,,,,01/May/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,,,,,,,,In Progress,30/Nov/26 12:56 PM
+I.C.2.Tối ưu Điều phối & Định giá – Dịch vụ Ride,PMOGOLD-152,10499,Epic,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 12:56 PM,,,31/Dec/26 12:00 AM,0,ai-final-20261130,,Mảng việc I.C.2: Định giá động theo độ co giãn cung-cầu cho dịch vụ gọi xe.,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,,,,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,,,,,{},,,,,,,,,,,,,,,,,,,,KHHĐ 2026,,,0|i00229:,,,,01/May/26 12:00 AM,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,,,,,,,,,,In Progress,30/Nov/26 12:56 PM
+I.A.3.1 Điều phối thích ứng cho tài xế theo thời gian thực,PMOGOLD-153,10500,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 12:58 PM,30/Nov/26 12:59 PM,,15/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.3.1 (Điều phối thích ứng cho tài xế theo thời gian thực) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Tỉ lệ chuyển đổi từ gợi ý điểm đón -> tới điểm đón tăng >= 12%; độ trễ P95 <= 250ms.
+
+3. PHẠM VI & TRADEOFF
+- Thí điểm tại Hà Nội và TP.HCM trước khi mở rộng toàn quốc.
+
+4. MILESTONES:
+{{2026-05-01}} Khởi động dự án
+{{2026-10-15}} Hoàn thành bản dựng staging
+{{2026-11-14}} Đánh giá Pilot đợt 1
+{{2026-12-15}} Nghiệm thu và vận hành chính thức",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Nguyễn Văn Hùng,- Tỉ lệ chuyển đổi từ gợi ý điểm đón -> tới điểm đón tăng >= 12%; độ trễ P95 <= 250ms.,Phạm Hoàng Nam,,,On track,,Tổ Điều phối Thông minh & Trải nghiệm Khách hàng,,,Nguyễn Minh Đức,Nguyễn Hoàng Nam,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Tỉ lệ chuyển đổi gợi ý -> tới điểm đón|Tăng >= 12%|Đạt 13,8% trong Pilot|Đạt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,"VN, LAO",Đỗ Quang Vinh,Lê Ngọc Anh,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940002/PRD-I-A-3-1,9. Kiểm thử chất lượng (SIT/UAT/A-B Test),On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Hoàn thiện kiểm thử tích hợp STAGING Tuần 1 (31/10 - 06/11).
+*Tiến độ:* Đạt 95% ca kiểm thử SIT cho luồng gợi ý điểm đón, P95 đạt 215ms.|* Chuẩn bị dữ liệu chạy Pilot đợt 1 tại Hà Nội
+* Rà soát checklist nghiệm thu cùng PO|
+|{{2026-11-12}}|*Mục tiêu:* Khởi chạy Pilot đợt 1 Tuần 2 (07/11 - 14/11) tại Hà Nội.
+*Tiến độ:* Ghi nhận tỉ lệ chuyển đổi tăng 13,2%, hệ thống vận hành ổn định.|* Tổng hợp số liệu Pilot đợt 1
+* Chuẩn bị phương án mở rộng kiểm thử đợt 2|
+|{{2026-11-19}}|*Mục tiêu:* Tổng hợp số liệu Pilot đợt 1.
+*Tiến độ:* Vượt chỉ tiêu chuyển đổi (13,8%) và độ trễ (210ms).|* Mở rộng kiểm thử đợt 2|
+|{{2026-11-26}}|*Mục tiêu:* Hoàn tất kiểm thử đợt 2 Tuần 4.
+*Tiến độ:* Hoàn tất 95% kịch bản kiểm thử đợt 2, các chỉ số độ trễ và chuyển đổi đều đạt chuẩn.|* Chỉnh sửa nốt lỗi UI nhỏ và chuẩn bị bàn giao mở rộng|",,KHHĐ 2026,,,0|i0022a:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-26|Lỗi giao diện nhỏ không nghiêm trọng: nút xem chi tiết gợi ý điểm đón bị lệch nhẹ căn lề trên một số màn hình điện thoại cỡ nhỏ và cần rút gọn 1 dòng hướng dẫn tài xế, không ảnh hưởng luồng điều phối chính hay mốc Go-Live|Đội FE chỉnh lại CSS và cập nhật câu chữ trong 0,5 ngày|Nguyễn Minh Đức|2026-11-30|",,,01/May/26 12:00 AM,,,,Tổ Điều phối Thông minh & Trải nghiệm Khách hàng,Nguyễn Minh Đức,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,"30/Nov/26 12:58 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Nguyễn Minh Đức] Chỉ còn 1 lỗi căn lề nút nhỏ không nghiêm trọng trên màn hình điện thoại cỡ nhỏ, đội FE xử lý trong nửa ngày.",30/Nov/26 12:58 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Lê Ngọc Anh] Xác nhận không ảnh hưởng luồng điều phối chính và giữ nguyên mốc Go-Live ngày 15/12.,,10494,PMOGOLD-147,I.A.3.PAI – Cá nhân hóa trải nghiệm cho từng khách,In Progress,30/Nov/26 12:56 PM
+I.A.4.1 Tối ưu ghép đơn kép Food & Express (Dynamic Batching),PMOGOLD-154,10501,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 1:00 PM,30/Nov/26 12:59 PM,,12/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.4.1 (Tối ưu ghép đơn kép Food & Express (Dynamic Batching)) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Nâng tỉ lệ ghép đơn >= 35% và giữ thời gian giao trung bình <= 28 phút.
+
+3. PHẠM VI & TRADEOFF
+- Tối ưu thuật toán ghép đơn theo thời gian thực tại Hà Nội và TP.HCM.
+
+4. MILESTONES:
+{{2026-06-01}} Khởi động dự án
+{{2026-10-15}} Hoàn thiện thuật toán ghép đơn v2
+{{2026-11-28}} Đánh giá tải cao điểm
+{{2026-12-12}} Nghiệm thu và bàn giao vận hành",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Trần Thị Minh Châu,- Nâng tỉ lệ ghép đơn >= 35% và giữ thời gian giao trung bình <= 28 phút.,Nguyễn Thị Lan Anh,,,At risk,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,,,Hoàng Nhật Minh,Trần Minh Quân,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Thời gian giao trung bình|<= 28 phút|Vọt lên 36 phút do quá tải đơn|Không đạt|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Phạm Văn Hải,Nguyễn Hoàng Long,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940004/PRD-I-A-4-1,9. Kiểm thử chất lượng (SIT/UAT/A-B Test),Late,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Hoàn thiện hiệu chỉnh thuật toán ghép đơn kép trên STAGING Tuần 1.
+*Tiến độ:* Đạt tỉ lệ ghép đơn 32,5% trên tập mô phỏng giờ cao điểm.|* Tích hợp quy tắc lọc quán chuẩn bị lâu
+* Chuẩn bị chạy thử nghiệm thực tế|
+|{{2026-11-12}}|*Mục tiêu:* Chạy thử nghiệm ghép đơn Tuần 2 tại Quận 1 & Quận 3.
+*Tiến độ:* Đạt tỉ lệ ghép đơn 33,1%, thời gian giao trung bình 29,2 phút.|* Tinh chỉnh ngưỡng tự động tách đơn
+* Họp đánh giá với vận hành Food|
+|{{2026-11-19}}|*Mục tiêu:* Tối ưu ngưỡng tách đơn Tuần 3.
+*Tiến độ:* Tỉ lệ ghép đơn đạt 33%, sát mục tiêu vận hành.|* Theo dõi tải giờ cao điểm Tuần 4|
+|{{2026-11-27}}|*Mục tiêu:* Kiểm soát SLA giao hàng Tuần 4.
+*Tiến độ:* Lưu lượng đơn Food tăng vọt 2,2 lần vào giờ trưa và tối theo đợt khuyến mại Mùa Đông Xanh làm hàng đợi ghép đơn quá tải, thời gian giao trung bình vọt lên 36 phút và tỷ lệ tài xế hủy đơn tăng mạnh.|* Kích hoạt quy tắc tách đơn khẩn cấp
+* Nâng tải máy chủ điều phối|",,KHHĐ 2026,,,0|i0022i:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-12|Thời gian chờ quán làm món giờ cao điểm làm giảm tỉ lệ ghép đơn thử nghiệm|Bổ sung quy tắc lọc quán có thời gian chuẩn bị > 8 phút (đã xử lý ở Tuần 3)|Trần Minh Tuấn|2026-11-18|
+|2|2026-11-26|Lưu lượng đơn đồ ăn tăng đột biến hơn 2 lần do hiệu ứng chương trình ưu đãi cuối năm Mùa Đông Xanh gây quá tải thuật toán ghép đơn giờ cao điểm, tỷ lệ hủy đơn tăng mạnh và vượt ngưỡng SLA giao hàng 28 phút|Kích hoạt khẩn cấp quy tắc tự động tách đơn khi thời gian chờ quán vượt 7 phút và nâng tải máy chủ điều phối|Hoàng Nhật Minh|2026-12-01|",,,01/Jun/26 12:00 AM,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,Hoàng Nhật Minh,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,"30/Nov/26 1:00 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Hoàng Nhật Minh] Báo cáo quá tải trưa 26/11: lượng đơn Food tăng 2,2 lần do Mùa Đông Xanh, thời gian giao trung bình tăng lên 36 phút.",30/Nov/26 1:00 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Nguyễn Hoàng Long] Đã chốt tạm hạ ngưỡng tự động tách đơn xuống 7 phút trong suốt đợt khuyến mại Mùa Đông Xanh để giữ SLA.,,10495,PMOGOLD-148,I.A.4.Tối ưu Food & Express,In Progress,30/Nov/26 12:56 PM
+I.A.4.2 Gợi ý món ăn cá nhân hóa theo thói quen đặt hàng,PMOGOLD-155,10502,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 2:05 PM,30/Nov/26 1:01 PM,,18/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.4.2 xây dựng hệ thống gợi ý món ăn cá nhân hóa theo lịch sử đặt hàng và khung giờ.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Tăng tỉ lệ bấm xem món gợi ý >= 18% và giá trị giỏ hàng trung bình >= 6%.
+
+3. PHẠM VI
+- Áp dụng trên màn hình trang chủ Food.
+
+Lịch trình và các mốc dự kiến: hoàn thành chốt yêu cầu nghiệp vụ vào ngày 30/11/2026, hoàn tất bản dựng thử nghiệm nội bộ ngày 10/12/2026 và mở chạy chính thức từ 22/12/2026.",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,- Tăng tỉ lệ bấm xem món gợi ý >= 18% và giá trị giỏ hàng trung bình >= 6%.,Trần Mạnh Hùng,,,Late,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,,,Bùi Xuân Trường,Lê Thị Mai,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|CTR món gợi ý|Tăng >= 18%|Chưa đo (đang chờ duyệt PRD)|Chưa kiểm chứng|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Hoàng Thị Lan,Trần Minh Tuấn,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940005/PRD-I-A-4-2,4. Thiết kế giao diện (UI/UX),Late,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-19}}|*Mục tiêu:* Chốt PRD trong Tuần 3.
+*Tiến độ:* Đã gửi bản dự thảo PRD chờ PO Trần Minh Tuấn rà soát.|* Ký duyệt PRD và chuyển sang thiết kế API|
+|{{2026-11-27}}|*Mục tiêu:* Khởi động thiết kế giải pháp Tuần 4.
+*Tiến độ:* Chưa có tiến triển mới suốt 2 tuần.
+# *Blockers:* PO Trần Minh Tuấn bị quá tải vì kiêm nhiều dự án và phải ưu tiên xử lý task đột xuất cho mảng giao vận nên chưa thể duyệt PRD, làm cả đội Dev bị đứng việc.|* Xin PMO điều phối người hỗ trợ rà soát PRD
+* Chốt thứ tự ưu tiên tuần sau|",,KHHĐ 2026,,,0|i0022x:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-25|PO Trần Minh Tuấn quá tải nhiều đầu việc và bị điều sang xử lý yêu cầu đột xuất khẩn cấp, khiến tài liệu PRD bị treo 2 tuần chưa duyệt, tắc nghẽn nghiêm trọng tiến độ cả nhóm Dev và trượt mốc 14 ngày|Đề nghị PMO điều phối bổ sung người hỗ trợ rà soát PRD hoặc chốt lại thứ tự ưu tiên cho PO Trần Minh Tuấn|Bùi Xuân Trường|2026-11-30|",,,15/Nov/26 12:00 AM,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,Bùi Xuân Trường,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* 4. Thiết kế giao diện (UI/UX)
+* 5. Chuẩn bị và xử lý dữ liệu
+* 6. Huấn luyện và tinh chỉnh mô hình
+* 7. Đóng gói mô hình và phát triển API
+* 8. Tích hợp phần mềm và ghi log sự kiện
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,30/Nov/26 1:01 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Bùi Xuân Trường] Nhắc lần 2 xin lịch PO Trần Minh Tuấn rà soát và ký duyệt PRD để đội Dev có thể bắt đầu code API.,30/Nov/26 1:02 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PMO - Lưu Quốc Tuấn] Ghi nhận PO Trần Minh Tuấn đang quá tải nhiều dự án cùng lúc và phải xử lý task đột xuất; cần sắp xếp người hỗ trợ ngay đầu tuần.,,10495,PMOGOLD-148,I.A.4.Tối ưu Food & Express,In Progress,30/Nov/26 12:56 PM
+I.A.4.3 Tối ưu định tuyến đơn hàng đa điểm giao (VRP Engine),PMOGOLD-156,10503,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 2:18 PM,30/Nov/26 1:02 PM,,14/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.4.3 (Tối ưu định tuyến đơn hàng đa điểm giao (VRP Engine)) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Giảm tổng quãng đường di chuyển trên mỗi đơn giao >= 14%.
+
+3. PHẠM VI & TRADEOFF
+- Giải bài toán định tuyến đa điểm có ràng buộc khung giờ lấy món và giao hàng.
+
+4. MILESTONES:
+{{2026-11-08}} Khởi động dự án
+{{2026-11-12}} Xong lõi thuật toán định tuyến
+{{2026-12-01}} Hoàn thiện API và bắt đầu UAT
+{{2026-12-14}} Bàn giao vận hành chính thức",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Nguyễn Văn Hùng,- Giảm tổng quãng đường di chuyển trên mỗi đơn giao >= 14%.,Lê Quang Dũng,,,At risk,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,,,Trần Quốc Bảo,Phạm Văn Đạt,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Giảm quãng đường di chuyển|Giảm >= 14%/đơn|Đạt 15% trên mô phỏng, chưa lên API|Chậm tiến độ|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Vũ Tiến Đạt,Trần Minh Tuấn,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940006/PRD-I-A-4-3,7. Đóng gói mô hình và phát triển API,Late,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-12}}|*Mục tiêu:* Kiểm thử hiệu năng bộ giải VRP Tuần 2.
+*Tiến độ:* Đạt mức giảm 15% quãng đường trên mô phỏng, sẵn sàng sang bước viết API.|* Bắt đầu đóng gói API dịch vụ định tuyến
+* Chốt hợp đồng dữ liệu với hệ thống đơn hàng|
+|{{2026-11-19}}|*Mục tiêu:* Đóng gói thuật toán sang API Tuần 3.
+*Tiến độ:* Xong lõi thuật toán, bắt đầu viết khung API dịch vụ.|* Hoàn thiện endpoint và test tích hợp|
+|{{2026-11-26}}|*Mục tiêu:* Hoàn thiện API định tuyến Tuần 4.
+*Tiến độ:* Hạng mục phát triển API phải tạm dừng toàn bộ tuần 4 vì Lead Backend (Trần Quốc Bảo) bị rút sang vá lỗi đột xuất cho hệ thống đặt đơn lõi, còn PO Trần Minh Tuấn chưa thể sắp xếp lịch chốt tài liệu tích hợp.|* Đề nghị trả lại nguồn lực Backend
+* Chốt lịch họp tích hợp ngay đầu tuần tới|",,KHHĐ 2026,,,0|i00234:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-26|Nhân sự chủ chốt gồm Lead Backend và PO Trần Minh Tuấn bị rút sang xử lý task đột xuất ưu tiên cao của hệ thống lõi, khiến API định tuyến ngừng phát triển cả tuần và có nguy cơ trễ mốc UAT 15 ngày|Đề nghị cấp quản lý chốt ngày trả lại nguồn lực Dev cho dự án và cử người thay thế tạm thời hỗ trợ PO|Trần Quốc Bảo|2026-12-01|",,,08/Nov/26 12:00 AM,,,,Tổ Tối ưu Vận hành Đơn hàng & Dịch vụ Giao vận,Trần Quốc Bảo,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* 7. Đóng gói mô hình và phát triển API
+* 8. Tích hợp phần mềm và ghi log sự kiện
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,30/Nov/26 1:03 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Trần Quốc Bảo] Báo tạm ngừng phát triển API VRP từ 25/11 do phải chuyển sang xử lý lỗi đột xuất cho hệ thống đặt đơn lõi.,30/Nov/26 1:03 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PMO - Lưu Quốc Tuấn] Xác nhận nếu sang tuần sau vẫn chưa trả lại nguồn lực Dev và PO Trần Minh Tuấn chưa chốt được tài liệu tích hợp thì mốc Go-Live sẽ phải lùi sang tháng 1.,,10495,PMOGOLD-148,I.A.4.Tối ưu Food & Express,In Progress,30/Nov/26 12:56 PM
+I.A.5.1 Nền tảng thực nghiệm khuyến mại A/B (Experimentation Platform),PMOGOLD-157,10504,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 1:05 PM,30/Nov/26 1:04 PM,,18/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.5.1 (Nền tảng thực nghiệm khuyến mại A/B) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Chuẩn hóa nền tảng chia nhóm đối chứng ngẫu nhiên và đo lường hiệu quả chiến dịch khuyến mại.
+
+3. PHẠM VI & TRADEOFF
+- Phục vụ đội Marketing & Growth kiểm thử chính sách ưu đãi theo thời gian thực.
+
+4. MILESTONES:
+{{2026-06-15}} Chốt kiến trúc nền tảng A/B
+{{2026-10-15}} Hoàn thiện bộ chia nhóm thử nghiệm
+{{2026-11-29}} Kiểm thử tích hợp UAT
+{{2026-12-18}} Bàn giao chính thức (Go-Live)",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Trần Thị Minh Châu,- Chuẩn hóa nền tảng chia nhóm đối chứng ngẫu nhiên và đo lường hiệu quả chiến dịch khuyến mại.,Vũ Thu Trang,,,At risk,,Tổ Tăng trưởng Dữ liệu & AI Marketing,,,Vũ Đình Phong,Vũ Hải Đăng,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Độ chính xác chia nhóm đối chứng|Sai số phân nhóm < 1%|Tạm đóng băng đo lường tuần 4|Chưa đạt|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Đỗ Quang Vinh,Đỗ Khánh Linh,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940008/PRD-I-A-5-1,9. Kiểm thử chất lượng (SIT/UAT/A-B Test),At risk,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Hoàn thiện cơ chế băm phân nhóm ngẫu nhiên Tuần 1.
+*Tiến độ:* Sai số phân nhóm đối chứng đạt 0,4%, đạt ngưỡng mục tiêu < 1%.|* Tích hợp ghi log sự kiện hiển thị ưu đãi
+* Kiểm thử trên môi trường staging|
+|{{2026-11-12}}|*Mục tiêu:* Kiểm thử luồng ghi nhận chuyển đổi và đối soát báo cáo A/B Tuần 2.
+*Tiến độ:* Hoàn thành 90% ca kiểm thử luồng sự kiện đa nền tảng.|* Chuẩn bị phân nhóm đối chứng cho kịch bản kiểm thử Tuần 3
+* Rà soát bảo mật phân quyền|
+|{{2026-11-19}}|*Mục tiêu:* Chuẩn bị phân nhóm đối chứng cho kịch bản kiểm thử Tuần 3.
+*Tiến độ:* Hoàn tất cấu hình luồng sự kiện trên staging.|* Kích hoạt thí nghiệm thử nghiệm Tuần 4|
+|{{2026-11-27}}|*Mục tiêu:* Chạy thí nghiệm đo lường Tuần 4.
+*Tiến độ:* Buộc phải đóng băng toàn bộ thí nghiệm A/B vì tập khách hàng đối chứng cũng nhận đồng loạt ưu đãi từ đợt kích cầu cuối năm Mùa Đông Xanh của Tập đoàn, không còn nhóm sạch để đo hiệu quả, lùi mốc nghiệm thu 2 tuần.|* Thiết lập bộ lọc loại trừ tập người dùng tham gia Mùa Đông Xanh
+* Lập lại lịch chạy A/B sau đợt cao điểm|",,KHHĐ 2026,,,0|i0023i:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-05|Thiếu một số sự kiện log mở màn hình trên phiên bản app iOS cũ|Bổ sung bộ đếm sự kiện dự phòng phía backend (đã hoàn tất Tuần 2)|Vũ Đình Phong|2026-11-12|
+|2|2026-11-26|Nhóm đối chứng của nền tảng A/B bị nhiễu hoàn toàn do toàn bộ khách hàng đều được áp chính sách giảm giá từ đợt kích cầu Mùa Đông Xanh cấp tập đoàn, buộc đóng băng đo lường 2 tuần và lùi mốc nghiệm thu|Thiết lập cơ chế loại trừ user thuộc chương trình Tập đoàn khỏi nhóm đối chứng và lập lại lịch chạy A/B sau khi kết thúc đợt cao điểm|Đỗ Khánh Linh|2026-12-03|",,,15/Jun/26 12:00 AM,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,Vũ Đình Phong,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,30/Nov/26 1:04 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Đỗ Khánh Linh] Đã tạm đóng băng toàn bộ thí nghiệm A/B từ ngày 26/11 vì chiến dịch Mùa Đông Xanh áp ưu đãi cho cả nhóm đối chứng.,30/Nov/26 1:05 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PMO - Lưu Quốc Tuấn] Xác nhận dời lịch chốt nghiệm thu A/B sang giữa tháng 12 và đánh dấu lại mẫu dữ liệu sạch sau đợt cao điểm.,,10496,PMOGOLD-149,I.A.5.Tối ưu khuyến mại và thông báo,In Progress,30/Nov/26 12:56 PM
+I.A.5.2 Tối ưu khuyến mại và thông báo dựa trên Causal Uplift,PMOGOLD-158,10505,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 1:08 PM,30/Nov/26 1:05 PM,,15/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.5.2 (Tối ưu khuyến mại và thông báo dựa trên Causal Uplift) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Tối ưu phân bổ mã ưu đãi theo nhóm khách hàng nhạy cảm khuyến mại, giảm lãng phí ngân sách >= 15%.
+
+3. PHẠM VI & TRADEOFF
+- Áp dụng cho luồng phát voucher tự động toàn quốc, tuân thủ trần ngân sách Q4.
+
+4. MILESTONES:
+{{2026-07-01}} Khởi động dự án và chốt bài toán
+{{2026-10-20}} Hoàn tất huấn luyện mô hình Uplift v1
+{{2026-11-28}} Đánh giá Pilot và hiệu chỉnh ngân sách
+{{2026-12-15}} Nghiệm thu và vận hành chính thức (Go-Live)",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,"- Tối ưu phân bổ mã ưu đãi theo nhóm khách hàng nhạy cảm khuyến mại, giảm lãng phí ngân sách >= 15%.",Phạm Hoàng Nam,,,On track,,Tổ Tăng trưởng Dữ liệu & AI Marketing,,,Đặng Quốc Việt,Nguyễn Hoàng Nam,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Tối ưu chi phí khuyến mại|Giảm >= 15% ngân sách lãng phí|Đang nhiễu dữ liệu do Mùa Đông Xanh|Cần theo dõi|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,"VN, LAO",Phạm Văn Hải,Vũ Quang Huy,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940009/PRD-I-A-5-2,8. Tích hợp phần mềm và ghi log sự kiện,On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Đánh giá độ nhạy giá trên dữ liệu khuyến mại Q3 trong Tuần 1.
+*Tiến độ:* Mô hình Causal Uplift v1 đạt ngưỡng ước lượng tiết kiệm 16% chi phí.|* Tích hợp API phát mã thử nghiệm
+* Thiết lập ngưỡng trần ngân sách theo ngày|
+|{{2026-11-12}}|*Mục tiêu:* Kiểm thử tích hợp API phát mã tự động Tuần 2.
+*Tiến độ:* Hoàn thành 70% ca tích hợp, chưa phát sinh sai lệch dữ liệu.|* Hoàn tất 90% API phát mã trong Tuần 3
+* Chốt kịch bản giám sát ngân sách|
+|{{2026-11-19}}|*Mục tiêu:* Tích hợp luồng phát mã thử nghiệm Tuần 3.
+*Tiến độ:* Ổn định, hoàn tất 90% API, chưa phát sinh vấn đề lớn.|* Mở rộng chạy thử trên tập 20% khách hàng|
+|{{2026-11-26}}|*Mục tiêu:* Đánh giá mô hình Uplift Tuần 4.
+*Tiến độ:* Phát hiện sai lệch lớn trên mô hình dự đoán hiệu quả ưu đãi từ ngày 24/11.
+# *Blockers:* Chiến dịch khuyến mại cấp tập đoàn Mùa Đông Xanh tung ưu đãi giảm sâu diện rộng khiến dữ liệu phản ứng voucher bị nhiễu nghiêm trọng, có nguy cơ vượt 25% ngân sách khuyến mại Q4 nếu tiếp tục tự động phát mã.|* Tạm ngưng phát mã tự động
+* Tách tập dữ liệu chiến dịch Mùa Đông Xanh và báo cáo khẩn GĐK|",,KHHĐ 2026,,,0|i0023o:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-25|Chương trình khuyến mại cấp tập đoàn Mùa Đông Xanh phát voucher sâu diện rộng làm mô hình Causal Uplift dự báo sai lệch nghiêm trọng, nguy cơ vượt 25% ngân sách khuyến mại Q4|Tạm dừng cơ chế phát mã tự động, bổ sung cờ loại trừ giao dịch Mùa Đông Xanh và báo cáo khẩn GĐK|Vũ Quang Huy|2026-12-01|",,,01/Jul/26 12:00 AM,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,Đặng Quốc Việt,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* 8. Tích hợp phần mềm và ghi log sự kiện
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,30/Nov/26 1:06 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PMO - Lưu Quốc Tuấn] Ghi nhận Tuần 3 tiến độ ổn nhưng số liệu ngân sách Tuần 4 tăng bất thường. PO kiểm tra lại nguyên nhân trước họp tuần.,"30/Nov/26 1:07 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Vũ Quang Huy] Xác nhận sự cố nghiêm trọng do chiến dịch Mùa Đông Xanh từ Tập đoàn phủ ưu đãi đồng loạt, làm mô hình hiểu nhầm độ nhạy giá của khách hàng.","30/Nov/26 1:08 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[GĐ PMO - Nguyễn Thị Quỳnh Mai] Yêu cầu khẩn cấp khóa tự động phát mã trong tuần 4, phối hợp đội Data tách riêng tập đơn Mùa Đông Xanh trước ngày 01/12.",10496,PMOGOLD-149,I.A.5.Tối ưu khuyến mại và thông báo,In Progress,30/Nov/26 12:56 PM
+I.A.5.3 Tối ưu tần suất và thời điểm gửi Push Notification đa kênh,PMOGOLD-159,10506,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 2:18 PM,30/Nov/26 1:08 PM,,20/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.5.3 (Tối ưu tần suất và thời điểm gửi Push Notification đa kênh) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Tăng tỉ lệ mở thông báo >= 20% đồng thời giảm tỉ lệ tắt thông báo của người dùng.
+
+3. PHẠM VI & TRADEOFF
+- Áp dụng cho thông báo khuyến mại và nhắc chuyến trên app khách hàng.
+
+4. MILESTONES:
+{{2026-11-16}} Khởi động dự án
+{{2026-11-18}} Hoàn thiện mô hình dự đoán khung giờ vàng
+{{2026-11-26}} Mở Pilot giới hạn
+{{2026-12-20}} Triển khai chính thức toàn quốc",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Nguyễn Văn Hùng,- Tăng tỉ lệ mở thông báo >= 20% đồng thời giảm tỉ lệ tắt thông báo của người dùng.,Nguyễn Thị Lan Anh,,,On track,,Tổ Tăng trưởng Dữ liệu & AI Marketing,,,Phan Tuấn Kiệt,Trần Minh Quân,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Tỉ lệ mở thông báo (CTR)|Tăng >= 20% so với baseline|Chờ lịch mở Pilot|Đang kiểm thử|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Hoàng Thị Lan,Bùi Thanh Hằng,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940010/PRD-I-A-5-3,9. Kiểm thử chất lượng (SIT/UAT/A-B Test),On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-19}}|*Mục tiêu:* Cấu hình khung giờ gửi thử nghiệm.
+*Tiến độ:* Hoàn tất tích hợp cổng gửi thông báo trên staging.|* Rà soát danh sách người dùng thử nghiệm|
+|{{2026-11-25}}|*Mục tiêu:* Chuẩn bị bật Pilot Tuần 4.
+*Tiến độ:* Hệ thống kỹ thuật đã sẵn sàng bật Pilot, chờ xác nhận lịch chạy với Marketing.|* Chốt lịch mở Pilot với bộ phận Marketing|",,KHHĐ 2026,,,0|i00241:,,,,16/Nov/26 12:00 AM,,,,Tổ Tăng trưởng Dữ liệu & AI Marketing,Phan Tuấn Kiệt,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,"30/Nov/26 1:09 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Phan Tuấn Kiệt] Đã hoàn tất kiểm thử hiệu năng cổng gửi thông báo đẩy ngày 24/11, sẵn sàng mở Pilot.",30/Nov/26 1:09 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Marketing] Yêu cầu khẩn cấp dành toàn bộ hạn mức gửi thông báo và khung giờ vàng từ 26/11 đến 10/12 để đẩy truyền thông cho chiến dịch Mùa Đông Xanh của Tập đoàn.,"30/Nov/26 1:10 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Bùi Thanh Hằng] Do phải nhường toàn bộ kênh thông báo cho Mùa Đông Xanh nên dự án buộc phải tạm dừng Pilot 2 tuần, ảnh hưởng nghiêm trọng tới mốc bàn giao tháng 12.",10496,PMOGOLD-149,I.A.5.Tối ưu khuyến mại và thông báo,In Progress,30/Nov/26 12:56 PM
+I.A.6.1 Hệ thống cảnh báo sớm hành vi lái xe mất an toàn qua cảm biến,PMOGOLD-160,10507,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 2:18 PM,30/Nov/26 1:10 PM,,25/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.6.1 (Hệ thống cảnh báo sớm hành vi lái xe mất an toàn qua cảm biến) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Phát hiện phanh gấp, đánh lái gắt với độ chính xác >= 95%.
+
+3. PHẠM VI & TRADEOFF
+- Thử nghiệm trên 1.500 xe điện trước khi mở rộng.
+
+4. MILESTONES:
+{{2026-11-23}} Khởi động dự án
+{{2026-11-25}} Hoàn thiện thuật toán phân loại cảm biến
+{{2026-12-05}} Mở rộng thí điểm 1.500 xe
+{{2026-12-25}} Bàn giao vận hành chính thức",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Trần Thị Minh Châu,"- Phát hiện phanh gấp, đánh lái gắt với độ chính xác >= 95% trên xe điện.",Trần Mạnh Hùng,,,On track,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,,,Phạm Anh Khoa,Lê Thị Mai,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Độ chính xác nhận diện phanh gấp|>= 95%|Khớp 98% trên 500 xe thử nghiệm|Đạt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Vũ Tiến Đạt,Hoàng Gia Bảo,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940012/PRD-I-A-6-1,8. Tích hợp phần mềm và ghi log sự kiện,On track,"Tuần 4 (23/11 - 29/11): Đã hoàn thành tích hợp dữ liệu cảm biến phanh gấp trên 500 xe thử nghiệm, kết quả khớp 98% và đúng kế hoạch. Kế hoạch tuần tới: mở rộng lên 1.500 xe và hoàn thiện tài liệu hướng dẫn vận hành. Hiện không có vấn đề hay rủi ro phát sinh.",,KHHĐ 2026,,,0|i00246:,,,,23/Nov/26 12:00 AM,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,Phạm Anh Khoa,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* 8. Tích hợp phần mềm và ghi log sự kiện
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,"30/Nov/26 1:10 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Hoàng Gia Bảo] Mọi hạng mục Tuần 4 chạy đúng tiến độ trên 500 xe thử nghiệm, không phát sinh vướng mắc.",,,10497,PMOGOLD-150,I.A.6. An toàn & Cá nhân hóa thống nhất & nâng cao,In Progress,30/Nov/26 12:56 PM
+I.A.6.2 Nhận diện và xác thực khuôn mặt tài xế trước ca làm việc,PMOGOLD-161,10508,Task,Pending,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 2:15 PM,30/Nov/26 1:10 PM,,20/Dec/26 12:00 AM,0,ai-final-20261130,pmo-pending-20261122,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.6.2 (Nhận diện và xác thực khuôn mặt tài xế trước ca làm việc) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Đạt độ chính xác nhận diện >= 99,2%, chống giả mạo ảnh/video trước khi tài xế nhận cuốc.
+
+3. PHẠM VI & TRADEOFF
+- Tuân thủ quy định bảo vệ dữ liệu sinh trắc học cá nhân (DPO/ANBM).
+
+4. MILESTONES:
+{{2026-07-01}} Khởi động dự án
+{{2026-10-20}} Hoàn thiện mô hình nhận diện trên app
+{{2026-11-25}} Đạt phê duyệt ANBM/DPO và chạy Pilot
+{{2026-12-20}} Triển khai chính thức",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,"- Đạt độ chính xác nhận diện >= 99,2%, chống giả mạo ảnh/video trước khi tài xế nhận cuốc.",Lê Quang Dũng,,,At risk,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,,,Lê Trung Kiên,Phạm Văn Đạt,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Độ chính xác xác thực sinh trắc học|>= 99,2%|Đạt 99,4% trên môi trường nội bộ|Chờ duyệt ANBM/DPO|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Đỗ Quang Vinh,Đinh Hải Yến,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940013/PRD-I-A-6-2,10. Triển khai thử nghiệm (Pilot),At risk,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Kiểm thử độ chính xác nhận diện khuôn mặt trong điều kiện thiếu sáng Tuần 1.
+*Tiến độ:* Đạt 99,3% độ chính xác trên tập kiểm thử nội bộ.|* Hoàn thiện cơ chế chống giả mạo ảnh tĩnh
+* Chuẩn bị hồ sơ đánh giá bảo mật ANBM|
+|{{2026-11-12}}|*Mục tiêu:* Hoàn thiện tài liệu mã hóa dữ liệu sinh trắc học Tuần 2.
+*Tiến độ:* Đóng gói xong tài liệu kiến trúc lưu trữ dữ liệu khuôn mặt.|* Nộp hồ sơ thẩm định DPO & ANBM trong Tuần 3
+* Chuẩn bị kịch bản Pilot đội xe|
+|{{2026-11-19}}|*Mục tiêu:* Nộp hồ sơ thẩm định DPO & ANBM.
+*Tiến độ:* Đã nộp đầy đủ tài liệu mã hóa dữ liệu khuôn mặt.|* Theo dõi phản hồi và bật Pilot|
+|{{2026-11-26}}|*Mục tiêu:* Bật Pilot xác thực tài xế Tuần 4.
+*Tiến độ:* Dự án tiếp tục tạm dừng triển khai vì chưa nhận được kết quả phê duyệt DPO và An ninh bảo mật (ANBM) sau 12 ngày gửi hồ sơ.|* PMO làm việc với đầu mối ANBM/DPO chốt hạn trả kết quả|",,KHHĐ 2026,,,0|i0024i:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-26|Dự án bị treo ở trạng thái chờ phê duyệt An ninh bảo mật (ANBM) và thẩm định DPO cho dữ liệu khuôn mặt tài xế đã 12 ngày chưa có ngày trả kết quả, chặn hoàn toàn việc chạy Pilot|PMO làm việc trực tiếp với đầu mối ANBM và Pháp chế DPO để chốt hạn trả kết quả thẩm định|Đinh Hải Yến|2026-12-01|",,,01/Jul/26 12:00 AM,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,Lê Trung Kiên,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* -9. Kiểm thử chất lượng (SIT/UAT/A-B Test)-
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,30/Nov/26 1:12 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Lê Trung Kiên] Đã nộp bổ sung tài liệu mã hóa ảnh khuôn mặt cho đầu mối An ninh bảo mật (ANBM) và DPO từ giữa tháng 11.,30/Nov/26 1:12 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Đinh Hải Yến] Dự án tiếp tục ở trạng thái Pending chờ phê duyệt chính thức từ ANBM/DPO mới được phép bật Pilot trên đội xe.,,10497,PMOGOLD-150,I.A.6. An toàn & Cá nhân hóa thống nhất & nâng cao,In Progress,30/Nov/26 1:12 PM
+I.A.6.3 Hồ sơ cá nhân hóa thống nhất đa dịch vụ (Unified User Profile),PMOGOLD-162,10509,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 2:18 PM,30/Nov/26 1:14 PM,,22/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.A.6.3 (Hồ sơ cá nhân hóa thống nhất đa dịch vụ) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Đồng bộ hồ sơ hành vi khách hàng xuyên suốt Taxi, Bike, Food và Express.
+
+3. PHẠM VI & TRADEOFF
+- Kết nối dữ liệu người dùng thật theo phân quyền bảo mật.
+
+4. MILESTONES:
+{{2026-11-09}} Khởi động dự án
+{{2026-11-12}} Hoàn thiện schema dữ liệu hợp nhất
+{{2026-11-28}} Tích hợp dữ liệu thật sau thẩm định DPO
+{{2026-12-22}} Bàn giao hệ thống",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Nguyễn Văn Hùng,"- Đồng bộ hồ sơ hành vi khách hàng xuyên suốt Taxi, Bike, Food và Express.",Vũ Thu Trang,,,At risk,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,,,Đỗ Mạnh Cường,Vũ Hải Đăng,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Độ phủ thuộc tính người dùng đồng bộ|>= 95% trường cốt lõi|Chưa được cấp quyền dữ liệu thật|Chờ duyệt ANBM/DPO|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Phạm Văn Hải,Ngô Đức Mạnh,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940014/PRD-I-A-6-3,10. Triển khai thử nghiệm (Pilot),At risk,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-12}}|*Mục tiêu:* Xây dựng luồng đồng bộ hồ sơ trên dữ liệu giả lập Tuần 2.
+*Tiến độ:* Hoàn thành luồng ETL trên dữ liệu giả lập với độ trễ < 5 giây.|* Hoàn thiện kiểm thử luồng giả lập Tuần 3
+* Chuẩn bị hồ sơ xin quyền DPO/ANBM|
+|{{2026-11-19}}|*Mục tiêu:* Hoàn thiện mô hình dữ liệu giả lập.
+*Tiến độ:* Đã chạy thông luồng đồng bộ trên dữ liệu giả lập.|* Xin cấp quyền kết nối dữ liệu thật|
+|{{2026-11-27}}|*Mục tiêu:* Kết nối dữ liệu thật Tuần 4.
+*Tiến độ:* Chưa thể kết nối dữ liệu người dùng thật do vướng thủ tục rà soát bảo vệ dữ liệu cá nhân (DPO) và phân quyền từ bộ phận Bảo mật (ANBM) gửi hơn 10 ngày chưa phản hồi.|* Leo thang lên quản lý khối ANBM/DPO chốt danh mục trường dữ liệu được phép đồng bộ|",,KHHĐ 2026,,,0|i0024m:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-27|Chậm phê duyệt quyền truy cập dữ liệu người dùng liên dịch vụ từ khối An ninh bảo mật (ANBM) và DPO hơn 10 ngày, chưa thể tích hợp dữ liệu thật lên môi trường thử nghiệm|Leo thang lên quản lý khối ANBM/DPO chốt danh mục trường dữ liệu được phép đồng bộ trong tuần tới|Ngô Đức Mạnh|2026-12-02|",,,09/Nov/26 12:00 AM,,,,Tổ An toàn Vận hành & Cá nhân hóa Nâng cao,Đỗ Mạnh Cường,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* -9. Kiểm thử chất lượng (SIT/UAT/A-B Test)-
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,30/Nov/26 1:14 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Ngô Đức Mạnh] Hồ sơ rà soát quyền riêng tư dữ liệu người dùng liên dịch vụ vẫn đang xếp hàng chờ bộ phận DPO và ANBM phê duyệt phân quyền.,,,10497,PMOGOLD-150,I.A.6. An toàn & Cá nhân hóa thống nhất & nâng cao,In Progress,30/Nov/26 12:56 PM
+I.C.1.1 Dự báo nhu cầu đặt xe ngắn hạn theo lưới lục giác H3 (15 phút),PMOGOLD-163,10510,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 1:16 PM,30/Nov/26 1:15 PM,,18/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự báo nhu cầu đặt xe theo từng ô lục giác H3 mỗi 15 phút để điều hướng tài xế chủ động.
+
+2. MỤC TIÊU
+- Độ chính xác dự báo điểm nóng >= 85% tại Hà Nội và TP.HCM.
+
+Thời gian triển khai:
+- 15/10: Xong mô hình dự báo v1
+- 02/12: Chốt nghiệm thu UAT với đội Vận hành
+- 18/12: Bàn giao vận hành chính thức toàn quốc",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Trần Thị Minh Châu,- Độ chính xác dự báo điểm nóng >= 85% tại Hà Nội và TP.HCM theo lưới lục giác H3 mỗi 15 phút.,Phạm Hoàng Nam,,,On track,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,Vũ Đình Phong,Nguyễn Hoàng Nam,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Độ chính xác dự báo điểm nóng|>= 85%|Đạt 89% trên bộ test Tuần 4|Đạt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,"VN, LAO",Hoàng Thị Lan,Hoàng Gia Bảo,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940016/PRD-I-C-1-1,9. Kiểm thử chất lượng (SIT/UAT/A-B Test),On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Chuẩn hóa lưới lục giác H3 bậc 8 tại Hà Nội & TP.HCM trong Tuần 1.
+*Tiến độ:* Hoàn tất dựng bản đồ lưới và liên kết dữ liệu lịch sử đặt xe.|* Nạp dữ liệu 6 tháng phục vụ kiểm thử mô hình|
+|{{2026-11-12}}|*Mục tiêu:* Hoàn thiện bộ dữ liệu lịch sử H3 Tuần 2.
+*Tiến độ:* Đã nạp xong dữ liệu 6 tháng phục vụ kiểm thử.|* Chạy đánh giá mô hình trên tập dữ liệu mới|",,KHHĐ 2026,,,0|i0024x:,,,,01/Jun/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Vũ Đình Phong,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,"30/Nov/26 1:15 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Hoàng Gia Bảo] Cập nhật tiến độ tuần 4 (23-29/11) trực tiếp tại đây cho kịp họp: đã chạy xong 92% bộ test mô hình H3 tại Hà Nội và TP.HCM, độ chính xác đạt 89% vượt mục tiêu 85%. Kế hoạch tuần sau: chốt biên bản UAT với đội Vận hành ngày 02/12 và chuẩn bị chuyển bước Go-Live.","30/Nov/26 1:16 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Vũ Đình Phong] Ghi chú thêm 1 vấn đề nhỏ không nghiêm trọng: lớp bản đồ nhiệt tải chậm khoảng 2 giây khi người dùng phóng to tối đa, không ảnh hưởng dữ liệu dự báo hay mốc bàn giao, đội UI tối ưu nhẹ trong tuần tới là xong.",,10498,PMOGOLD-151,I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,In Progress,30/Nov/26 12:56 PM
+I.C.1.2 Bộ giải pháp Điều phối Cung - Cầu và Tối ưu Phát cuốc,PMOGOLD-164,10511,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 1:17 PM,30/Nov/26 1:17 PM,,16/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.1.2 (Bộ giải pháp Điều phối Cung - Cầu và Tối ưu Phát cuốc) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Tăng tỉ lệ khớp cuốc thành công giờ cao điểm >= 10%.
+
+3. PHẠM VI & TRADEOFF
+- Hệ thống điều phối lõi cho toàn bộ đội xe taxi và xe máy điện.
+
+4. MILESTONES:
+{{2026-06-01}} Khởi động dự án
+{{2026-10-10}} Hoàn thành bản dựng staging
+{{2026-11-30}} Hoàn tất UAT toàn phần
+{{2026-12-16}} Go-Live chính thức",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,- Tăng tỉ lệ khớp cuốc thành công giờ cao điểm >= 10%.,Nguyễn Thị Lan Anh,,,On track,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,Nguyễn Minh Đức,Trần Minh Quân,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Tỉ lệ khớp cuốc giờ cao điểm|Tăng >= 10%|Mới test được 75% kịch bản|Chờ ký UAT|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Vũ Tiến Đạt,Trần Minh Tuấn,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940017/PRD-I-C-1-2,9. Kiểm thử chất lượng (SIT/UAT/A-B Test),On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Hoàn thiện tích hợp mô-đun điều phối cung-cầu trên staging Tuần 1.
+*Tiến độ:* Thông luồng phát cuốc thử nghiệm, đáp ứng độ trễ < 120ms.|* Chạy kiểm thử hồi quy nội bộ
+* Chuẩn bị kịch bản UAT đợt 1|
+|{{2026-11-12}}|*Mục tiêu:* Khởi động kiểm thử UAT đợt 1 với đội Vận hành trong Tuần 2.
+*Tiến độ:* Hoàn thành 45% ca UAT đợt 1 theo kế hoạch.|* Đẩy tiến độ UAT đợt 1 lên 75% trong Tuần 3
+* Rà soát kịch bản đợt 2|
+|{{2026-11-19}}|*Mục tiêu:* Chạy kiểm thử UAT đợt 1.
+*Tiến độ:* Đạt 75% ca UAT theo kế hoạch.|* Ký duyệt kịch bản UAT đợt 2|
+|{{2026-11-27}}|*Mục tiêu:* Hoàn tất UAT đợt 2 trong Tuần 4.
+*Tiến độ:* Tiến độ đứng nguyên 75% không tăng thêm ca nào.
+# *Blockers:* PO Trần Minh Tuấn kẹt lịch nhiều dự án song song nên chưa ký duyệt kịch bản UAT đợt 2, đồng thời 2 Dev chính bị phân tán sang xử lý yêu cầu phát sinh khác, đe dọa trực tiếp mốc Go-Live giữa tháng 12.|* Báo cáo lãnh đạo khối phân bổ lại tải công việc cho PO
+* Chốt khung giờ làm việc cố định cho 2 Dev|",,KHHĐ 2026,,,0|i00250:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-27|Tiến độ UAT đứng yên 2 tuần do PO Trần Minh Tuấn quá tải lịch không kịp duyệt kịch bản kiểm thử và 2 lập trình viên chủ lực bị điều chuyển sang việc đột xuất, đe dọa nghiêm trọng mốc Go-Live lõi tháng 12|Báo cáo lãnh đạo khối phân bổ lại tải công việc cho PO và chốt cứng khung giờ làm việc cho dự án|Nguyễn Minh Đức|2026-12-02|",,,01/Jun/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Nguyễn Minh Đức,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,30/Nov/26 1:17 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Nguyễn Minh Đức] Tiến độ UAT tuần 4 giữ nguyên 75% do chưa có PO Trần Minh Tuấn ký duyệt kịch bản đợt 2 và 2 Dev chính đang vướng việc đột xuất.,30/Nov/26 1:17 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PMO - Lưu Quốc Tuấn] Đề nghị tách bớt đầu việc điều phối khỏi PO Trần Minh Tuấn để tránh dồn tắc nghẽn thêm cho dự án lõi.,,10498,PMOGOLD-151,I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,In Progress,30/Nov/26 12:56 PM
+I.C.1.5 Ước lượng thời gian đón khách ETA thời gian thực trên bản đồ số,PMOGOLD-165,10512,Task,Done,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,Medium,Done,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 1:18 PM,30/Nov/26 1:18 PM,30/Nov/26 1:18 PM,20/Nov/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.1.5 (Ước lượng thời gian đón khách ETA thời gian thực) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Giảm sai số ETA giờ cao điểm >= 15%.
+
+3. PHẠM VI & TRADEOFF
+- Đã vận hành chính thức toàn quốc.
+
+4. MILESTONES:
+{{2026-05-01}} Khởi động dự án
+{{2026-09-30}} Hoàn tất UAT
+{{2026-11-10}} Go-Live toàn quốc
+{{2026-11-25}} Đóng báo cáo sau Go-Live",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,- Giảm sai số ETA giờ cao điểm >= 15% trên toàn quốc.,Vũ Thu Trang,,,On track,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,Vũ Đình Phong,Vũ Hải Đăng,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Giảm sai số dự báo ETA|Giảm >= 15%|Giảm thực tế 18% toàn quốc|Vượt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Hoàng Thị Lan,Đỗ Khánh Linh,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940018/PRD-I-C-1-5,"12. Vận hành, giám sát và tối ưu liên tục",On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Hoàn tất hiệu chỉnh mô hình ETA theo tốc độ tuyến đường thực tế Tuần 1.
+*Tiến độ:* Hoàn thành 100% ca kiểm thử UAT, sẵn sàng Go-Live toàn quốc.|* Trình phê duyệt kế hoạch Go-Live 10/11
+* Chuẩn bị hệ thống giám sát sau phát hành|
+|{{2026-11-12}}|*Mục tiêu:* Triển khai Go-Live chính thức toàn quốc ngày 10/11 trong Tuần 2.
+*Tiến độ:* Phát hành thành công 100% lưu lượng, độ ổn định đạt 99,9%.|* Theo dõi sai số ETA sau Go-Live trong Tuần 3
+* Tổng hợp báo cáo đóng dự án|
+|{{2026-11-19}}|*Mục tiêu:* Theo dõi vận hành sau Go-Live Tuần 3.
+*Tiến độ:* Sai số ETA ổn định thấp hơn ngưỡng cam kết.|* Tổng kết số liệu sau Go-Live|
+|{{2026-11-25}}|*Mục tiêu:* Đóng dự án theo kế hoạch.
+*Tiến độ:* Đã hoàn thành đánh giá sau Go-Live (sai số ETA giảm 18%, vượt KPI) và chính thức đóng dự án.|* Lưu trữ hồ sơ bàn giao vận hành|",,KHHĐ 2026,,,0|i0025a:,,,,01/May/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Vũ Đình Phong,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* -9. Kiểm thử chất lượng (SIT/UAT/A-B Test)-
+* -10. Triển khai thử nghiệm (Pilot)-
+* -11. Đưa vào vận hành (Go-Live)-
+* 12. Vận hành, giám sát và tối ưu liên tục",,"30/Nov/26 1:18 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PMO - Lưu Quốc Tuấn] Xác nhận dự án đã hoàn thành toàn bộ tiêu chí nghiệm thu sau Go-Live, không còn tồn đọng.",,,10498,PMOGOLD-151,I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,Done,30/Nov/26 1:18 PM
+I.C.2.1 Hệ thống định giá động theo độ co giãn cung cầu (Dynamic Pricing),PMOGOLD-166,10513,Task,In Progress,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,High,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 12:49 PM,30/Nov/26 1:20 PM,30/Nov/26 1:19 PM,,10/Dec/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Xây dựng công cụ định giá động theo thời gian thực nhằm cân bằng cung cầu ở các khung giờ cao điểm.
+
+2. MỤC TIÊU & PHẠM VI
+- Tăng tỉ lệ hoàn thành cuốc giờ cao điểm >= 8%, giữ hệ số nhân giá đúng trần quy định.",,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,,,,,,,,,,,Lê Đức Anh,"- Tăng tỉ lệ hoàn thành cuốc giờ cao điểm >= 8%, giữ hệ số nhân giá đúng trần quy định.",Lê Quang Dũng,,,Late,,Tổ Định giá Động & Tối ưu Doanh thu Ride,,,Phạm Anh Khoa,Phạm Văn Đạt,{},,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Độ chính xác hệ số định giá|100% nằm trong trần quy định|Sai hệ số khi tải cao trên staging|Không đạt|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.8%, P95 = 210ms|Đạt chỉ tiêu|",,VN,Vũ Tiến Đạt,Lê Ngọc Anh,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940020/PRD-I-C-2-1,8. Tích hợp phần mềm và ghi log sự kiện,Late,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-05}}|*Mục tiêu:* Xây dựng công thức hệ số nhân cước theo độ co giãn cung-cầu Tuần 1.
+*Tiến độ:* Hoàn thiện mô hình và chốt ngưỡng trần hệ số với khối Kinh doanh.|* Tích hợp dịch vụ tính giá lên môi trường staging
+* Viết bộ kiểm thử đơn vị|
+|{{2026-11-12}}|*Mục tiêu:* Hoàn thiện tích hợp API định giá động trên staging Tuần 2.
+*Tiến độ:* Kết nối thành công với luồng ước lượng giá chuyến đi.|* Bắt đầu kiểm thử tải API Tuần 3
+* Kiểm tra giới hạn trần cước giờ cao điểm|
+|{{2026-11-19}}|*Mục tiêu:* Bắt đầu kiểm thử tải API Tuần 3.
+*Tiến độ:* Hoàn tất tích hợp dịch vụ tính giá trên staging.|* Chạy stress test ngưỡng cao điểm|
+|{{2026-11-27}}|*Mục tiêu:* Nghiệm thu hiệu năng API Tuần 4.
+*Tiến độ:* Phát hiện lỗi kỹ thuật nghiêm trọng: khi lưu lượng tăng cao, API định giá trả sai hệ số nhân cước trên staging (vượt trần cho phép), bắt buộc chặn Go-Live để vá và chạy lại toàn bộ kiểm thử tải.|* Khoanh vùng lỗi xử lý đồng thời
+* Vá lỗi và test tải lại toàn bộ|",,KHHĐ 2026,,,0|i0025c:,"||*STT*||*Date*||*Mô tả issue/risk*||*Todo*||*PIC*||*Deadline*||
+|1|2026-11-27|Lỗi nghiêm trọng tại cổng API định giá trả sai hệ số nhân cước khi chạy tải cao trên staging, bắt buộc chặn phát hành cho đến khi sửa triệt để và kiểm thử lại toàn bộ|Khoanh vùng lỗi xử lý đồng thời ở dịch vụ tính giá, phát hành bản vá và chạy lại test tải|Phạm Anh Khoa|2026-12-01|",,,01/Jun/26 12:00 AM,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,Phạm Anh Khoa,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* 8. Tích hợp phần mềm và ghi log sự kiện
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,"30/Nov/26 1:19 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[Tech Lead - Phạm Anh Khoa] Đã tái hiện được lỗi lệch hệ số cước vượt trần khi tải vượt 500 request/giây trên staging, đang viết bản vá khẩn.","30/Nov/26 1:20 PM;712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc;[PO - Lê Ngọc Anh] Bổ sung thời gian các mốc quan trọng của dự án cho PMO theo dõi: 01/12 chốt bản vá lỗi tính giá, 05/12 hoàn tất kiểm thử tải lại, 10/12 mở Go-Live chính thức.",,10499,PMOGOLD-152,I.C.2.Tối ưu Điều phối & Định giá – Dịch vụ Ride,In Progress,30/Nov/26 12:56 PM
+I.C.1.3 Điều phối tái phân bổ đội xe rỗng đón đầu điểm nóng,PMOGOLD-167,10514,Task,Monitoring,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,,,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 2:14 PM,30/Nov/26 2:15 PM,,,20/Nov/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.1.3 (Điều phối tái phân bổ đội xe rỗng đón đầu điểm nóng) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Giảm thời gian xe chạy rỗng giờ cao điểm >= 10% tại Hà Nội và TP.HCM.
+
+3. PHẠM VI & TRADEOFF
+- Gợi ý điều hướng xe rỗng đón đầu khu vực thiếu cung trong bán kính 3 km.
+
+4. MILESTONES:
+{{2026-11-07}} Khởi động dự án và chạy Pilot khu vực điểm nóng
+{{2026-11-14}} Đánh giá kết quả Pilot Tuần 2
+{{2026-11-19}} Nghiệm thu và Go-Live chính thức toàn quốc
+{{2026-11-26}} Theo dõi ổn định sau Go-Live",,,,,,,,,,,,,,Lê Đức Anh,- Giảm thời gian xe chạy rỗng giờ cao điểm >= 10% tại Hà Nội và TP.HCM.,Nguyễn Thị Lan Anh,,,On track,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,Bùi Xuân Trường,Trần Minh Quân,,,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Giảm thời gian xe chạy rỗng|Giảm >= 10%|Giảm thực tế 11% sau Go-Live|Vượt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.9%, P95 = 185ms|Đạt chỉ tiêu|",,VN,Vũ Tiến Đạt,Phạm Thùy Dương,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940021/PRD-I-C-1-3,"12. Vận hành, giám sát và tối ưu liên tục",On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-12}}|*Mục tiêu:* Chạy Pilot điều phối xe rỗng đón đầu điểm nóng Tuần 2 (07/11 - 14/11).
+*Tiến độ:* Hoàn thành Pilot tại 12 điểm nóng Hà Nội, thời gian chạy rỗng giảm 10,5%.|* Hoàn tất rà soát vận hành để Go-Live Tuần 3|
+|{{2026-11-19}}|*Mục tiêu:* Go-Live chính thức trong Tuần 3 (15/11 - 22/11).
+*Tiến độ:* Go-Live chính thức toàn quốc ngày 19/11, giảm 11% thời gian xe chạy rỗng.|* Theo dõi vận hành sau Go-Live trong Tuần 4|
+|{{2026-11-26}}|*Mục tiêu:* Giám sát ổn định sau Go-Live Tuần 4 (23/11 - 30/11).
+*Tiến độ:* Hệ thống vận hành ổn định sau Go-Live, các chỉ số SLA đạt chuẩn, không phát sinh vấn đề.|* Duy trì vận hành và bàn giao đội vận hành|",,KHHĐ 2026,,,0|i0025l:,,,,07/Nov/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Bùi Xuân Trường,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* -9. Kiểm thử chất lượng (SIT/UAT/A-B Test)-
+* -10. Triển khai thử nghiệm (Pilot)-
+* -11. Đưa vào vận hành (Go-Live)-
+* 12. Vận hành, giám sát và tối ưu liên tục",,,,,10498,PMOGOLD-151,I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,In Progress,30/Nov/26 2:15 PM
+I.C.1.4 Tối ưu thuật toán gán cuốc theo chuỗi (Back-to-Back Dispatch),PMOGOLD-168,10515,Task,Monitoring,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,,,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 2:14 PM,30/Nov/26 2:15 PM,,,22/Nov/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.1.4 (Tối ưu thuật toán gán cuốc theo chuỗi (Back-to-Back Dispatch)) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Tăng số cuốc hoàn thành/giờ tài xế >= 8% bằng gán cuốc nối tiếp trước khi kết thúc cuốc hiện tại.
+
+3. PHẠM VI & TRADEOFF
+- Áp dụng cho đội xe taxi điện và xe máy điện tại 2 thành phố lớn.
+
+4. MILESTONES:
+{{2026-11-09}} Khởi động gói tối ưu gán cuốc nối tiếp
+{{2026-11-14}} Hoàn tất kiểm thử UAT trên tập tài xế thí điểm
+{{2026-11-21}} Go-Live chính thức toàn quốc
+{{2026-11-26}} Đánh giá hiệu quả sau Go-Live",,,,,,,,,,,,,,Lê Đức Anh,- Tăng số cuốc hoàn thành/giờ tài xế >= 8% bằng gán cuốc nối tiếp.,Phạm Hoàng Nam,,,On track,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,Trần Quốc Bảo,Nguyễn Hoàng Nam,,,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Tăng số cuốc/giờ tài xế|Tăng >= 8%|Tăng thực tế 9% sau Go-Live|Vượt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.9%, P95 = 185ms|Đạt chỉ tiêu|",,VN,Vũ Tiến Đạt,Nguyễn Hoàng Long,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940022/PRD-I-C-1-4,"12. Vận hành, giám sát và tối ưu liên tục",On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-12}}|*Mục tiêu:* Hoàn thiện kiểm thử UAT gán cuốc nối tiếp Tuần 2 (07/11 - 14/11).
+*Tiến độ:* Đạt 100% ca kiểm thử UAT, độ trễ gán cuốc dưới 120ms.|* Chuẩn bị kế hoạch phát hành Go-Live Tuần 3|
+|{{2026-11-21}}|*Mục tiêu:* Go-Live chính thức cuối Tuần 3 (15/11 - 22/11).
+*Tiến độ:* Go-Live chính thức ngày 21/11, tăng 9% số cuốc/giờ tài xế.|* Giám sát sau Go-Live trong Tuần 4|
+|{{2026-11-26}}|*Mục tiêu:* Giám sát vận hành Tuần 4 (23/11 - 30/11).
+*Tiến độ:* Vận hành ổn định sau Go-Live, không có rủi ro hay sự cố phát sinh.|* Đóng hồ sơ dự án và duy trì giám sát định kỳ|",,KHHĐ 2026,,,0|i0025m:,,,,09/Nov/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Trần Quốc Bảo,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* -9. Kiểm thử chất lượng (SIT/UAT/A-B Test)-
+* -10. Triển khai thử nghiệm (Pilot)-
+* -11. Đưa vào vận hành (Go-Live)-
+* 12. Vận hành, giám sát và tối ưu liên tục",,,,,10498,PMOGOLD-151,I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,In Progress,30/Nov/26 2:15 PM
+I.C.1.14 Nghiên cứu mô hình điều phối học tăng cường sâu (Deep RL Dispatch),PMOGOLD-169,10516,Task,Pending,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,,,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 2:14 PM,30/Nov/26 2:15 PM,,,30/Jan/27 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.1.14 (Nghiên cứu mô hình điều phối học tăng cường sâu (Deep RL Dispatch)) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Đánh giá khả thi mô hình Deep RL tối ưu doanh thu toàn mạng lưới so với bộ giải heuristic hiện tại.
+
+3. PHẠM VI & TRADEOFF
+- Nghiên cứu R&D dài hạn, ưu tiên sau các dự án Go-Live Q4/2026.
+
+4. MILESTONES:
+{{2026-11-10}} Khởi động thu thập dữ liệu mô phỏng
+{{2026-11-19}} Dựng môi trường giả lập Deep RL
+{{2026-11-27}} Tạm dừng chủ động nhường GPU cho dự án Go-Live Q4
+{{2027-01-30}} Mở lại nghiên cứu và đánh giá mô hình Q1/2027",,,,,,,,,,,,,,Lê Đức Anh,- Đánh giá khả thi mô hình Deep RL tối ưu doanh thu toàn mạng lưới.,Vũ Thu Trang,,,Not tracking,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,Đỗ Mạnh Cường,Vũ Hải Đăng,,,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Cải thiện điểm thưởng mô phỏng mạng lưới|Tăng >= 5% trên giả lập|Tạm dừng chủ động chờ mở lại Q1/2027|Theo dõi|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Chưa đo|Chưa đánh giá|",,VN,Hoàng Thị Lan,Ngô Đức Mạnh,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940023/PRD-I-C-1-14,5. Chuẩn bị và xử lý dữ liệu,Not tracking,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-12}}|*Mục tiêu:* Thu thập tập dữ liệu mô phỏng hành trình Tuần 2 (07/11 - 14/11).
+*Tiến độ:* Đã trích xuất dữ liệu lịch sử 3 tháng phục vụ môi trường giả lập.|* Thiết lập môi trường giả lập Deep RL trong Tuần 3|
+|{{2026-11-19}}|*Mục tiêu:* Dựng môi trường giả lập Deep RL Tuần 3 (15/11 - 22/11).
+*Tiến độ:* Hoàn tất khung giả lập thử nghiệm, chuẩn bị huấn luyện lô đầu.|* Rà soát phân bổ GPU với PMO|
+|{{2026-11-27}}|*Mục tiêu:* Đánh giá ưu tiên nguồn lực Tuần 4 (23/11 - 30/11).
+*Tiến độ:* Chủ động chuyển sang trạng thái Pending ngày 27/11 theo quyết định sắp xếp ưu tiên của PMO (dời sang Q1/2027 để nhường GPU cho nhóm dự án Go-Live tháng 12), không phát sinh sự cố hay rủi ro kỹ thuật.|* Lưu trữ checkpoint môi trường giả lập, mở lại vào tháng 01/2027|",,KHHĐ 2026,,,0|i0025u:,,,,10/Nov/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Đỗ Mạnh Cường,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* 5. Chuẩn bị và xử lý dữ liệu
+* 6. Huấn luyện và tinh chỉnh mô hình
+* 7. Đóng gói mô hình và phát triển API
+* 8. Tích hợp phần mềm và ghi log sự kiện
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,,,,10498,PMOGOLD-151,I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,In Progress,30/Nov/26 2:15 PM
+I.C.1.6 Tối ưu phát cuốc ưu tiên tại khu vực sân bay và nhà ga,PMOGOLD-170,10517,Task,Monitoring,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,,,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 2:14 PM,30/Nov/26 2:15 PM,,,28/Nov/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.1.6 (Tối ưu phát cuốc ưu tiên tại khu vực sân bay và nhà ga) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Giảm thời gian chờ đón khách tại làn sân bay >= 12% và nâng tỉ lệ nhận cuốc.
+
+3. PHẠM VI & TRADEOFF
+- Triển khai tại sân bay Nội Bài và Tân Sơn Nhất.
+
+4. MILESTONES:
+{{2026-11-15}} Khởi động dự án và cấu hình hàng đợi sân bay
+{{2026-11-19}} Hoàn tất kiểm thử UAT tại Nội Bài & Tân Sơn Nhất
+{{2026-11-26}} Go-Live chính thức tại 2 sân bay lớn
+{{2026-11-28}} Hoàn tất nghiệm thu bàn giao vận hành",,,,,,,,,,,,,,Nguyễn Văn Hùng,- Giảm thời gian chờ đón khách tại làn sân bay >= 12% tại Nội Bài & Tân Sơn Nhất.,Phạm Hoàng Nam,,,On track,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,,,Vũ Đình Phong,Lê Thị Mai,,,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Giảm thời gian chờ đón tại sân bay|Giảm >= 12%|Giảm thực tế 16% sau Go-Live|Vượt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.9%, P95 = 185ms|Đạt chỉ tiêu|",,VN,Hoàng Thị Lan,Đỗ Khánh Linh,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940024/PRD-I-C-1-6,11. Đưa vào vận hành (Go-Live),On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-19}}|*Mục tiêu:* Hoàn tất kiểm thử UAT làn xe ưu tiên sân bay Tuần 3 (15/11 - 22/11).
+*Tiến độ:* Đạt 100% kịch bản UAT tại Nội Bài và Tân Sơn Nhất.|* Phát hành Go-Live chính thức trong Tuần 4|
+|{{2026-11-26}}|*Mục tiêu:* Go-Live chính thức Tuần 4 (23/11 - 30/11).
+*Tiến độ:* Go-Live chính thức ngày 26/11 tại 2 sân bay lớn, thời gian chờ đón khách giảm 16%, không phát sinh lỗi.|* Theo dõi vận hành sau phát hành và đóng dự án|",,KHHĐ 2026,,,0|i00269:,,,,15/Nov/26 12:00 AM,,,,Tổ Điều phối Trung tâm & Nền tảng Core Engine,Vũ Đình Phong,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* -9. Kiểm thử chất lượng (SIT/UAT/A-B Test)-
+* -10. Triển khai thử nghiệm (Pilot)-
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,,,,10498,PMOGOLD-151,I.C.1.Bộ giải pháp Điều phối Cung-Cầu và Tối ưu Phát cuốc,In Progress,30/Nov/26 2:15 PM
+I.C.2.2 Tối ưu cước phí cạnh tranh theo tuyến và khung giờ thấp điểm,PMOGOLD-171,10518,Task,Monitoring,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,,,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 2:15 PM,30/Nov/26 2:15 PM,,,29/Nov/26 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.2.2 (Tối ưu cước phí cạnh tranh theo tuyến và khung giờ thấp điểm) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Tăng tỉ lệ đặt xe khung giờ thấp điểm (10h–15h) >= 10% vẫn giữ biên lợi nhuận tối thiểu.
+
+3. PHẠM VI & TRADEOFF
+- Áp dụng cho dịch vụ gọi xe 4 bánh trên toàn quốc.
+
+4. MILESTONES:
+{{2026-11-16}} Khởi động dự án và chốt bảng giá thử nghiệm
+{{2026-11-19}} Chạy thử nghiệm giá khung giờ thấp điểm tại Hà Nội
+{{2026-11-28}} Go-Live chính thức toàn quốc
+{{2026-11-29}} Tổng kết chỉ số Go-Live",,,,,,,,,,,,,,Lê Đức Anh,- Tăng tỉ lệ đặt xe khung giờ thấp điểm (10h–15h) >= 10% trên toàn quốc.,Lê Quang Dũng,,,On track,,Tổ Định giá Động & Tối ưu Doanh thu Ride,,,Phạm Anh Khoa,Phạm Văn Đạt,,,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Tăng đơn giờ thấp điểm (10h–15h)|Tăng >= 10%|Tăng thực tế 12% sau Go-Live|Vượt chỉ tiêu|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Uptime 99.9%, P95 = 185ms|Đạt chỉ tiêu|",,VN,Vũ Tiến Đạt,Vũ Quang Huy,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940025/PRD-I-C-2-2,11. Đưa vào vận hành (Go-Live),On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-19}}|*Mục tiêu:* Thử nghiệm giá khung giờ thấp điểm tại Hà Nội Tuần 3 (15/11 - 22/11).
+*Tiến độ:* Tỉ lệ đặt xe khung 10h–15h tăng 11,5%, đạt ngưỡng biên lợi nhuận.|* Mở rộng Go-Live toàn quốc trong Tuần 4|
+|{{2026-11-28}}|*Mục tiêu:* Go-Live chính thức Tuần 4 (23/11 - 30/11).
+*Tiến độ:* Go-Live chính thức ngày 28/11 toàn quốc, tỉ lệ đặt xe giờ thấp điểm tăng 12%, vận hành trơn tru.|* Bàn giao báo cáo hiệu quả doanh thu sau Go-Live|",,KHHĐ 2026,,,0|i0026g:,,,,16/Nov/26 12:00 AM,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,Phạm Anh Khoa,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* -4. Thiết kế giao diện (UI/UX)-
+* -5. Chuẩn bị và xử lý dữ liệu-
+* -6. Huấn luyện và tinh chỉnh mô hình-
+* -7. Đóng gói mô hình và phát triển API-
+* -8. Tích hợp phần mềm và ghi log sự kiện-
+* -9. Kiểm thử chất lượng (SIT/UAT/A-B Test)-
+* -10. Triển khai thử nghiệm (Pilot)-
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,,,,10499,PMOGOLD-152,I.C.2.Tối ưu Điều phối & Định giá – Dịch vụ Ride,In Progress,30/Nov/26 2:15 PM
+I.C.2.3 Kiểm soát trần hệ số tăng giá và bảo vệ khách hàng thân thiết,PMOGOLD-172,10519,Task,To Do,PMOGOLD,PMO Golden Dataset - GIẢ LẬP,software,,,,Medium,,,,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,Ninh Quang Minh,712020:06d9fc8c-0213-4774-80f7-bb33e3c672fc,30/Nov/26 2:15 PM,30/Nov/26 2:15 PM,,,15/Jan/27 12:00 AM,0,ai-final-20261130,,"1. BÀI TOÁN & BỐI CẢNH
+Dự án I.C.2.3 (Kiểm soát trần hệ số tăng giá và bảo vệ khách hàng thân thiết) thuộc lộ trình AI & chuẩn hóa vận hành khối GSM.
+
+2. MỤC TIÊU & TÁC ĐỘNG KINH DOANH
+- Giới hạn trần hệ số tăng giá giờ cao điểm cho nhóm khách hàng hạng Vàng/Kim Cương nhằm giữ tỉ lệ giữ chân >= 92%.
+
+3. PHẠM VI & TRADEOFF
+- Khởi tạo cuối tháng 11, triển khai thiết kế và phát triển trong tháng 12.
+
+4. MILESTONES:
+{{2026-11-28}} Khởi tạo dự án và chốt phạm vi sơ bộ
+{{2026-12-08}} Hoàn thiện thiết kế UX và quy tắc trần giá
+{{2026-12-28}} Kiểm thử tích hợp UAT
+{{2027-01-15}} Phát hành chính thức",,,,,,,,,,,,,,Lê Đức Anh,- Giới hạn trần hệ số tăng giá giờ cao điểm cho khách hàng thân thiết nhằm giữ tỉ lệ giữ chân >= 92%.,Lê Quang Dũng,,,On track,,Tổ Định giá Động & Tối ưu Doanh thu Ride,,,Phan Tuấn Kiệt,Lê Thị Mai,,,,,,,,,,,"||*STT*||*KPI*||*Chỉ số chính*||*Kết quả thực tế*||*Kết Luận*||
+|1|Tỉ lệ giữ chân khách hàng thân thiết|>= 92%|Mới khởi tạo cuối Tuần 4|Đang triển khai|
+|2|Độ ổn định hệ thống & SLA|Uptime >= 99.5%, P95 <= 300ms|Chưa đo|Chưa đánh giá|",,VN,Vũ Tiến Đạt,Bùi Thanh Hằng,https://xanhsm.atlassian.net/wiki/spaces/AI/pages/940026/PRD-I-C-2-3,4. Thiết kế giao diện (UI/UX),On track,"||*Week*||*Mục tiêu/Tiến độ*||*Công việc sẽ làm*||
+|{{2026-11-29}}|*Mục tiêu:* Khởi tạo dự án cuối Tuần 4 (23/11 - 30/11).
+*Tiến độ:* Dự án mới khởi tạo cuối Tuần 4 (28/11), đã chốt phạm vi sơ bộ và xếp lịch họp kick-off đầu Tuần 1 tháng 12, không có vướng mắc.|* Tổ chức họp kick-off và hoàn thiện đặc tả quy tắc trần giá|",,KHHĐ 2026,,,0|i0026u:,,,,28/Nov/26 12:00 AM,,,,Tổ Định giá Động & Tối ưu Doanh thu Ride,Phan Tuấn Kiệt,"* -1. Xác định bài toán AI & Ý tưởng sản phẩm-
+* -2. Đặc tả yêu cầu nghiệp vụ-
+* -3. Thiết kế kiến trúc giải pháp-
+* 4. Thiết kế giao diện (UI/UX)
+* 5. Chuẩn bị và xử lý dữ liệu
+* 6. Huấn luyện và tinh chỉnh mô hình
+* 7. Đóng gói mô hình và phát triển API
+* 8. Tích hợp phần mềm và ghi log sự kiện
+* 9. Kiểm thử chất lượng (SIT/UAT/A-B Test)
+* 10. Triển khai thử nghiệm (Pilot)
+* 11. Đưa vào vận hành (Go-Live)
+* 12. Vận hành, giám sát và tối ưu liên tục",,,,,10499,PMOGOLD-152,I.C.2.Tối ưu Điều phối & Định giá – Dịch vụ Ride,To Do,30/Nov/26 2:15 PM

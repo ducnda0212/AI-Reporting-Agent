@@ -46,6 +46,7 @@ SOON_DAYS = 14           # client exTT: còn ≤ 14 ngày tới hạn là "Có n
 WK_TXT = {'w1': ('w1ht', 'w1kh', 'w1vd'), 'w2': ('w2ht', 'w2kh', 'w2vd'), 'w3': ('ht', 'kh', 'vd'), 'w4': ('w4ht', 'w4kh', 'w4vd')}
 TEXT_OF_ROW = ('muctieu', 'kpi', 'milestone', 'note', *(f for k in WK_TXT.values() for f in k), 'comment')
 FINISHED = {'Đã hoàn thành', 'Hủy'}
+LIVE_STEP = re.compile(r'go[\s-]?live|đưa vào vận hành|vận hành, giám sát|tối ưu liên tục', re.I)   # = client LIVE_STEP
 PROGRESS_SAY = {   # cách nói tương đương của từng giá trị Tiến độ
     'Đúng tiến độ': ('Đúng tiến độ', 'đúng kế hoạch', 'on track', 'đúng hạn'),
     'Chậm tiến độ': ('Chậm tiến độ', 'chậm', 'trễ', 'late'),
@@ -74,7 +75,7 @@ def progress_of(r, today: date) -> str:
     """Bản Python của exTT (client/src/lib/ai.ts): cột Tiến độ mà giao diện gửi cho Trợ lý.
     Dự án đã xong / huỷ không bị tính chậm hay sắp tới hạn theo ngày; Jira ghi "Có rủi ro" là có nguy cơ chậm."""
     due = _vn(r.end)
-    open_ = r.tt not in FINISHED
+    open_ = r.tt not in FINISHED and not LIVE_STEP.search(r.buoc or '')   # đã Go-Live / vận hành: hạn cũ không tính chậm hay sắp tới hạn
     if r.td == 'Chậm tiến độ' or (open_ and due and due < today):
         return 'Chậm tiến độ'
     if r.td == 'Có rủi ro' or (open_ and due and (due - today).days <= SOON_DAYS) or r.rui == 'Cao':

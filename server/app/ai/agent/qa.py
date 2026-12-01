@@ -537,11 +537,18 @@ def _analyze_spec(conds: dict[str, str], ex: dict, pic: str = '') -> dict:
 PRIORITY_CUE = re.compile(r'(?<![a-z])(uu tien|tam dung|tam hoan|tam ngung|pending|cat giam|cat bot|rut bot|kinh phi|ngan sach|hoan lai|nen dung|nen giu|giu lai|thieu nguoi|thieu nhan su)(?![a-z])')
 
 
+DRAFT_ASK = re.compile(r'^(?:(?:hay|nho|giup|ai|ban|cho|minh|toi)\s+)*(?:soan|dien|viet)(?![a-z])')
+DRAFT_COL = re.compile(r'(?<![a-z])cot (.+?)(?= con trong| con thieu| dang trong| o trong| cho | giup|$)')
+
+
 def _mock_route(question: str, rows: list[dict]) -> dict:
     q = _norm(question)
     if EDIT_WORDS.search(question):
         return {'query': 'edit', 'field': '', 'value': ''}
     ql = question.lower()
+    if DRAFT_ASK.match(q) and not _has(q, 'nhan xet') and not re.search(r'["“”]', question):   # "Soạn nháp cột Note còn trống": lệnh soạn, không phải hỏi nháp chờ duyệt
+        m = DRAFT_COL.search(q)
+        return {'query': 'draft', 'field': '', 'value': '', **({'cot': [m.group(1).strip()]} if m else {})}
     if re.search(r'(?<!\w)nháp(?!\w)|(?<!\w)nhap(?!\w)', ql) or _has(q, 'cho duyet'):  # giữ dấu: "thu nhập" (nhập) không phải "nháp"
         return {'query': 'pending', 'field': '', 'value': ''}
     if PRIORITY_CUE.search(q) and re.search(r'(?<![a-z])(du an|nen|nao)(?![a-z])', q) and not (STATE_PAUSED.search(q) and not _has(q, 'nen')) and not _names_column_value(question, rows):  # dự phòng khi V-LLM không đọc được câu: xin gợi ý ưu tiên / tạm dừng
@@ -1395,7 +1402,8 @@ def template(facts: dict) -> str:
         d = facts['du_an']
         ten = f" ({d['name']})" if d.get('name') else ''
         more = ''.join(f", {lab} {d[k]}" for k, lab in (('buoc', 'bước'), ('uu_tien', 'ưu tiên')) if d.get(k)) + (f"; {d['subtask']}" if d.get('subtask') else '')
-        return f"{d['code']}{ten}: tiến độ {d['tien_do'] or 'chưa có'}, mức độ rủi ro {d['rui_ro'] or 'chưa có'}, hạn {d['han'] or 'chưa có'}{more}."
+        live = f" Dự án đã Go-Live / đang vận hành nên hạn {d['han']} là mốc bàn giao, không tính quá hạn." if d.get('da_go_live') and d.get('han') else ''
+        return f"{d['code']}{ten}: tiến độ {d['tien_do'] or 'chưa có'}, mức độ rủi ro {d['rui_ro'] or 'chưa có'}, hạn {d['han'] or 'chưa có'}{more}.{live}"
     if k == 'filter':
         if not facts.get('khop'):
             return f"Chưa tìm thấy giá trị \"{facts.get('hoi')}\" trong cột {facts.get('truong') or 'này'}. Các giá trị hiện có: {', '.join(facts.get('gia_tri_co_san') or []) or 'không có'}."
@@ -1437,6 +1445,9 @@ def template(facts: dict) -> str:
         parts = [_cond_str(c) for c in facts.get('dieu_kien') or []] + ([facts['han']] if facts.get('han') else [])
         cond = ' và '.join(parts)
         note = f" ({facts['so_du_an_khong_co_han']} dự án chưa có hạn nên không xét được.)" if facts.get('so_du_an_khong_co_han') else ''
+        if facts.get('da_go_live_khong_tinh_qua_han'):
+            live = facts['da_go_live_khong_tinh_qua_han']
+            note += f" {', '.join(live)} đã Go-Live / đang vận hành nên không tính quá hạn hay sắp đến hạn."
         g = facts.get('phan_nhom')
         if g:
             if not facts['so_luong']:
@@ -1553,12 +1564,13 @@ def check_answer(answer: str, codes: list, facts: dict, rows: list[dict]) -> lis
     problems = []
     allowed = set(_codes_of(facts)) | ({facts['du_an']['code']} if facts.get('du_an') and isinstance(facts['du_an'], dict) else set())
     allowed |= {x['code'] for x in facts.get('du_an') or [] if isinstance(x, dict)}
+    named = allowed | set(facts.get('da_go_live_khong_tinh_qua_han') or [])   # được nêu tên để nói "đã Go-Live, không tính", không phải dự án khớp
     for c in codes:
         if c not in allowed:
             problems.append(f'mã {c} không có trong số liệu')
     known = {r['code'] for r in rows}
     for c in known:  # mã dự án xuất hiện trong câu nhưng không có trong số liệu (khớp cả mã, không khớp phần đầu của mã dài hơn: I.C.1.1 ≠ I.C.1.12)
-        if c not in allowed and re.search(r'(?<![\w.])' + re.escape(c) + r'(?!\w)(?!\.\d)', answer):
+        if c not in named and re.search(r'(?<![\w.])' + re.escape(c) + r'(?!\w)(?!\.\d)', answer):
             problems.append(f'câu trả lời nêu {c} ngoài số liệu')
     facts_txt = json.dumps(facts, ensure_ascii=False)
     nums = _numbers(facts_txt) | {str(len(allowed))}
