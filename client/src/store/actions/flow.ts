@@ -12,7 +12,7 @@ import type {
 } from '@/types';
 import {
   dropRowSession, flushPendingDraftSave, initialState, getActiveSessionStorage, getState, hydrateDraft, inBrowser, log, lsGet, lsSet, LS, mutate, navTarget, rowsOf,
-  setActiveSessionStorage, sortVersions, toast, withSuppressedDraftSync
+  setActiveSessionStorage, setVersionList, toast, withSuppressedDraftSync
 } from '@/store';
 import { startTour } from './help';
 
@@ -30,6 +30,8 @@ const holdFor = (ms: number): Promise<void> => new Promise((resolve) => {
 /** "Xem tóm tắt ngay": bỏ qua phần chờ. */
 export function skipImportWait(): void { skipRequested = true; endHold?.(); }
 
+/** Kỳ do máy chủ đọc từ file (ngày Updated mới nhất), không theo ngày máy. */
+const AUTO_CYCLE = 'auto';
 const errMsg = (e: unknown): string => (e instanceof ApiError ? e.message : 'Có lỗi không mong đợi, thử lại sau.');
 const ERROR_TOAST_MS = 6000; // lỗi dài hơn thông báo thường để kịp đọc
 const failUpload = (e: unknown): void => mutate((d) => { d.importErr = errMsg(e); d.importing = null; d.busy = false; });
@@ -41,19 +43,20 @@ export async function initStage1Bootstrap(): Promise<void> {
   const active = getActiveSessionStorage();
   const restore = active ? Promise.all([api.getSession(active.sessionId), api.getDraft(active.sessionId)]) : null; // song song, không chờ nền
   restore?.catch(() => undefined); // lỗi được xử lý ở dưới; tránh unhandled rejection khi còn đang chờ dữ liệu nền
-  const [cyc, hist, maps, vers] = await Promise.allSettled([api.getActiveCycle(), api.getIngestHistory(), api.listMappings(), api.listVersions()]);
+  const [cyc, hist, maps, vers] = await Promise.allSettled([api.getActiveCycle(), api.getIngestHistory(), api.listMappings(), api.listVersions(undefined, true)]);
   if (cyc.status === 'fulfilled') setCycle(cyc.value.today, cyc.value.weeks);
   withSuppressedDraftSync(() => mutate((d) => {
     if (cyc.status === 'fulfilled') { d.cycleId = cyc.value.cycle_id; d.weeks = cyc.value.weeks; d.activeToday = cyc.value.today; }
     if (hist.status === 'fulfilled') d.impHist = hist.value;
     if (maps.status === 'fulfilled') d.mappings = castDraft(maps.value);
-    if (vers.status === 'fulfilled') d.versions = sortVersions(castDraft(vers.value));
+    if (vers.status === 'fulfilled') setVersionList(d, vers.value);
     const bad = [cyc, hist, maps, vers].find((r) => r.status === 'rejected');
     if (bad && bad.status === 'rejected') toast(d, errMsg(bad.reason));
   }, { track: false }));
   if (!active || !restore) return;
   try {
     const [res, draft] = await restore;
+    await followCycle(res.cycle_id);
     withSuppressedDraftSync(() => mutate((d) => {
       commit(d, res, getState().mappings);
       d.mpSrc = {}; d.mpDirty = false; d.mpSave = false;
@@ -65,6 +68,21 @@ export async function initStage1Bootstrap(): Promise<void> {
     if (e instanceof ApiError && e.status >= 400 && e.status < 500) setActiveSessionStorage(null);
     withSuppressedDraftSync(() => mutate((d) => { d.restoringSession = false; if (!d.loaded) d.view = 'import'; }, { track: false }));
   }
+}
+
+/** Kỳ báo cáo đi theo file đang mở: file tháng 11 mở vào tháng 12 vẫn là tuần 4 tháng 11 (cột kế hoạch tuần, ngày tính quá hạn).
+ *  Máy chủ trả kỳ của phiên (`cycle_id`); khác kỳ đang hiện thì lấy tuần và "hôm nay" của kỳ đó. */
+export async function followCycle(cycleId?: string): Promise<void> {
+  if (!cycleId || cycleId === getState().cycleId) return;
+  try {
+    const [cyc, vers] = await Promise.all([api.getActiveCycle(cycleId), api.listVersions(cycleId.slice(0, 7), true).catch(() => null)]);
+    setCycle(cyc.today, cyc.weeks);
+    withSuppressedDraftSync(() => mutate((d) => {
+      d.cycleId = cyc.cycle_id; d.weeks = cyc.weeks; d.activeToday = cyc.today;
+      d.po.wkOpen = { [cyc.current_wk]: true };
+      if (vers) setVersionList(d, vers);   // phiên bản của đúng tháng của file
+    }, { track: false }));
+  } catch { /* giữ kỳ cũ; lần nạp sau thử lại */ }
 }
 
 /** Phiên chưa có bản nháp: đưa phần định dạng/nhật ký về mặc định để không rò từ phiên trước sang. */
@@ -121,7 +139,8 @@ export async function uploadFile(file: File, mappingId?: string | null, forceRel
   skipRequested = false;
   flushPendingDraftSave(); // bản nháp đang chờ của phiên cũ đi nốt trước khi bảng bị thay
   try {
-    const res = await api.ingestUpload(file, getState().cycleId, mappingId ?? getState().mpUsed, forceReload, sheetIndex);
+    const res = await api.ingestUpload(file, AUTO_CYCLE, mappingId ?? getState().mpUsed, forceReload, sheetIndex);
+    await followCycle(res.cycle_id);
     const draft = res.is_duplicate_file ? await api.getDraft(res.session_id).catch(() => null) : null;
     const cancelled = (): boolean => { if (getState().importing) return false; mutate((d) => { d.busy = false; }, { track: false }); return true; };
     if (cancelled()) return;
@@ -153,6 +172,7 @@ export async function reopenSession(sessionId: string): Promise<void> {
   try {
     flushPendingDraftSave();
     const [res, draft] = await Promise.all([api.getSession(sessionId), api.getDraft(sessionId)]);
+    await followCycle(res.cycle_id);
     withSuppressedDraftSync(() => {
       applyIngest(res);
       mutate((d) => {

@@ -1,5 +1,5 @@
 /* Giá trị ô, nguồn ô và tìm kiếm. Port từ prototype v4 (cellValue, locked, optsFor, sourceValue, displayText, refOf, spillCls, mapNorm). */
-import { FIELDS, GRP, MAN3, PROG_MAP, PROG_VALUES, STAGES, STATUS_MAP, STATUS_VALUES, TODAY, WEEKS, WK_TXT } from '@/data/constants';
+import { FIELDS, GRP, LIVE_STEP, MAN3, PROG_MAP, PROG_VALUES, STAGES, STATUS_MAP, STATUS_VALUES, TODAY, WEEKS, WK_TXT } from '@/data/constants';
 import type { AiFieldId, AppState, Field, FieldGroup, FieldId, FieldKind, Row, WeekKey } from '@/types';
 
 /** Các tuần của kỳ đang mở (không có thì đọc `WEEKS` toàn cục do `setCycle` cập nhật). */
@@ -126,7 +126,7 @@ export function cellValue(r: Row, f: Field, ctx: CellCtx): string | null {
       let late = r.ovr?.td ? r.ovr.td === 'Chậm tiến độ' : prog === 'Chậm tiến độ';
       if (t === 'Chưa thực hiện') return due && due < TODAY ? 'Chưa thực hiện Chậm tiến độ' : 'Trong kế hoạch';
       if (t === 'Đã hoàn thành') return 'Đã hoàn thành ' + (late ? 'Chậm tiến độ' : 'Đúng tiến độ');
-      if (due && due < TODAY) late = true;
+      if (due && due < TODAY && !LIVE_STEP.test(r.buoc || '')) late = true; // đã Go-Live / vận hành: hạn đã qua là mốc bàn giao, không phải chậm
       if (!late && !prog && !r.ovr?.td) return null;
       return 'Đang thực hiện ' + (late ? 'Chậm tiến độ' : 'Đúng tiến độ');
     }

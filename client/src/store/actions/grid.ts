@@ -466,6 +466,16 @@ export function findPick(k: number): void {
   mutate((d) => { findJump(d, m); d.find.idx = k; d.find.listTo = false; });
 }
 
+/** Bấm một cột trong phần "Cột" của ô tìm: hiện cột (nếu đang ẩn) và chọn ô đầu tiên của cột để bảng cuộn tới. */
+export function findColumn(f: FieldId): void {
+  const s = getState(), first = groupedRows(s.groups, rowsOf(s))[0]?.gr[0];
+  mutate((d) => {
+    delete d.hidden[f];
+    if (first) { d.collapsed[first.g] = false; d.sel = { i: first.i, f }; d.range = null; d.findScroll = true; }
+    d.find.listTo = false;
+  });
+}
+
 /* ---------- menu chuột phải ---------- */
 export function ctxOpen(x: number, y: number, i: number, f: FieldId): void {
   const s = getState(), inRange = !!s.range && keysOf(s).includes(ck(i, f));

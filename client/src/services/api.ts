@@ -1,7 +1,7 @@
 /* Máy khách API (server/app): gọi `/api/v1/*` qua proxy của Vite tới 127.0.0.1:8000. Lỗi FastAPI `detail: { code, message }` thành ApiError. */
 import type {
   ActiveCycle, ExportExcelIn, ImportFileMeta, IngestResponse, LockReportIn, MappingConfigIn, MappingConfigOut, RecalculateIn,
-  SessionDraftIn, SessionDraftOut, SessionDraftSaveRes, VersionItem
+  ReviseVersionIn, SessionDraftIn, SessionDraftOut, SessionDraftSaveRes, VersionItem
 } from '@/types';
 
 const BASE = (import.meta.env.VITE_API_URL ?? '') + '/api/v1';
@@ -22,7 +22,9 @@ const FRIENDLY: Record<string, string> = {
   E_DRAFT_NOT_FOUND: 'Chưa có bản nháp cho lần nhập này.',
   E_ORPHAN_ASSIGNMENT_INVALID: 'Không gắn được issue vào dự án đã chọn.',
   E_VERSION_NOT_FOUND: 'Không tìm thấy bản đã chốt này, có thể đã bị xoá. Hãy tải lại trang.',
-  E_LOCK_BY_REQUIRED: 'Cần nhập tên người chốt bản.'
+  E_LOCK_BY_REQUIRED: 'Cần nhập tên người chốt bản.',
+  E_VERSION_DELETED: 'Bản này đã bị xoá. Khôi phục bản trước rồi mới sửa.',
+  E_LOCK_CONFLICT: 'Có người vừa chốt cùng lúc. Thử lại.'
 };
 const SERVER_ERROR = 'Máy chủ gặp lỗi khi xử lý. Thử lại sau, nếu vẫn lỗi hãy báo người phụ trách.';
 
@@ -75,7 +77,8 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export const api = {
-  getActiveCycle: (): Promise<ActiveCycle> => request('/cycles/active'),
+  /** Không truyền: kỳ theo hôm nay (hoặc kỳ ghim trong .env). Truyền kỳ của phiên/file: tuần và "hôm nay" của kỳ đó. */
+  getActiveCycle: (cycleId?: string): Promise<ActiveCycle> => request('/cycles/active' + (cycleId ? '?cycle_id=' + encodeURIComponent(cycleId) : '')),
   getIngestHistory: (): Promise<ImportFileMeta[]> => request('/ingest/history'),
   ingestUpload(file: File, cycleId: string, mappingId?: string | null, forceReload = false, sheetIndex = 0): Promise<IngestResponse> {
     const fd = new FormData();
@@ -105,8 +108,16 @@ export const api = {
     void fetch(BASE + '/sessions/' + encodeURIComponent(sessionId) + '/draft', { ...json('PUT', req), keepalive: true }).catch(() => undefined);
   },
   recalculate: (req: RecalculateIn): Promise<IngestResponse> => request('/mapping/recalculate', json('POST', req)),
-  listVersions: (cycleMonth?: string): Promise<VersionItem[]> =>
-    request('/reports/versions' + (cycleMonth ? '?cycle_month=' + encodeURIComponent(cycleMonth) : '')),
+  /** `cycleMonth` = "YYYY_MM" của kỳ đang mở (không truyền: tháng của hôm nay); `withDeleted`: kèm bản đã xoá (còn khôi phục được). */
+  listVersions: (cycleMonth?: string, withDeleted = false): Promise<VersionItem[]> =>
+    request('/reports/versions' + (cycleMonth || withDeleted ? '?' + [cycleMonth ? 'cycle_month=' + encodeURIComponent(cycleMonth) : '', withDeleted ? 'include_deleted=true' : ''].filter(Boolean).join('&') : '')),
+  /* Quản lý bản (hệ thống, không AI): mỗi lệnh trả lại cả danh sách bản của tháng, kèm bản đã xoá */
+  patchVersion: (id: string, req: { by: string; title?: string; note?: string; tags?: string[] }): Promise<VersionItem[]> =>
+    request('/reports/versions/' + encodeURIComponent(id), json('PATCH', req)),
+  setOfficialVersion: (id: string, by: string): Promise<VersionItem[]> => request('/reports/versions/' + encodeURIComponent(id) + '/official', json('POST', { by })),
+  deleteVersion: (id: string, by: string): Promise<VersionItem[]> => request('/reports/versions/' + encodeURIComponent(id) + '/delete', json('POST', { by })),
+  restoreVersion: (id: string, by: string): Promise<VersionItem[]> => request('/reports/versions/' + encodeURIComponent(id) + '/restore', json('POST', { by })),
+  reviseVersion: (id: string, req: ReviseVersionIn): Promise<VersionItem[]> => request('/reports/versions/' + encodeURIComponent(id) + '/revise', json('POST', req)),
   lockReport: (req: LockReportIn): Promise<VersionItem> => request('/reports/lock', json('POST', req)),
   exportExcel: (req: ExportExcelIn): Promise<ExportBlobRes> => requestBlob('/reports/export-excel', json('POST', req)),
   confirmExport: (versionId: string, req: { file_name: string; is_edit_wk: boolean }): Promise<VersionItem> =>

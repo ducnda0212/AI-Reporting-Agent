@@ -7,7 +7,7 @@ import { agentAsk, agentEdit, agentTitle, agentWarm, aiStatus, draftColumn, draf
 import { editFields, editHtml, editRows, looksLikeEdit, toStageItems } from '@/lib/agentEdit';
 import { DRAFT_CHUNK, draftRequestRow, mergeRemote, type RemoteDrafts } from '@/lib/draftRemote';
 import { fromRec, toRec, upsert } from '@/lib/chatHistory';
-import { chooserHtml, codesIn, detectDraftFields, draftableFields, isAiField, isDraftAsk, isEmpty, isLongField, wantsAllAi } from '@/lib/draftCols';
+import { chooserHtml, codesIn, detectDraftFields, draftableFields, isAiField, isDraftAsk, isEmpty, isLongField, wantsDraftNow, wantsAllAi } from '@/lib/draftCols';
 import { REMOTE_MAX_QUESTION, REMOTE_MAX_ROWS, agentHtml, intentCommand, keepLocal, subtaskText, textColumns } from '@/lib/agentRemote';
 import { activeWkOf, aiColsOf, aiFieldsOf, ck, displayText, fieldById, optsFor } from '@/lib/cell';
 import { groupedRows } from '@/lib/grid';
@@ -276,7 +276,9 @@ async function decide(q: string): Promise<Decision> {
 /** Hiện câu trả lời sau tối thiểu 650ms + 8ms/ký tự (như hiệu ứng gõ cũ); backend tắt/lỗi thì rơi về luật tại chỗ. */
 async function respond(q: string): Promise<void> {
   const t0 = Date.now(), min = 650 + Math.min(q.length * 8, 450);
-  const d0: Decision = ACK.test(q.trim()) ? { kind: 'say', html: 'Mình sẵn sàng. Bạn muốn hỏi số liệu, hay nhờ mình sửa/soạn nháp ô nào trong bảng?' } : await decide(q);
+  /* "Soạn nháp cột Mức độ rủi ro còn trống": đi thẳng vào bước soạn (bản xem trước để duyệt), không gửi V-LLM trả lời bằng chữ */
+  const d0: Decision = ACK.test(q.trim()) ? { kind: 'say', html: 'Mình sẵn sàng. Bạn muốn hỏi số liệu, hay nhờ mình sửa/soạn nháp ô nào trong bảng?' }
+    : wantsDraftNow(q, getState()) ? { kind: 'draft', fields: [], codes: [] } : await decide(q);
   const wait = min - (Date.now() - t0);
   if (wait > 0) await new Promise((res) => setTimeout(res, wait));
   const say = (html: string): void => mutate((d) => {

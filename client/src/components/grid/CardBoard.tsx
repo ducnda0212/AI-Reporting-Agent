@@ -3,9 +3,10 @@
    Dùng đúng các dòng đang hiện của bảng (cùng bộ lọc, tìm kiếm, "dòng cần sửa"); bấm thẻ thì mở chi tiết dự án
    như bấm Mã DA. Sửa ô vẫn làm ở dạng Bảng với đủ 49 cột. */
 import { type CSSProperties, useEffect, useRef } from 'react';
+import { LIVE_STEP, TODAY } from '@/data/constants';
 import { displayText, fieldById } from '@/lib/cell';
 import { needsFix } from '@/lib/grid';
-import { now, useAppState } from '@/store';
+import { useAppState } from '@/store';
 import { goHitClear, gridRows } from '@/store/actions/grid';
 import { poOpen } from '@/store/actions/popout';
 import { type CardGroup, type CardSort, setCardView, useGridMode } from '@/store/gridMode';
@@ -34,11 +35,11 @@ function rank(k: string): number {
   return k === '(trống)' ? 9 : t === 'ok' ? 0 : t === 'acc' ? 1 : t === 'wrn' ? 2 : t === 'err' ? 3 : t === 'mut' ? 8 : 5;
 }
 
-/** "10/12/2026" → số ngày tính từ hôm nay (âm = quá hạn); không đọc được thì null. */
+/** "10/12/2026" → số ngày tính từ ngày báo cáo của kỳ đang mở (âm = quá hạn); không đọc được thì null. */
 function daysLeft(v: string): number | null {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v.trim());
   if (!m) return null;
-  const d = new Date(+m[3], +m[2] - 1, +m[1]), t = now();
+  const d = new Date(+m[3], +m[2] - 1, +m[1]), t = TODAY;
   return Math.round((d.getTime() - new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()) / 86400000);
 }
 const initials = (name: string): string => {
@@ -54,7 +55,7 @@ const IC_STEP = 'M5 12h14M13 6l6 6-6 6';
 
 function Card({ r, s, k }: { r: Row; s: AppState; k: number }): JSX.Element {
   const tt = txt(r, 'tt', s), td = txt(r, 'td', s), end = txt(r, 'end', s), pic = txt(r, 'pic', s), rui = txt(r, 'rui', s);
-  const grp = s.groups.find((g) => g.k === r.g)?.name || r.g, fix = needsFix(r, s), done = /hoàn thành|hủy|huỷ/i.test(tt);
+  const grp = s.groups.find((g) => g.k === r.g)?.name || r.g, fix = needsFix(r, s), done = /hoàn thành|hủy|huỷ/i.test(tt) || LIVE_STEP.test(txt(r, 'buoc', s));
   const left = done ? null : daysLeft(end), due: Tone = left === null ? '' : left < 0 ? 'err' : left <= 14 ? 'wrn' : '';
   const riskTone = toneOf(rui), riskOn = riskTone === 'err' || riskTone === 'wrn';
   const dueTitle = left === null ? 'Hạn ' + (end || 'chưa có') : left < 0 ? 'Quá hạn ' + -left + ' ngày' : 'Còn ' + left + ' ngày tới hạn';

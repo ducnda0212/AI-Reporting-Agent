@@ -11,6 +11,7 @@ import {
   mpSetDefault, mpUpdateProfile, pvGo, pvSetFs, pvSetSheet, pvStage, reopenSession, setImpF, setReplaceFile, skipImportWait, srcBase
 } from '@/store/actions/flow';
 import { verOpen, wkName } from '@/store/actions/versions';
+import { vKey, vNum } from '@/lib/versions';
 import type { AppState, Field, FieldId, PreviewFile, PreviewSheet, Row } from '@/types';
 import { FileIcon, IcExpand, IcStroke, IcUpload } from '@/components/common/Icons';
 import { FilePreviewModal } from './FilePreviewModal';
@@ -89,7 +90,7 @@ function FloatBar({ s }: { s: AppState }): JSX.Element | null {
 
 /** "Lần nhập gần nhất": lịch sử thật từ máy chủ; mở lại một phiên không cần tải file lên lần nữa. */
 function Recent({ s }: { s: AppState }): JSX.Element {
-  const L = s.impHist[0], mine = s.versions.filter((v) => v.snap && v.mine).slice(0, 3);
+  const L = s.impHist[0], mine = s.versions.filter((v) => v.snap && v.mine && !v.deleted).slice(0, 3);
   const kind = (name: string): 'csv' | 'xls' => (/\.(xlsx|xlsm)$/i.test(name) ? 'xls' : 'csv');
   return (
     <>
@@ -115,7 +116,7 @@ function Recent({ s }: { s: AppState }): JSX.Element {
         <section className="iv-card" aria-labelledby="iv-saved-h">
           <h2 id="iv-saved-h" className="iv-h2">Bản đã chốt trên hệ thống</h2>
           <ul className="iv-old">{mine.map((v) => (
-            <li key={v.wk + v.v}><button onClick={() => verOpen(v.wk + '|' + v.v)}><span><b>{'v' + v.v}</b>{' ' + wkName(v.wk, true)}</span><small>{'chốt ' + v.at + ' · ' + v.by}</small></button></li>
+            <li key={vKey(v)}><button onClick={() => verOpen(vKey(v))}><span><b>{'v' + vNum(v)}</b>{' ' + wkName(v.wk, true)}</span><small>{'chốt ' + v.at + ' · ' + v.by}</small></button></li>
           ))}</ul>
         </section>
       )}

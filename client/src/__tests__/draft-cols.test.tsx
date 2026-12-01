@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { getState, resetStore, rowsOf } from '@/store';
 import { aiDraftCols, dfAll, dfOne } from '@/store/actions/ai';
-import { detectDraftFields, isDraftAsk, wantsAllAi } from '@/lib/draftCols';
+import { detectDraftFields, isDraftAsk, wantsAllAi, wantsDraftNow } from '@/lib/draftCols';
 import { aiFieldsOf } from '@/lib/cell';
 import { DraftStage } from '@/components/panels/DraftStage';
 import type { AiFieldId } from '@/types';
@@ -21,6 +21,13 @@ describe('Hiểu câu nhờ soạn theo cột', () => {
     expect(isDraftAsk('soạn các mức độ rủi ro')).toBe(true);
     expect(isDraftAsk('Soạn nhận xét PMO ngắn')).toBe(false);
     expect(isDraftAsk('Điền Note "Chờ họp" cho tất cả dự án')).toBe(false);   // lệnh sửa có giá trị cụ thể
+  });
+  it('câu nhờ soạn đã rõ việc đi thẳng vào bước soạn, không chờ V-LLM trả lời bằng chữ', () => {
+    expect(wantsDraftNow('Soạn nháp cột Mức độ rủi ro còn trống')).toBe(true);
+    expect(wantsDraftNow('Soạn nháp cột Note còn trống')).toBe(true);
+    expect(wantsDraftNow('Nhờ AI soạn nháp đi')).toBe(true);
+    expect(wantsDraftNow('soạn giúp mình đoạn tóm tắt gửi sếp')).toBe(false);   // không nêu cột / ô: để V-LLM hiểu
+    expect(wantsDraftNow('Dự án nào còn ô trống?')).toBe(false);
   });
 });
 

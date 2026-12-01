@@ -3,7 +3,7 @@
    (`intentCommand` đổi ý định thành lệnh chuẩn cho lib/ai.ts). Luật từ khóa (`keepLocal`, lib/ai.ts) chỉ còn là dự phòng khi V-LLM tắt hoặc lỗi. */
 import type { AgentAnswer, AgentFacts, AgentRow, AgentTurn, FactAnalysis, FactBucket, FactPassage, FactProject } from './api';
 import type { AskMessage, Row, WeekKey } from '@/types';
-import { CODE_SRC, WK_TXT } from '@/data/constants';
+import { CODE_SRC, TODAY, WK_TXT } from '@/data/constants';
 import { slotHtml } from './insight';
 
 /** Backend nhận tối đa 300 dòng và câu hỏi tối đa 500 ký tự. */
@@ -204,11 +204,11 @@ function rpPeek(raw: string): string {
 /** Điều đáng chú ý của chính dự án, tính từ số liệu: mâu thuẫn giữa trạng thái và tiến độ, quá hạn / sắp hạn, chưa đánh giá rủi ro. */
 function projNotes(p: FactProject): string {
   const out: [Tone, string][] = [];
-  const done = /hoàn thành|done|xong|closed/i.test(p.trang_thai || ''), late = /chậm|trễ/i.test(p.tien_do || '') && !/nguy cơ/i.test(p.tien_do || '');
+  const done = /hoàn thành|done|xong|closed/i.test(p.trang_thai || '') || !!p.da_go_live, late = /chậm|trễ/i.test(p.tien_do || '') && !/nguy cơ/i.test(p.tien_do || '');
   if (done && late) out.push(['w', 'Trạng thái ghi "' + p.trang_thai + '" nhưng tiến độ vẫn là "' + p.tien_do + '". Nên đối chiếu lại.']);
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((p.han || '').trim());
   if (m && !done) {
-    const days = Math.round((new Date(+m[3], +m[2] - 1, +m[1]).getTime() - new Date().setHours(0, 0, 0, 0)) / 864e5);
+    const days = Math.round((new Date(+m[3], +m[2] - 1, +m[1]).getTime() - new Date(TODAY).setHours(0, 0, 0, 0)) / 864e5);
     if (days < 0) out.push(['e', 'Quá hạn ' + -days + ' ngày (hạn ' + p.han + ').']);
     else if (days <= 14) out.push(['w', 'Còn ' + days + ' ngày tới hạn (' + p.han + ').']);
   }

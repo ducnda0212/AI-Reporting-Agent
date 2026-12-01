@@ -107,7 +107,7 @@ describe('Giai đoạn 3: chốt bản, xuất Excel và mở lại bản qua m�
       const save = vi.fn().mockResolvedValue(res);
       vi.stubGlobal('window', { pywebview: { api: { save_excel: save } } });
       vi.stubGlobal('document', {});
-      mutate((d) => { d.loaded = true; d.weeks = W4_WEEKS; d.activeToday = '2026-11-26'; d.versions = [VER]; });
+      mutate((d) => { d.loaded = true; d.cycleId = '2026_11_w4'; d.weeks = W4_WEEKS; d.activeToday = '2026-11-26'; d.versions = [VER]; });   // kỳ ghim tháng 11: không phụ thuộc ngày chạy test
       vi.spyOn(api, 'exportExcel').mockResolvedValue({ blob: new Blob(['XLSX']), fileName: FN });
       vi.spyOn(api, 'downloadVersionExcel').mockResolvedValue({ blob: new Blob(['XLSX']), fileName: FN });
       vi.spyOn(api, 'confirmExport').mockResolvedValue(VER);

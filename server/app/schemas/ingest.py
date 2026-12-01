@@ -61,6 +61,7 @@ class IngestResponse(ApiModel):
     success: bool
     session_id: str
     file_name: str  # required: a response stored before this field existed no longer validates (stale session)
+    cycle_id: str = ""  # kỳ báo cáo của phiên (YYYY_MM_wN); phiên lưu trước khi có trường này: lấy từ IngestSession
     is_duplicate_file: bool = False
     file_stats: FileStats
     file_cols: list[str] = Field(default_factory=list)

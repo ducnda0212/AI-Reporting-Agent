@@ -101,6 +101,7 @@ def run_pipeline(
         success=True,
         session_id=f"sess_{datetime.now():%Y%m%d}_{uuid.uuid4().hex[:6]}",
         file_name=filename,
+        cycle_id=cycle_id,
         is_duplicate_file=False,
         file_stats=FileStats(
             total_rows=len(tab.records), total_cols=len(headers), skipped_empty_rows=tab.skipped_empty_rows,

@@ -82,7 +82,7 @@ describe('bootstrap, upload, mở lại phiên', () => {
     vi.spyOn(api, 'getIngestHistory').mockResolvedValue([]);
     const file = new File(['x'], 'a.csv');
     await uploadFile(file);
-    expect(up).toHaveBeenCalledWith(file, FIXTURE_CYCLE, null, false, 0);
+    expect(up).toHaveBeenCalledWith(file, 'auto', null, false, 0);   // kỳ do máy chủ đọc từ file, không theo ngày máy
     const s = getState();
     expect([s.loaded, s.importing, s.busy, s.fileName, s.sessionId]).toEqual([true, null, false, 'a.csv', 'sess_test']);
     expect(s.allRows.length).toBe(56);
