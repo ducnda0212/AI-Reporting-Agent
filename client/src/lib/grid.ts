@@ -59,6 +59,16 @@ export function findMatches(state: Pick<AppState, 'find' | 'hidden' | 'phaseBuck
   return out;
 }
 
+const foldVN = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+/** Cột có tên (hoặc ký hiệu Excel như "AC") khớp từ khoá tìm: gõ "mức độ rủi ro" nhảy được tới cột, kể cả cột đang ẩn. Không phân biệt dấu. */
+export function findColumns(q: string, max = 6): Field[] {
+  const t = foldVN(q);
+  if (t.length < 2) return [];
+  const byCol = FIELDS.filter((f) => f.col && f.col.toLowerCase() === t);
+  const byName = FIELDS.filter((f) => !byCol.includes(f) && foldVN(f.name).includes(t));
+  return [...byCol, ...byName].slice(0, max);
+}
+
 /** Khoá "dòng|cột" của các ô đang chọn (một ô hoặc cả vùng theo thứ tự dòng `order` và cột `vf`). */
 export function selKeys(sel: CellRef | null, range: SelectionRange | null, order: number[], vf: FieldId[]): string[] {
   if (!sel) return [];

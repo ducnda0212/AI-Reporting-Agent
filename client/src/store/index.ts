@@ -46,7 +46,13 @@ const navSnap = (s: AppState): NavSnap => ({ view: s.view, vlView: s.vlView, ver
 
 /* bản đã chốt (lấy từ máy chủ): tuần mới trước, bản mới trước */
 export function sortVersions(L: VersionItem[]): VersionItem[] {
-  return L.sort((a, b) => (a.wk === b.wk ? b.v - a.v : a.wk < b.wk ? 1 : -1));
+  return L.sort((a, b) => (a.wk === b.wk ? b.v - a.v || (b.rev ?? 0) - (a.rev ?? 0) : a.wk < b.wk ? 1 : -1));
+}
+
+/** Danh sách bản của tháng từ máy chủ (kèm bản đã xoá): bản còn dùng vào `versions`, bản đã xoá vào `verTrash`. */
+export function setVersionList(d: Draft<AppState>, list: VersionItem[]): void {
+  d.versions = castDraft(sortVersions(list.filter((v) => !v.deleted)));
+  d.verTrash = castDraft(list.filter((v) => v.deleted));
 }
 
 /** Mặc định cũ {x, mang} đã lưu → cột A (mang) nay hiện mặc định; bộ ẩn do người dùng tự chọn giữ nguyên. */
@@ -85,6 +91,7 @@ export function initialState(): AppState {
     },
     versions: [], verSel: null, vlView: 'lib', vlA: null, vlB: null, editWk: null,
     vlOpen: null, vbA: null, vbB: null, vbMore: false, openedVer: null,
+    vmTab: 'lib', vmWk: 'all', vmTag: null, verTrash: [], reviseOf: null,
     lockBy: '', lockMsg: null, exported: null, exCols: 'vis',
     log: [], lgQ: '', lgF: '', lgW: '',
     help: false, helpQ: '', helpOpen: null, tour: null, tourKey: 'all', toast: null, pv: null, pvSheet: 0, pvFs: false, impHist: [], replaceFile: false, impF: 'all', histOpen: false,

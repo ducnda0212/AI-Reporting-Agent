@@ -12,13 +12,13 @@ from server.app.core.database import get_db
 from server.app.core.errors import api_error, from_service_error
 from server.app.models.file import UploadedFile
 from server.app.models.session import IngestSession, SessionDraft
-from server.app.modules.ingestion.cycles import active_cycle, current_week, cycle_for_date, weeks_for_cycle, week_name
+from server.app.modules.ingestion.cycles import active_cycle, current_week, cycle_for_date, cycle_for_records, weeks_for_cycle, week_name
 from server.app.modules.ingestion.file_handler import save_and_fingerprint
 from server.app.modules.ingestion.service import latest_session, run_pipeline, save_session
 from server.app.modules.mapping.csv_cleaner import InvalidSchemaError
 from server.app.modules.mapping.recalculate import _merge_draft, draft_overrides
 from server.app.modules.mapping.service import mapping_or_default
-from server.app.modules.mapping.tabular_reader import CSV_EXT, XLSX_EXT, UnsupportedFormatError
+from server.app.modules.mapping.tabular_reader import CSV_EXT, XLSX_EXT, UnsupportedFormatError, read_tabular
 from server.app.schemas.cycle import ActiveCycle
 from server.app.schemas.ingest import ImportFileMeta, IngestResponse, WarningIssue
 
@@ -42,6 +42,19 @@ def _check_cycle(cycle_id: str) -> None:
         weeks_for_cycle(cycle_id)
     except ValueError:
         raise _err(422, "E_CYCLE_INVALID", f"cycle_id không hợp lệ: {cycle_id!r} (vd 2026_11_w4)")
+
+
+AUTO_CYCLE = "auto"
+
+
+def _file_cycle(content: bytes, filename: str, sheet_index: int) -> str:
+    """cycle_id="auto": kỳ theo ngày Updated mới nhất trong file; file không có cột đó (hoặc đọc lỗi, để bước sau báo) thì theo hôm nay."""
+    try:
+        tab = read_tabular(content, filename, sheet_index=sheet_index)
+        found = cycle_for_records(tab.headers, tab.records)
+    except (InvalidSchemaError, UnsupportedFormatError, ValueError):
+        found = None
+    return found or cycle_for_date(_today())
 
 
 def _mapping(db: Session, mapping_id: str | None):
@@ -76,11 +89,14 @@ async def upload(
 ):
     if os.path.splitext(file.filename or "")[1].lower() not in ALLOWED_EXT:
         raise _err(422, "E_FILE_UNSUPPORTED_FORMAT", "Chỉ hỗ trợ .csv, .tsv, .xlsx, .xlsm")
-    _check_cycle(cycle_id)
+    if cycle_id != AUTO_CYCLE:
+        _check_cycle(cycle_id)
     mapping = _mapping(db, mapping_id)
     content = await file.read(settings.MAX_UPLOAD_MB * 1024 * 1024 + 1)
     if len(content) > settings.MAX_UPLOAD_MB * 1024 * 1024:
         raise _err(413, "E_FILE_TOO_LARGE", f"File vượt {settings.MAX_UPLOAD_MB}MB")
+    if cycle_id == AUTO_CYCLE:  # giao diện không chọn kỳ: lấy theo dữ liệu trong file, không theo đồng hồ máy
+        cycle_id = _file_cycle(content, file.filename or "", sheet_index)
 
     newest_id = db.query(func.max(UploadedFile.id)).scalar() or 0
     record, is_duplicate = save_and_fingerprint(content, file.filename, cycle_id, db, force_reload)
@@ -100,7 +116,8 @@ async def upload(
                 code="W_DUPLICATE_FILE", key=record.original_name,
                 message=f"File này đã được nạp trước đó vào lúc {record.uploaded_at:%H:%M %d/%m} bởi {record.uploaded_by}",
             )
-            return cached_resp.model_copy(update={"is_duplicate_file": True, "warnings": [*cached_resp.warnings, note]})
+            return cached_resp.model_copy(update={"is_duplicate_file": True, "warnings": [*cached_resp.warnings, note],
+                                                  "cycle_id": cached_resp.cycle_id or cached.cycle_id})
 
     baseline = latest_session(db, cycle_id)
     try:
@@ -140,7 +157,11 @@ def history(db: Session = Depends(get_db)):
 
 
 @cycles_router.get("/active", response_model=ActiveCycle)
-def active():
+def active(cycle_id: str | None = None):
+    """Kỳ đang mở. `cycle_id` (kỳ của phiên/file đang mở) thắng ngày hôm nay: file tháng 11 vẫn mở đúng tuần 4 tháng 11 khi đã sang tháng 12."""
+    if cycle_id:
+        _check_cycle(cycle_id)
+        return active_cycle(cycle_id)
     if settings.DEFAULT_CYCLE_ID:
         return active_cycle(settings.DEFAULT_CYCLE_ID)
     today = _today()

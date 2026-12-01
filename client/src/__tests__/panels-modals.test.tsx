@@ -323,7 +323,7 @@ describe('HelpDrawer, Spotlight, tour', () => {
       '.cell[data-f="tt"]': ['data-f="tt"'], '.fbar': ['class="fbar'], '[data-act="menu"][data-m="cols"]': ['data-m="cols"'], '.aichip': ['aichip'],
       '[data-act="modal"][data-m="export"]': ['data-m="export"'], '[data-act="view"][data-v="ver"]': ['data-v="ver"']
     };
-    const other: Record<string, string> = { '#dropzone': 'id="dropzone"', '.vb': 'class="vb"', '.vlt': 'class="vlt"', '.lgbar': 'class="lgbar"', '.akq': 'akq', '.akbox': 'akbox' };
+    const other: Record<string, string> = { '#dropzone': 'id="dropzone"', '.vm-strip': 'class="vm-strip"', '.vlt': 'class="vlt"', '.lgbar': 'class="lgbar"', '.akq': 'akq', '.akbox': 'akbox' };
     for (const k of Object.keys(TOURS) as (keyof typeof TOURS)[]) {
       for (const st of TOURS[k]) {
         if (!st.sel) continue;
@@ -335,7 +335,7 @@ describe('HelpDrawer, Spotlight, tour', () => {
     resetStore();
     expect(renderToString(<ImportView />)).toContain(other['#dropzone']);
     fresh(); seedVersions();
-    expect(renderToString(<VersionsView />)).toContain('class="vb"');
+    expect(renderToString(<VersionsView />)).toContain('class="vm-strip"');
     expect(renderToString(<VersionsView />)).toContain('class="vlt"');
     const lg = renderToString(<LogView />);
     for (const n of ['lgbar', 'akq', 'akbox']) expect(lg).toContain(n);

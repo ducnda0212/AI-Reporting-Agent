@@ -1,5 +1,5 @@
 /* Phiên bản: ảnh chụp bảng, so sánh 2 bản, danh sách bản, mốc chỉnh sửa. Port từ prototype v4; không đọc state toàn cục. */
-import { CX_PH, FIELDS, RUI_LV, TODAY, TT_RK, WK_TXT } from '@/data/constants';
+import { CX_PH, FIELDS, LIVE_STEP, RUI_LV, TODAY, TT_RK, WK_TXT } from '@/data/constants';
 import type { AiCell, AiFieldId, AppState, LogEntry, Row, VerEdit, VersionChange, VersionItem, WeekKey } from '@/types';
 import { activeWkOf, aiFieldsOf, cellValue, effectiveKind, fieldById, parseVN, weeksOf, type CellCtx, type WeeksCtx } from './cell';
 
@@ -50,14 +50,20 @@ export function diffSnap(a: Snap, b: Snap): VersionChange[] {
   return out;
 }
 
-export const vKey = (v: Pick<VersionItem, 'wk' | 'v'> | null): string => (v ? v.wk + '|' + v.v : 'cur');
+export const vKey = (v: Pick<VersionItem, 'wk' | 'v' | 'rev'> | null): string => (v ? v.wk + '|' + v.v + (v.rev ? '.' + v.rev : '') : 'cur');
+/** Số bản: "2", bản sửa nội dung "2.1". */
+export const vNum = (v: Pick<VersionItem, 'v' | 'rev'>): string => v.v + (v.rev ? '.' + v.rev : '');
+/** Tên hiện của bản: tên người dùng đặt, không có thì "Bản 2.1". */
+export const vTitle = (v: Pick<VersionItem, 'v' | 'rev' | 'title'>): string => v.title?.trim() || 'Bản ' + vNum(v);
+/** Thứ tự bản trong một tuần: số bản rồi bản sửa, mới nhất trước. */
+export const vOrder = (a: Pick<VersionItem, 'v' | 'rev'>, b: Pick<VersionItem, 'v' | 'rev'>): number => b.v - a.v || (b.rev ?? 0) - (a.rev ?? 0);
 
 /** Danh sách bản theo tuần (tuần hiện tại có dòng `cur`), bản mới nhất lên trước. */
 export function vhList(versions: VersionItem[], ctx?: WeeksCtx): { k: string; wk: WeekKey; v?: VersionItem }[] {
   const L: { k: string; wk: WeekKey; v?: VersionItem }[] = [];
   weeksOf(ctx).forEach((w) => {
     if (w.cur) L.push({ k: 'cur', wk: w.k });
-    versions.filter((v) => v.wk === w.k).sort((a, b) => b.v - a.v).forEach((v) => L.push({ k: vKey(v), wk: w.k, v }));
+    versions.filter((v) => v.wk === w.k && !v.deleted).sort(vOrder).forEach((v) => L.push({ k: vKey(v), wk: w.k, v }));
   });
   return L;
 }
@@ -135,10 +141,22 @@ function cxGet(S: Snap, isCur: boolean, m: string, f: string, rows: Map<string, 
 const cxRun = (S: Snap, m: string): boolean => cxV(S, m, 'tt') === 'Đang thực hiện';
 
 function cxTT(S: Snap, isCur: boolean, m: string, rows: Map<string, Row>): string {
-  const due = parseVN(cxV(S, m, 'end'));
+  const due = LIVE_STEP.test(cxV(S, m, 'buoc')) ? null : parseVN(cxV(S, m, 'end'));   // đã Go-Live / vận hành: hạn cũ không còn là chậm
   if (/Chậm/.test(cxV(S, m, 'td')) || (due && due < TODAY)) return 'Chậm tiến độ';
   if ((due && (due.getTime() - TODAY.getTime()) / 864e5 <= 14) || cxGet(S, isCur, m, 'rui', rows).v === 'Cao') return 'Có nguy cơ chậm';
   return 'Đúng tiến độ';
+}
+
+/** Tiến độ của từng dự án trong một ảnh chụp (cùng cách tính với khối so sánh): mã → "Đúng tiến độ" / "Có nguy cơ chậm" / "Chậm tiến độ";
+ *  dự án không đang thực hiện thì là trạng thái của nó ("Đã hoàn thành", "Tạm dừng"…). Dùng cho bảng trạng thái từng dự án qua các tuần. */
+export function vTiers(side: CmpSide, all: Row[]): Map<string, { ma: string; viec: string; t: string }> {
+  const uids = uidsOf(all), rows = new Map(all.map((r, k) => [uids[k], r])), S = side.snap, out = new Map<string, { ma: string; viec: string; t: string }>();
+  masOf(S).forEach((m) => {
+    const ma = S[m + '|ma'] || rows.get(m)?.ma || m.replace(/#\d+$/, ''), viec = S[m + '|viec'] || rows.get(m)?.viec || '';
+    const live = LIVE_STEP.test(cxV(S, m, 'buoc')) && !/Chậm/.test(cxV(S, m, 'td'));
+    out.set(m, { ma, viec, t: live && cxRun(S, m) ? 'Đã Go-Live' : cxRun(S, m) ? cxTT(S, side.key === 'cur', m, rows) : cxV(S, m, 'tt') || '' });
+  });
+  return out;
 }
 
 export function vCompare2(a: CmpSide, b: CmpSide, all: Row[]): Compare {

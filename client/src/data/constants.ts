@@ -109,8 +109,8 @@ export const TOURS: Record<TourKey, TourStep[]> = {
   ai: [T_AI],
   exp: [T_EXPORT],
   ver: [
-    { id: 'ver-list', sel: '.vb', view: 'ver', t: 'So sánh 2 bản', b: 'Chọn bản muốn xem và bản để so; thẻ số và biểu đồ cho thấy tình trạng dự án tốt lên hay xấu đi.' },
-    { id: 'ver-saved', sel: '.vlt', view: 'ver', t: 'Các bản đã chốt', b: 'Bấm một bản để xem nhanh tổng quan; “Mở trên bảng” để mở lại bản đó trên bảng tính.' }
+    { id: 'ver-list', sel: '.vm-strip', view: 'ver', t: 'Các tuần trong kỳ', b: 'Mỗi chấm là một bản đã chốt, chấm lớn là bản chính thức của tuần. Bốn thẻ số cho thấy tình trạng dự án qua các tuần.' },
+    { id: 'ver-saved', sel: '.vlt', view: 'ver', t: 'Kho phiên bản', b: 'Bấm một bản để sửa tên, ghi chú, nhãn ở khung bên phải. “Sửa nội dung” mở bản trên bảng tính rồi lưu thành bản sửa; tab Xu hướng so các tuần.' }
   ],
   log: [
     { id: 'log-filter', sel: '.lgbar', view: 'log', t: 'Lọc theo loại', b: 'Nhật ký ghi mọi việc bạn và AI đã làm. Lọc AI, Dữ liệu, Phiên bản, Chỉnh sửa, hoặc chỉ Cảnh báo.' },
@@ -161,6 +161,10 @@ export const FAQ: readonly (readonly [string, string])[] = [
   ['Sửa báo cáo đã chốt thế nào?', 'Vào Phiên bản → chọn bản → “Mở trên bảng”. Chốt lại sẽ thành bản mới, bản cũ giữ nguyên.'],
   ['AI lấy thông tin ở đâu?', 'Từ Progress Report và comment trong file Jira bạn nhập. AI chỉ soạn nháp; bạn duyệt mới vào báo cáo.']
 ];
+
+/** Bước Go-Live / Vận hành (cột AI Lifecycle): dự án đã bàn giao. Jira hay để Status "Monitoring" (quy về "Đang thực hiện"),
+ *  nên hạn đã qua chỉ là mốc bàn giao, không tính "quá hạn" hay "sắp đến hạn". */
+export const LIVE_STEP = /go[\s-]?live|đưa vào vận hành|vận hành, giám sát|tối ưu liên tục/i;
 
 export const PA_LONG: readonly FieldId[] = ['muctieu', 'kpi', 'milestone'];
 

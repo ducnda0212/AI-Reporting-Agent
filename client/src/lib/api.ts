@@ -72,7 +72,7 @@ export interface AgentRow {
   step?: string; priority?: string; jiraProgress?: string; subtasks?: string;
 }
 /** Một dự án trong số liệu backend tính (đã là giá trị đúng như bảng). */
-export interface FactProject { code: string; name?: string; tien_do?: string; rui_ro?: string; trang_thai?: string; nhom?: string; han?: string; ly_do?: string }
+export interface FactProject { code: string; name?: string; tien_do?: string; rui_ro?: string; trang_thai?: string; nhom?: string; han?: string; ly_do?: string; da_go_live?: boolean }
 /** Một nhóm dự án backend xếp (so = tổng số trong nhóm, du_an = các dự án được liệt kê). */
 export interface FactBucket { so: number; du_an: FactProject[] }
 /** Một đoạn chữ tìm được trong bảng (RAG). */

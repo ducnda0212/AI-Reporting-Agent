@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { colNum, colLetter, ck, spillCls, mapNorm, cellValue, refOf, fieldById } from '@/lib/cell';
 import { cleanText, cleanKpi, cleanComment, ruleCounts } from '@/lib/clean';
-import { findMatches, groupedRows, selKeys, visibleFields } from '@/lib/grid';
+import { findColumns, findMatches, groupedRows, selKeys, visibleFields } from '@/lib/grid';
 import { exXlsx, pvUnzip } from '@/lib/xlsx';
 import { FIELDS } from '@/data/constants';
 import type { Row } from '@/types';
@@ -150,5 +150,14 @@ describe('groupedRows: dòng có nhóm ngoài s.groups không bị rơi', () => 
     const sheet = (await pvUnzip(await blob.arrayBuffer()).get('xl/worksheets/sheet1.xml'))!;
     expect(sheet).toContain('I.1.6.5');
     expect(sheet).toContain('x.x.20');
+  });
+});
+
+describe('Tìm cột theo tên (Ctrl+F)', () => {
+  it('gõ tên cột không dấu / có dấu hay ký hiệu Excel đều ra cột', () => {
+    expect(findColumns('mức độ rủi ro').map((f) => f.id)).toEqual(['rui']);
+    expect(findColumns('muc do rui ro').map((f) => f.id)).toEqual(['rui']);
+    expect(findColumns('AC')[0].id).toBe('rui');
+    expect(findColumns('n')).toEqual([]);   // quá ngắn: không gợi ý cột
   });
 });

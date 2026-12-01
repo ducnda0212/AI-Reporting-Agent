@@ -13,8 +13,12 @@ from server.app.core.errors import from_service_error
 from server.app.models.session import SessionDraft
 from server.app.models.version import ReportVersion
 from server.app.modules.reporting.excel_builder import build_excel_from_version
-from server.app.modules.reporting.service import get_version, list_versions, lock_report, version_to_out
-from server.app.schemas.reporting import ConfirmExportRequest, ExportExcelRequest, LockReportRequest, VersionOut
+from server.app.modules.reporting.service import (
+    delete_version, get_version, list_versions, lock_report, patch_version, restore_version, revise_version, set_official, version_to_out,
+)
+from server.app.schemas.reporting import (
+    ConfirmExportRequest, ExportExcelRequest, LockReportRequest, ReviseVersionRequest, VersionActionRequest, VersionOut, VersionPatchRequest,
+)
 
 router = APIRouter(prefix="/api/v1/reports", tags=["reporting"])
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -40,8 +44,49 @@ def _log_export(db: Session, v: ReportVersion, name: str) -> None:
 
 
 @router.get("/versions", response_model=list[VersionOut])
-def versions(cycle_month: str | None = None, wk: str | None = None, db: Session = Depends(get_db)):
-    return list_versions(db, cycle_month, wk)
+def versions(cycle_month: str | None = None, wk: str | None = None, include_deleted: bool = False, db: Session = Depends(get_db)):
+    return list_versions(db, cycle_month, wk, include_deleted)
+
+
+def _month_list(db: Session, v: ReportVersion) -> list[VersionOut]:
+    """Sau mỗi thao tác quản lý bản: trả lại cả danh sách của tháng (kèm bản đã xoá) để giao diện thay một lần, cờ chính thức luôn đúng."""
+    return list_versions(db, v.cycle_month, None, include_deleted=True)
+
+
+def _manage(db: Session, fn, *args) -> list[VersionOut]:
+    try:
+        return _month_list(db, fn(db, *args))
+    except LookupError as e:
+        raise from_service_error(e, 404)
+    except ValueError as e:
+        raise from_service_error(e, 422)
+
+
+@router.patch("/versions/{version_id}", response_model=list[VersionOut])
+def edit_version(version_id: str, req: VersionPatchRequest, db: Session = Depends(get_db)):
+    """Sửa tên, ghi chú, nhãn của bản (hệ thống, không phải AI)."""
+    return _manage(db, patch_version, version_id, req)
+
+
+@router.post("/versions/{version_id}/official", response_model=list[VersionOut])
+def make_official(version_id: str, req: VersionActionRequest, db: Session = Depends(get_db)):
+    return _manage(db, set_official, version_id, req.by)
+
+
+@router.post("/versions/{version_id}/delete", response_model=list[VersionOut])
+def remove_version(version_id: str, req: VersionActionRequest, db: Session = Depends(get_db)):
+    return _manage(db, delete_version, version_id, req.by)
+
+
+@router.post("/versions/{version_id}/restore", response_model=list[VersionOut])
+def undelete_version(version_id: str, req: VersionActionRequest, db: Session = Depends(get_db)):
+    return _manage(db, restore_version, version_id, req.by)
+
+
+@router.post("/versions/{version_id}/revise", response_model=list[VersionOut])
+def revise(version_id: str, req: ReviseVersionRequest, db: Session = Depends(get_db)):
+    """Lưu nội dung đã sửa của một bản thành bản sửa (Bản 2.1); bản gốc giữ nguyên."""
+    return _manage(db, revise_version, version_id, req)
 
 
 @router.post("/lock", response_model=VersionOut)

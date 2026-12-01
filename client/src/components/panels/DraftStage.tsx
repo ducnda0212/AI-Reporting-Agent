@@ -38,7 +38,7 @@ export function DraftStage({ id, S, s }: { id: string; S: AgStage; s: AppState }
   );
 
   if (mode === 'card' && k >= 0) {
-    const x = items[k], r = s.allRows[x.i], f = fieldById(x.f)!, val = txt[k] ?? x.to, pos = items.filter((y, j) => j < k).length + 1;
+    const x = items[k], r = s.allRows[x.i], f = fieldById(x.f)!, val = txt[k] ?? x.to, pos = items.filter((_y, j) => j < k).length + 1;
     const keys = (e: KeyboardEvent<HTMLElement>): void => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); dfOne(id, k, true, val); }
       else if (e.key === 'Escape') { e.preventDefault(); dfOne(id, k, false); }

@@ -5,7 +5,7 @@ import {
   fillCount, histToggle, impCancel, lgReset, lgSetF, lgSetQ, lgSetW, pvGo, pvSetFs, pvSetSheet, pvStage,
   setImpF, setReplaceFile, setView, themeToggle
 } from '@/store/actions/flow';
-import { doLock, verOpen, vlEdit, vlTogExpand, wkHist, wkOpen } from '@/store/actions/versions';
+import { doLock, verOpen, vlEdit, vmSelect, vmTab, wkHist, wkOpen } from '@/store/actions/versions';
 import { TopBar } from '@/components/layout/TopBar';
 import { Rail } from '@/components/layout/Rail';
 import { StatusBar } from '@/components/layout/StatusBar';
@@ -68,7 +68,7 @@ describe('Layout Shell & Views SSR', () => {
     expect(imp).toContain('class="sel issel"');
     seedVersions();
     const verHtml = renderToString(<VersionsView />);
-    expect(verHtml).toContain('vbsvg');
+    expect(verHtml).toContain('vm-spark');   // dải tóm tắt các tuần có đường xu hướng
     expect(verHtml).toContain('Mở trên bảng');
     const logHtml = renderToString(<LogView />);
     expect(logHtml).toContain('Nhật ký');
@@ -166,11 +166,14 @@ describe('Layout Shell & Views SSR', () => {
     resetStore();
     loadFixture('x.csv');
     seedVersions();
-    vlTogExpand('w2|2');
+    vmSelect('w2|2');
     const v = renderToString(<VersionsView />);
     expect(v).toContain('vloks');
-    expect(v).toContain('Mở trên bảng tính →');
+    expect(v).toContain('Sửa nội dung');
     expect(v.match(/class="vlok"/g)).toHaveLength(5);
+    vmTab('trend');
+    const t = renderToString(<VersionsView />);
+    expect(t).toContain('Xu hướng theo tuần'); expect(t).toContain('vm-trend'); expect(t).toContain('So sánh hai bản');
 
     lgSetF('ai');
     expect(renderToString(<LogView />)).toContain('khớp bộ lọc');

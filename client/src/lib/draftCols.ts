@@ -66,6 +66,10 @@ export const wantsAllAi = (q: string): boolean => /\b(tat ca|het|moi|cac) (cac )
 /** Câu có phải nhờ soạn / điền nháp (dùng khi V-LLM không đọc được ý). */
 export const isDraftAsk = (q: string): boolean => /^(?:(?:hay|nho|giup|ai|ban)\s+)*(?:soan|dien|viet)\b/.test(fold(q)) && !/\bnhan xet\b/.test(fold(q)) && !/["“”]/.test(q);
 
+/** Câu nhờ soạn mà đã rõ việc (nêu cột, "nháp", "ô trống"): mở bước soạn ngay tại máy, không để V-LLM trả lời bằng một đoạn chữ. */
+export const wantsDraftNow = (q: string, ctx?: CellCtx): boolean =>
+  isDraftAsk(q) && (detectDraftFields(q, ctx).length > 0 || wantsAllAi(q) || /\bnhap\b|\bo( con)? trong\b|\bcon trong\b/.test(fold(q)));
+
 /** Mã dự án nêu trong câu (khớp nguyên mã). */
 export function codesIn(q: string, rows: Row[]): string[] {
   return rows.filter((r) => new RegExp('(?<![\\w.])' + r.ma.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w])', 'i').test(q)).map((r) => r.ma);
