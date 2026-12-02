@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { getState, resetStore, rowsOf } from '@/store';
 import { aiDraftCols, dfAll, dfOne } from '@/store/actions/ai';
-import { detectDraftFields, isDraftAsk, wantsAllAi, wantsDraftNow } from '@/lib/draftCols';
+import { asksEmptyCols, detectDraftFields, emptyColsHtml, isDraftAsk, wantsAllAi, wantsDraftNow } from '@/lib/draftCols';
 import { aiFieldsOf } from '@/lib/cell';
 import { DraftStage } from '@/components/panels/DraftStage';
 import type { AiFieldId } from '@/types';
@@ -93,5 +93,28 @@ describe('Nhờ AI soạn: bản xem trước trong chat, duyệt từng ô', ()
     expect(html).toContain('class="dfs-ok"');
     expect(html).toContain('class="dfs-no"');
     expect(html).toMatch(/Duyệt \d+ nháp đã chọn/);
+  });
+});
+
+describe('Hỏi cột nào còn trống', () => {
+  beforeEach(() => { resetStore(); loadFixture(undefined, { drafts: false }); });
+  it('nhận đúng câu hỏi về cột trống, không nhầm với lệnh soạn hay ẩn cột', () => {
+    expect(asksEmptyCols('cho tôi biết các cột nào còn trống')).toBe(true);
+    expect(asksEmptyCols('cho tôi biết các cột nào còn thiếu')).toBe(true);
+    expect(asksEmptyCols('cột Note còn trống bao nhiêu dự án?')).toBe(true);
+    expect(asksEmptyCols('Soạn nháp cột Note còn trống')).toBe(false);
+    expect(asksEmptyCols('Ẩn các cột trống')).toBe(false);
+    expect(asksEmptyCols('Dự án nào còn ô trống?')).toBe(false);
+  });
+  it('liệt kê cột còn trống theo nhóm, kèm số dự án; nêu tên cột thì chỉ trả lời cột đó', () => {
+    const s = getState(), rows = rowsOf(s);
+    const all = emptyColsHtml(rows, s, 'Tuần 04/11', 'các cột nào còn trống');
+    expect(all).toContain('cột còn ô trống');
+    expect(all).toContain('Mức độ rủi ro');          // chưa có nháp AI: cột này trống ở mọi dự án
+    expect(all).toContain('data-act="askIdea"');      // cột soạn được có nút soạn nháp
+    expect(all).not.toContain('Mình chưa');
+    const one = emptyColsHtml(rows, s, 'Tuần 04/11', 'cột Mức độ rủi ro còn trống không');
+    expect(one).toContain('Mức độ rủi ro');
+    expect(one).not.toContain('Bảng tuần');
   });
 });

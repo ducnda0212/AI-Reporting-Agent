@@ -1473,7 +1473,7 @@ def template(facts: dict) -> str:
             head += (f", xếp theo {facts['sap_xep']}" if facts.get('sap_xep') else '') + ': '
         rest = f" và {facts['con_lai_sau_6']} dự án khác" if facts['con_lai_sau_6'] else ''
         return head + ', '.join(codes[:6]) + rest + '.' + note
-    return 'Mình chưa hiểu ý bạn. Bạn thử một việc bên dưới, hoặc nói lại rõ hơn nhé.'
+    return 'Mình chưa hiểu rõ câu hỏi này. Bạn muốn xem số liệu nào trong bảng (cột, dự án hay tuần nào), hay muốn mình sửa ô nào?'
 
 
 def _cond_str(c: dict) -> str:

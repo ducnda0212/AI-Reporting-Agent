@@ -108,3 +108,58 @@ export function chooserHtml(rows: Row[], ctx: CellCtx, week: string, codes: stri
     + (ai.length > 1 ? btn('Soạn nháp các ô còn trống' + scope, 'Cả ' + ai.length + ' cột AI còn trống', ai.reduce((n, g) => n + g.empty, 0) + ' ô · ' + ai.map((g) => short(g.f.name)).join(', '), ' all') : '')
     + '</div>';
 }
+
+/* ---------- "Cột nào còn trống / còn thiếu?" ---------- */
+
+/** Hỏi cột nào còn trống (không phải nhờ soạn, không phải lệnh ẩn/sửa cột). Tính tại máy trên đúng bảng đang mở. */
+export const asksEmptyCols = (q: string): boolean => {
+  const t = fold(q);
+  return !isDraftAsk(q) && !/^(?:(?:hay|nho|giup|ban)\s+)*(an|hien|xoa|doi|sua|dien|ghi|dat|loc)\b/.test(t)
+    && /\bcot\b/.test(t) && /\b(trong|thieu|rong|chua (co|dien|nhap|duoc dien))\b/.test(t);
+};
+
+/** Cột nêu tên trong câu (mọi cột của bảng, không chỉ cột soạn được). */
+function namedColumns(q: string, ctx?: CellCtx): Field[] {
+  const t = fold(q), hit = new Set<string>(detectDraftFields(q, ctx) as string[]);
+  for (const f of FIELDS) {
+    const n = fold(short(f.name));
+    if (n.length >= 3 && new RegExp('(?<![a-z0-9])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])').test(t)) hit.add(f.id);
+  }
+  return FIELDS.filter((f) => hit.has(f.id));
+}
+
+const plural = (n: number, total: number): string => n + '/' + total + ' dự án';
+
+/** Danh sách cột còn ô trống, chia theo ai điền được: cột nhờ AI soạn, cột nhập tay, cột lấy từ Jira / hệ thống. Nêu tên cột hoặc mã dự án thì chỉ trả lời phần đó. */
+export function emptyColsHtml(rows: Row[], ctx: CellCtx, week: string, q = ''): string {
+  const codes = codesIn(q, rows), scope = codes.length ? rows.filter((r) => codes.includes(r.ma)) : rows, total = scope.length;
+  const named = namedColumns(q, ctx), draft = new Set(draftableFields(ctx).map((f) => f.id as string));
+  const cols = FIELDS.filter((f) => !f.key && !f.name.startsWith('(') && (!named.length || named.some((n) => n.id === f.id)));
+  const gaps = cols.map((f) => ({ f, rs: scope.filter((r) => isEmpty(r, f.id, ctx)) })).sort((a, b) => b.rs.length - a.rs.length);
+  const bad = gaps.filter((g) => g.rs.length), wk = esc((week || 'tuần này').toLowerCase()), where = codes.length ? ' của ' + esc(codes.join(', ')) : '';
+  if (!total) return 'Bảng chưa có dự án nào nên chưa có ô nào để kiểm tra.';
+  if (!bad.length) return named.length
+    ? 'Cột ' + esc(named.map((f) => short(f.name)).join(', ')) + ' đã có nội dung ở cả ' + total + ' dự án' + where + ' (' + wk + ').'
+    : 'Cả ' + cols.length + ' cột đều đã có nội dung ở ' + total + ' dự án' + where + ' (' + wk + '). Không còn ô trống.';
+  const lead = named.length
+    ? 'Ở ' + wk + ' ' + where.trim() + ', ' + (bad.length === 1 ? 'cột <b>' + esc(short(bad[0].f.name)) + '</b> còn trống ở ' + plural(bad[0].rs.length, total) + '.' : 'có ' + bad.length + ' trong ' + cols.length + ' cột bạn nêu còn trống.')
+    : 'Bảng ' + wk + where + ' có ' + cols.length + ' cột (không tính Mã DA): <b>' + (cols.length - bad.length) + ' cột đã đủ</b>, <b>' + bad.length + ' cột còn ô trống</b> ở ít nhất một trong ' + total + ' dự án.';
+  const row = (g: { f: Field; rs: Row[] }): string => {
+    const all = g.rs.length === total, n = all ? 'trống toàn bộ ' + total + ' dự án' : plural(g.rs.length, total) + ' trống';
+    const list = named.length ? '<div class="ec-m">' + esc(g.rs.slice(0, 8).map((r) => r.ma).join(', ')) + (g.rs.length > 8 ? ' và ' + (g.rs.length - 8) + ' dự án khác' : '') + '</div>' : '';
+    return (draft.has(g.f.id)
+      ? '<button type="button" class="ec-r' + (all ? ' all' : '') + '" data-act="askIdea" data-q="' + esc('Soạn nháp cột ' + short(g.f.name) + ' còn trống') + '" title="Bấm để nhờ AI soạn nháp cột này"><i class="ec-c">' + esc(g.f.col) + '</i><b>' + esc(short(g.f.name)) + '</b><small>' + n + '</small></button>'
+      : '<div class="ec-r' + (all ? ' all' : '') + '" title="' + esc(g.f.src) + '"><i class="ec-c">' + esc(g.f.col) + '</i><b>' + esc(short(g.f.name)) + '</b><small>' + n + '</small></div>') + list;
+  };
+  const group = (title: string, note: string, list: typeof bad): string => {
+    if (!list.length) return '';
+    const cap = named.length ? list.length : 12;
+    return '<div class="ec-g"><div class="ec-h">' + esc(title) + ' <em>' + list.length + ' cột · ' + esc(note) + '</em></div>' + list.slice(0, cap).map(row).join('')
+      + (list.length > cap ? '<div class="ec-m">và ' + (list.length - cap) + ' cột khác</div>' : '') + '</div>';
+  };
+  const isHand = (f: Field): boolean => f.kind === 'manual' || NEVER.has(f.id as string);
+  const ai = bad.filter((g) => draft.has(g.f.id)), hand = bad.filter((g) => !draft.has(g.f.id) && isHand(g.f)), src = bad.filter((g) => !draft.has(g.f.id) && !isHand(g.f));
+  return '<p class="lead">' + lead + '</p><div class="ec">'
+    + group('Nhờ AI soạn nháp được', 'bấm một cột để soạn', ai) + group('Nhập tay, AI không tự soạn', 'tên người, đường link', hand) + group('Lấy từ Jira hoặc hệ thống', 'trống vì nguồn chưa có dữ liệu; bổ sung ở Jira hoặc kiểm tra lại ánh xạ cột', src) + '</div>';
+}
+
