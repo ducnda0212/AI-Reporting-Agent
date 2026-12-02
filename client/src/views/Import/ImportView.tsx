@@ -1,6 +1,6 @@
 /* Bước 1 · Nhập file: dữ liệu thật từ máy chủ (upload, lịch sử, mở lại phiên) + cấu hình mapping (mpBar) và đổi nguồn cột (mapQuick).
    Ba trạng thái: trước khi nạp, đang đọc, đã nạp. */
-import { type ChangeEvent, type DragEvent, useRef } from 'react';
+import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
 import { FIELDS } from '@/data/constants';
 import { displayText, fieldById } from '@/lib/cell';
 import { importFound, importResults } from '@/lib/importSteps';
@@ -14,6 +14,10 @@ import { verOpen, wkName } from '@/store/actions/versions';
 import { vKey, vNum } from '@/lib/versions';
 import type { AppState, Field, FieldId, PreviewFile, PreviewSheet, Row } from '@/types';
 import { FileIcon, IcExpand, IcStroke, IcUpload } from '@/components/common/Icons';
+import { ConvertPanel, ConvertSaved, FlowHead, type Flow } from './ConvertFlow';
+import { ConvertReview } from './ConvertReview';
+import { ConvertRun } from './ConvertRun';
+import { endConvert, patchConvert, startConvert, useConvertUi } from '@/store/convertUi';
 import { FilePreviewModal } from './FilePreviewModal';
 import { Shimmer, SlidingNumber, useHighlight } from '@/components/common/Fx';
 
@@ -172,19 +176,33 @@ function PvCard({ s, embedded = false }: { s: AppState; embedded?: boolean }): J
 }
 
 function PreLoad({ s }: { s: AppState }): JSX.Element {
+  const [flow, setFlow] = useState<Flow>('jira');
+  const review = useConvertUi((x) => x.review);
+  if (review?.step === 'run') return <ConvertRun res={review.res} src={review.src} tpl={review.tpl} sheets={review.sheets} mapping={review.mapping} saved={review.saved} onBack={() => patchConvert({ step: 'review' })} />;
+  if (review) return <ConvertReview res={review.res} src={review.src} tpl={review.tpl} sheets={review.sheets} saved={review.saved} initial={review.draft} onDraft={(draft) => patchConvert({ draft })} onNext={(mapping) => patchConvert({ mapping, step: 'run' })} onBack={endConvert} />;
   return (
     <div className="gridwrap gut iv"><div className="iv-wrap">
       <header className="iv-head">
-        <h1 className="iv-h1">{s.replaceFile ? 'Thay file Jira' : 'Nhập file Jira'}</h1>
+        <h1 className="iv-h1">{flow === 'any' ? 'Chuyển sang mẫu báo cáo khác' : s.replaceFile ? 'Thay file Jira' : 'Nhập file Jira'}</h1>
+        <p className="iv-lead">Hai luồng riêng, không ảnh hưởng nhau. Bấm vào luồng bạn cần, khung đó sẽ mở rộng để thả file.</p>
       </header>
-      <div className="iv-cols">
-        <div className="iv-main">
-          <Drop s={s} />
-          {s.replaceFile && <button className="iv-more" onClick={() => setReplaceFile(false)}>{'Giữ file đang dùng: ' + s.fileName}</button>}
-          {s.pv?.done && <PvCard s={s} />}
-        </div>
-        <aside className="iv-side"><Recent s={s} /></aside>
+      <div className="cv-row">
+        <section className={'cv-pn jira' + (flow === 'jira' ? ' on' : '')} aria-label="Báo cáo PMO từ Jira">
+          <FlowHead kind="jira" on={flow === 'jira'} onPick={() => setFlow('jira')} />
+          {flow === 'jira' && (
+            <div className="cv-body">
+              <Drop s={s} />
+              {s.replaceFile && <button className="iv-more" onClick={() => setReplaceFile(false)}>{'Giữ file đang dùng: ' + s.fileName}</button>}
+              {s.pv?.done && <PvCard s={s} />}
+            </div>
+          )}
+        </section>
+        <section className={'cv-pn any' + (flow === 'any' ? ' on' : '')} aria-label="Chuyển sang mẫu báo cáo khác">
+          <FlowHead kind="any" on={flow === 'any'} onPick={() => setFlow('any')} />
+          {flow === 'any' && <ConvertPanel onAnalyzed={(res, src, tpl, saved, sheets) => startConvert(res, src, tpl, saved, sheets)} />}
+        </section>
       </div>
+      <aside className="iv-side cv-recent">{flow === 'jira' ? <Recent s={s} /> : <ConvertSaved />}</aside>
       <FloatBar s={s} />
     </div></div>
   );
