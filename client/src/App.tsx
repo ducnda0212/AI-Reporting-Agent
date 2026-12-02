@@ -17,6 +17,7 @@ import { SelBar } from '@/components/grid/SelBar';
 import { Grid } from '@/components/grid/Grid';
 import { CardBoard } from '@/components/grid/CardBoard';
 import { useGridMode } from '@/store/gridMode';
+import { endConvert, useConvertUi } from '@/store/convertUi';
 import { PickerPop } from '@/components/grid/PickerPop';
 import { FillHandle } from '@/components/grid/FillHandle';
 import { AgentCursor } from '@/components/grid/AgentCursor';
@@ -45,7 +46,7 @@ export function onOutsideClick(ev: MouseEvent): void {
 }
 
 export function App(): JSX.Element {
-  const s = useAppState((x) => x), mode = useGridMode((x) => x.m);
+  const s = useAppState((x) => x), mode = useGridMode((x) => x.m), cvReview = useConvertUi((x) => !!x.review);
   const onImp = !s.restoringSession && (!s.loaded || s.view === 'import' || !!s.importing);
   useKeyboard();
   useGridResize();
@@ -69,7 +70,10 @@ export function App(): JSX.Element {
   return (
     <>
       <TopBar />
-      {onImp ? main : (
+      {onImp && !cvReview ? main : onImp ? (
+        /* bước rà soát của luồng "mẫu báo cáo khác": có Rail bên trái, khung Trợ lý bên phải nằm trong ConvertReview */
+        <div className="shell"><Rail onImport={endConvert} /><div className="scol">{main}</div></div>
+      ) : (
         <div className="shell">
           <Rail />
           <div className="scol">

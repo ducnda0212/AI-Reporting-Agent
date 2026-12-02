@@ -357,7 +357,7 @@
 .ec-r b{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .ec-r small{margin-left:auto;flex:none;font-size:12px;color:var(--mut2);white-space:nowrap}
 .ec-c{font-style:normal;flex:none;min-width:22px;text-align:center;font-size:11px;font-weight:600;padding:1px 5px;border-radius:6px;background:var(--aiBg);color:var(--ai)}
-.ec-r.all small{color:#B42318;font-weight:600}
+.ec-r.all small{color:var(--err);font-weight:600}
 button.ec-r{cursor:pointer}
 button.ec-r:hover{background:var(--aiBg)}
 button.ec-r:focus-visible{outline:2px solid var(--ai);outline-offset:-2px}
