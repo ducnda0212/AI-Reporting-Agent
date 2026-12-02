@@ -424,5 +424,5 @@ export function askAnswer(q0: string, ctx: AskCtx): AskResult {
     return { html: (f ? 'Bạn muốn đổi <b>' + esc(nm) + '</b> cho dự án nào, thành gì?' : 'Bạn muốn Agent sửa ô nào, cho dự án nào?')
       + ' Chọn nhanh bên dưới hoặc gõ theo mẫu <i>Đổi Tiến độ của ' + esc(ma) + ' thành Chậm tiến độ</i>. Agent soạn xong sẽ gửi bản xem trước, bạn duyệt mới áp dụng lên bảng.' + agChips(L), act: [], stagedItems: [] };
   }
-  return { html: 'Mình chưa hiểu câu này. Bạn có thể hỏi về dữ liệu tuần này, hoặc nhờ Agent sửa bảng:' + agChips(agExamples(r0, rows)), act: [], stagedItems: [] };
+  return { html: 'Mình chưa hiểu câu này. Bạn muốn xem số liệu nào trong bảng (cột, dự án hay tuần nào), hay muốn Agent sửa ô nào?', act: [], stagedItems: [] };
 }

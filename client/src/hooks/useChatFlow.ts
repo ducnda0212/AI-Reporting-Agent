@@ -16,7 +16,7 @@ export function revealWords(root: HTMLElement, rnd: () => number = Math.random):
   const nodes: Text[] = [];
   root.querySelectorAll<HTMLElement>('.rvh').forEach((h) => {
     const w = h.ownerDocument.createTreeWalker(h, 4 /* NodeFilter.SHOW_TEXT */);
-    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue && n.nodeValue.trim()) nodes.push(n as Text);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue && n.nodeValue.trim() && !n.parentElement?.closest('button')) nodes.push(n as Text);   // nút gợi ý / chọn có hiệu ứng riêng: không bọc từng chữ (bọc sẽ làm chữ trong nút bị tách và đổi kiểu)
   });
   const words = nodes.reduce((c, n) => c + (n.nodeValue!.match(/\S+/g) || []).length, 0);
   const gap = Math.max(18, Math.min(70, 3200 / Math.max(1, Math.ceil(words / 3))));   // câu dài thì nhanh hơn, tối đa khoảng 3 giây

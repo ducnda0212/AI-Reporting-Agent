@@ -465,7 +465,7 @@ const CAPS: { t: string; qs: string[] }[] = [
   { t: 'Soạn và kiểm tra', qs: ['Soạn nhận xét PMO ngắn cho tuần này', 'Soạn nháp các ô còn trống', 'Bảng còn thiếu gì trước khi chốt?'] },
   { t: 'Sửa bảng (xem trước, bấm Áp dụng mới đổi)', qs: ['Cột Domain điền được không?', 'Ẩn cột note đi', 'Chốt báo cáo'] },
 ];
-const chipBtns = (qs: string[], mark = '↳'): string => '<div class="fx-fu">' + qs.map((t, k) => '<button type="button" data-act="askIdea" data-q="' + esc(t) + '" style="--i:' + k + '"><span aria-hidden="true">' + mark + '</span>' + esc(t) + '</button>').join('') + '</div>';
+const chipBtns = (qs: string[], mark = '↳'): string => '<div class="fx-fu">' + qs.map((t, k) => '<button type="button" data-act="askIdea" data-q="' + esc(t) + '" style="--i:' + k + '"><span class="mk" aria-hidden="true">' + mark + '</span><span class="fl">' + esc(t) + '</span></button>').join('') + '</div>';
 function capsCard(groups: { t: string; qs: string[] }[]): string {
   return '<div class="hp">' + groups.map((g) => '<div class="hp-g"><div class="hp-t">' + esc(g.t) + '</div>' + chipBtns(g.qs) + '</div>').join('') + '</div>';
 }
@@ -473,8 +473,8 @@ function capsCard(groups: { t: string; qs: string[] }[]): string {
 /** Phần "chi tiết" dưới câu dẫn, dựng từ số liệu backend: danh sách dự án, thống kê, đoạn nguồn. Rỗng khi không có gì để hiện. */
 function details(f: AgentFacts, byCode: Map<string, number>, aiText: boolean): string {
   if (f.kieu === 'help') return f.ve === 'who' ? '' : capsCard(CAPS);
-  if (f.kieu === 'unknown') return capsCard(CAPS.slice(0, 3));
-  if (f.kieu === 'hoi_lai') return f.lua_chon?.length ? chipBtns(f.lua_chon, '✦') : capsCard(CAPS.slice(0, 3));
+  if (f.kieu === 'unknown') return '';   // chưa hiểu thì chỉ nói chưa rõ phần nào và hỏi lại, không đưa danh sách câu hỏi dựng sẵn
+  if (f.kieu === 'hoi_lai') return f.lua_chon?.length ? chipBtns(f.lua_chon, '✦') : '';
   if (f.kieu === 'summary') {
     let h = f.phan_tich?.so_du_an ? analytics(f) : statRow('Tiến độ', f.theo_tien_do || {}, progressTone) + statRow('Mức độ rủi ro', f.theo_muc_do_rui_ro || {}, riskTone);
     const cham = f.du_an_cham || [];

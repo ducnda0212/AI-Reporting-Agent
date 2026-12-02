@@ -597,8 +597,7 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
             if retried and problems and len(first[1]) < len(problems):
                 ans, problems = first
             if re.match(r'\s*[\[{]', ans):   # sau khi thử lại vẫn là JSON: không bao giờ đưa nguyên cấu trúc đó cho người dùng
-                ans, problems = ('Mình chưa rõ bạn muốn xem gì. Bạn thử hỏi cụ thể hơn, ví dụ "dự án nào chậm tiến độ", "hạn chót tuần này" hoặc "tuần này có vấn đề gì". '
-                                 'Muốn đổi cách vẽ ở panel Insight thì gõ "dạng cột", "dạng bảng", "ma trận".'), []
+                ans, problems = ('Mình chưa hiểu rõ câu “' + question.strip()[:80] + '”. Bạn muốn xem số liệu nào trong bảng (cột, dự án hay tuần nào), hay muốn mình sửa ô nào?'), []
             timing['cong_cu'] = steps
             codes = [c for c in dict.fromkeys(re.findall(r'(?<![\w.])(?:[IVX]+|x)\.[\w.]*\d', ans)) if c in {x['code'] for x in rows}]
             return {'kind': 'answer', 'answer': ans, 'codes': codes, 'by': r.get('model') or settings.agent_model, 'warnings': problems,
