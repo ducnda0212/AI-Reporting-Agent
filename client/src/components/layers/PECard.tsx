@@ -1,6 +1,7 @@
 /* Khung soạn ô bật ra #pe (prototype peCard L6792, pePreview L6820, peSync L6827, peFormat L6833, peSave L6848,
    phím trong #peText L7043, vị trí placeLayers L7059). Mở khi nhấp đúp / F2 / gõ chữ vào ô chữ. Lớp nổi ngoài .gridwrap. */
 import { useEffect, useRef, useState } from 'react';
+import { isCustomTemplate } from '@/data/constants';
 import { effectiveKind, fieldById, isSrc, refOf } from '@/lib/cell';
 import { CLEAN_RULES, cleanText, ruleCounts } from '@/lib/clean';
 import { useAppState } from '@/store';
@@ -8,7 +9,7 @@ import { peClose, peSave, peSetAuto, peToggleRaw } from '@/store/actions/grid';
 import type { AiFieldId } from '@/types';
 import { LvlPill, RISK_F, RiskText } from '@/components/common/RiskText';
 
-const KIND_NAME: Record<string, string> = { jira: 'Jira', bucket: 'rổ gom', calc: 'tính toán', report: 'progress report', tpl: 'có sẵn trong mẫu' };
+const KIND_NAME: Record<string, string> = { cfg: 'Jira', jira: 'Jira', bucket: 'rổ gom', calc: 'tính toán', report: 'progress report', tpl: 'có sẵn trong mẫu' };
 type Fmt = 'bul' | 'num' | 'sub' | 'risk' | 'prop' | 'clean';
 const sv = (d: JSX.Element): JSX.Element => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const IC: Record<Fmt, JSX.Element> = {
@@ -72,7 +73,7 @@ function PEBody(): JSX.Element {
     <button className={'ptb' + (k === 'clean' ? ' cl' : '')} data-act="peFmt" data-k={k} title={tip} aria-label={tip} onMouseDown={(e) => e.preventDefault()} onClick={() => fmt(k)}>{IC[k]}{label}</button>
   );
   const chip = isAi ? <span className="pchip ai">{d ? (d.ok ? 'AI · đã duyệt' : 'AI · nháp chờ duyệt') : 'AI · chưa soạn'}</span>
-    : <span className="pchip">{isSrc(f) ? (r.ovr[f.id] ? 'Đã sửa tay' : 'Từ ' + KIND_NAME[f.kind]) : 'Nhập tay'}</span>;
+    : <span className="pchip">{isSrc(f) ? (r.ovr[f.id] ? 'Đã sửa tay' : 'Từ ' + (f.kind === 'cfg' && isCustomTemplate() ? 'file dữ liệu đã chuyển' : KIND_NAME[f.kind])) : 'Nhập tay'}</span>;
 
   return (
     <div className="pe" id="pe" role="dialog" aria-label={'Soạn ô ' + f.name} data-stop="1" ref={ref}>

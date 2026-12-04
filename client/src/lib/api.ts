@@ -173,3 +173,7 @@ export interface AgentEditAnswer {
 export const agentEdit = (question: string, rows: AgentEditRow[], fields: AgentEditField[], history: AgentTurn[] = []) =>
   req<AgentEditAnswer>('/api/agent/ask', { method: 'POST', body: JSON.stringify({ question, rows, fields, history, edit: true }) }, 60000);
 
+/** Trợ lý cho mẫu riêng: gửi tên cột và các dòng chữ đang hiển thị; `edits` chỉ là đề xuất (row/col đếm từ 0). `loi` khi chưa có V-LLM. */
+export interface TableAnswer { answer: string; edits: { row: number; col: number; from: string; to: string }[]; model: string; loi?: string; view?: { hide: number[]; show: number[]; showAll: boolean } | null }
+export const agentTable = (question: string, columns: string[], rows: string[][], history: AgentTurn[] = []) =>
+  req<TableAnswer>('/api/agent/table', { method: 'POST', body: JSON.stringify({ question, columns, rows, history }) }, 90000);

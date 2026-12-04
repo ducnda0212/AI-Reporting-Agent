@@ -2,7 +2,7 @@
    nhật ký/thông báo và lưu localStorage an toàn (không chạm trình duyệt khi chạy trong node/SSR). */
 import { create } from 'zustand';
 import { castDraft, produce, type Draft } from 'immer';
-import { FIELDS } from '@/data/constants';
+import { FIELDS, setTemplateFields } from '@/data/constants';
 import { api } from '@/services/api';
 import { parseChats } from '@/lib/chatHistory';
 import { legacyUidsOf, uidsOf } from '@/lib/versions';
@@ -71,11 +71,11 @@ export function defaultCycleFor(d: Date): string {
 
 export function initialState(): AppState {
   const gx = lsJson<AppState['gx']>(LS.grid), pn = lsJson<AppState['pn']>(LS.panel), cols = lsJson<{ hidden: AppState['hidden']; pin: boolean }>(LS.cols);
-  const act = inBrowser() ? getActiveSessionStorage() : null, restoring = !!act && act.view !== 'import', cycleId = defaultCycleFor(new Date());
+  const act = inBrowser() ? getActiveSessionStorage() ?? lsJson<{ view?: ViewType }>('pmo.customTable') : null, restoring = !!act?.view && act.view !== 'import', cycleId = defaultCycleFor(new Date());
   const s: AppState = {
-    view: restoring ? act.view : 'import', panel: null, modal: null, loaded: false, restoringSession: restoring, importing: null, fileName: '',
+    view: restoring ? act!.view! : 'import', panel: null, modal: null, loaded: false, restoringSession: restoring, importing: null, fileName: '',
     realOnly: true, newCodes: 'pending', dupMerged: false, phaseBucket: {}, unsorted: [],
-    cycleId, weeks: [], activeToday: '', sessionId: null, fileCols: [], fileStats: null, groups: [], applied: null,
+    cycleId, weeks: [], activeToday: '', sessionId: null, tableId: null, fileCols: [], fileStats: null, groups: [], applied: null,
     orphans: [], blockers: [], warnings: [], mappings: [], mpUsed: null, mpSrc: {}, mpDirty: false, mpSave: false, busy: false, importErr: null,
     allRows: [], sel: null, range: null, search: '', onlyFix: false, collapsed: {}, rowSel: {}, rowSelAnchor: '', goHit: null,
     hidden: migrateHidden(cols.hidden), pinViec: cols.pin !== false, menu: null, pop: null, pk: null, pe: null, peAuto: true, svflash: [], fpop: null, ctx: null, colFilter: {}, sort: null,
@@ -243,6 +243,7 @@ export function buildDraftPayload(s: AppState): SessionDraftIn {
 
 export function hydrateDraft(d: Draft<AppState>, draft: SessionDraftOut): void {
   if (Array.isArray(draft.rows)) {
+    setTemplateFields(null);
     const uid = uidsOf(draft.rows), old = legacyUidsOf(draft.rows), ma = new Map<string, number>();
     draft.rows.forEach((r) => ma.set(r.ma, (ma.get(r.ma) ?? 0) + 1));
     // nháp cũ lưu theo mã DA: chỉ dùng khi mã đó thuộc đúng một dòng

@@ -1,0 +1,22 @@
+/* Phiên bản và Insight của mẫu riêng */
+.ct-ver{flex:1;min-width:0;min-height:0;overflow:auto;padding:20px 24px}
+.ct-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ct-top h2{margin:0;font-size:17px;overflow-wrap:anywhere}
+.ct-cols{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.ct-list{list-style:none;margin:0;padding:0;width:260px;display:flex;flex-direction:column;gap:6px}
+.ct-list button{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;cursor:pointer}
+.ct-list button.on{border-color:var(--accent)}
+.ct-list small,.ct-muted{color:var(--mut);font-size:11.5px;overflow-wrap:anywhere}
+.ct-detail{flex:1;min-width:320px}
+.ct-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ct-err{color:var(--err)}
+.ct-ins{display:flex;flex-direction:column;gap:10px;padding:4px 0}
+.ct-sum{margin:0}
+.ct-card{border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.ct-card p{margin:4px 0;font-size:12.5px}
+.ct-h{border:0;background:none;padding:0;font-weight:650;color:inherit;cursor:pointer;text-align:left}
+.ct-card ul{list-style:none;margin:6px 0 2px;padding:0}
+.ct-card li{display:grid;grid-template-columns:minmax(0,1fr) 80px 30px;gap:8px;align-items:center;font-size:12px}
+.ct-card li span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ct-card li i{display:block;height:6px;border-radius:3px;background:var(--accent)}
+.ct-card li b{text-align:right}

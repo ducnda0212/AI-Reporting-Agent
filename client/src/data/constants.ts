@@ -75,6 +75,32 @@ export const FIELDS: Field[] = [
   { col:'AW', id:'w4vd',     name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w4', kind:'future', src:'chưa tới tuần', w:180 }
 ];
 
+/* ---------- Mẫu riêng (luồng "chuyển sang mẫu báo cáo khác") ----------
+   Bảng dùng chung mảng FIELDS, nên mở bảng với mẫu bất kỳ = thay nội dung mảng này bằng các cột của mẫu (kiểu `cfg`: chữ nằm thẳng trên dòng,
+   sửa được, lọc / sắp xếp / ghim / tìm như bình thường) và trả lại 49 cột khi nạp dữ liệu Jira. Không có gì ở máy chủ bị đụng tới. */
+const STD_FIELDS: readonly Field[] = FIELDS.slice();
+const STD_GRP: Record<string, string> = { ...GRP };
+let customTpl = false, fieldsVersion = 0;
+/** Mẫu riêng đang mở trong Bảng (không phải mẫu 49 cột chuẩn)? */
+export const isCustomTemplate = (): boolean => customTpl;
+/** Đổi mỗi lần đổi bộ cột, để nơi nào cache theo cột biết mà tính lại. */
+export const fieldsVer = (): number => fieldsVersion;
+const colName = (i: number): string => { let n = i + 1, s = ''; while (n > 0) { s = String.fromCharCode(65 + ((n - 1) % 26)) + s; n = Math.floor((n - 1) / 26); } return s; };
+/** Mã cột của cột thứ i trong mẫu riêng: c0, c1, … (không đụng mã của 49 cột chuẩn). */
+export const customId = (i: number): FieldId => ('c' + i) as FieldId;
+
+/** names = tên các cột của mẫu riêng; null = về mẫu 49 cột chuẩn. */
+export function setTemplateFields(names: readonly string[] | null): void {
+  customTpl = !!names;
+  fieldsVersion++;
+  const list: Field[] = names
+    ? names.map((n, i): Field => ({ col: colName(i), id: customId(i), name: n || 'Cột ' + (i + 1), grp: i === 0 ? 'pin' : 'info', kind: 'cfg', src: 'cột của mẫu bạn đã thả vào', w: i === 0 ? 150 : 170, pinned: i === 0 }))
+    : STD_FIELDS.slice();
+  FIELDS.splice(0, FIELDS.length, ...list);
+  Object.assign(GRP, names ? { ...STD_GRP, pin: 'Cột đầu', info: 'Các cột của mẫu' } : STD_GRP);
+}
+
+
 export const STATUS_VALUES: readonly string[] = ['Chưa thực hiện','Đang thực hiện','Đã hoàn thành','Tạm dừng','Hủy'];
 
 export const STATUS_MAP: Record<string, string> = { 'TO DO':'Chưa thực hiện', 'OPEN':'Chưa thực hiện', 'BACKLOG':'Chưa thực hiện', 'IN PROGRESS':'Đang thực hiện', 'REOPENED':'Đang thực hiện', 'MONITORING':'Đang thực hiện',

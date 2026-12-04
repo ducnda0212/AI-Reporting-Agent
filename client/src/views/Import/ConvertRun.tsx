@@ -3,7 +3,7 @@
    Ô sửa tay chỉ nằm trong bảng và bản tải về, không đổi file gốc và không đổi cách nối. Chưa lưu gì cho tới khi bấm "Lưu cách chuyển". */
 import { useEffect, useMemo, useState } from 'react';
 import { endConvert } from '@/store/convertUi';
-import { gridColumns, openInGrid } from '@/lib/convertToGrid';
+import { fitsStandardGrid, openInGrid } from '@/lib/convertToGrid';
 import { type ConvAnalysis, type ConvRunResult, exportTable, type MappingItem, runConvert, saveConvert, type SavedConvert, type Sheets } from '@/lib/convert';
 
 const stem = (n: string): string => n.replace(/\.[^.]+$/, '');
@@ -53,7 +53,6 @@ export function ConvertRun({ res, src, tpl, sheets, mapping, saved, onBack }: {
     }).catch((e: Error) => setNote(e.message)).finally(() => setDl(''));
   };
 
-  const nGrid = out ? gridColumns(out.targets).filter(Boolean).length : 0;
   const openGrid = (): void => {
     if (!out) return;
     openInGrid(out.targets, finalRows, stem(tpl.name) || 'bao-cao');
@@ -65,24 +64,21 @@ export function ConvertRun({ res, src, tpl, sheets, mapping, saved, onBack }: {
     <div className="gridwrap gut iv cr-iv"><div className="cr-wrap">
       <header className="cr-head">
         <p className="cr-step"><button type="button" className="cr-back" onClick={onBack}>← Quay lại rà soát</button><span>Bước 3 · Bảng tính &amp; lưu</span></p>
-        <h1 className="cr-h1">{out ? `Đã chuyển ${out.rows_out} trên ${out.rows_in} dòng` : err ? 'Chưa chạy được' : 'Đang chạy toàn bộ dòng…'}</h1>
+        <div className="rn-top">
+          <div className="rn-ttlw">
+            <h1 className="cr-h1">{out ? `Đã chuyển ${out.rows_out} trên ${out.rows_in} dòng` : err ? 'Chưa chạy được' : 'Đang chạy toàn bộ dòng…'}</h1>
+            <p className="cr-sub">Bấm đúp một ô để sửa. Chỉ sửa trong bảng này và bản tải về, file gốc không đổi.</p>
+          </div>
+          {out && <div className="rn-chips">
+            <span className="cv-lv ok">{`${out.rows_out} dòng · ${out.targets.length} cột`}</span>
+            <span className={'cv-lv ' + (out.warnings_total ? 'wn' : 'ok')}>{`${out.warnings_total} cảnh báo`}</span>
+            {empty > 0 && <span className="cv-lv bd">{`${empty} cột để trống`}</span>}
+            <span className={'cv-lv nt' + (nEdits ? ' on' : '')}>{`${nEdits} ô đã sửa`}</span>
+          </div>}
+        </div>
       </header>
       {err && <p className="iv-err" role="alert">{err}</p>}
       <section className="cr-card rn-card" aria-label="Bảng tính đã chuyển">
-        <div className="cr-tool">
-          <b className="cr-ttl">Bảng đã chuyển</b>
-          {out && <><span className="cv-lv ok">{`${out.rows_out} dòng · ${out.targets.length} cột`}</span>
-            <span className={'cv-lv ' + (out.warnings_total ? 'wn' : 'ok')}>{`${out.warnings_total} cảnh báo`}</span>
-            {empty > 0 && <span className="cv-lv bd">{`${empty} cột để trống`}</span>}
-            {nEdits > 0 && <span className="cv-lv wn">{`${nEdits} ô đã sửa`}</span>}</>}
-          <span className="cr-sp" />
-          {nEdits > 0 && <button type="button" className="cr-qa" onClick={() => setEdits({})}>Bỏ hết chỗ đã sửa</button>}
-          <input className="rn-in" value={name} maxLength={120} aria-label="Tên cách chuyển" onChange={(e) => { setName(e.target.value); setSv('idle'); }} />
-          <button type="button" className="btn sm" disabled={!name.trim() || sv === 'busy'} onClick={save}>{sv === 'busy' ? 'Đang lưu…' : sv === 'done' ? '✓ Đã lưu' : saved ? 'Cập nhật cách chuyển' : 'Lưu cách chuyển'}</button>
-          <button type="button" className="btn sm" disabled={!out || !!dl} onClick={() => download('csv')}>{dl === 'csv' ? 'Đang tạo…' : 'Tải .csv'}</button>
-          <button type="button" className="btn sm" disabled={!out || !!dl} onClick={() => download('xlsx')}>{dl === 'xlsx' ? 'Đang tạo…' : 'Tải .xlsx'}</button>
-          <button type="button" className="btn sm pri" disabled={!out || nGrid < 2} title={nGrid < 2 ? 'Mẫu này không có các cột của bảng 49 cột nên chưa mở được ở Bảng tính' : 'Mở bảng báo cáo ở Bảng tính'} onClick={openGrid}>Mở bảng báo cáo</button>
-        </div>
         {note && <p className="iv-err rn-note" role="alert">{note}</p>}
         <div className="rn-tbl">
           {out ? (
@@ -109,9 +105,23 @@ export function ConvertRun({ res, src, tpl, sheets, mapping, saved, onBack }: {
           {out && out.rows.length > shown && <button type="button" className="cr-qa" onClick={() => setShown((n) => n + PAGE)}>{`Hiện thêm ${Math.min(PAGE, out.rows.length - shown)} dòng (đang xem ${shown}/${out.rows.length})`}</button>}
           {out?.truncated && <span className="cr-warn">Bảng quá dài, màn này chỉ hiện 5000 dòng đầu. Bản tải .xlsx / .csv cũng chỉ gồm các dòng đang hiện.</span>}
           {warn.length > 0 && <span className="cr-warn"><b>Cần để ý:</b>{warn.slice(0, 3).map((c) => ` ${c.target} (${c.warn_count} dòng: ${c.warn_examples[0] ?? ''});`)}{warn.length > 3 ? ` …và ${warn.length - 3} cột khác` : ''}</span>}
-          <span className="rn-hint">Bấm đúp một ô để sửa. Chỉ sửa trong bảng này và bản tải về, file gốc không đổi.</span>
+          <span className="rn-hint">{nEdits > 0 && <button type="button" className="cr-qa" onClick={() => setEdits({})}>Bỏ hết chỗ đã sửa</button>}Bấm đúp một ô để sửa</span>
         </div>
       </section>
+      <div className="cr-bar rn-act" role="region" aria-label="Lưu và tải">
+        <label className="rn-nm"><span>Tên cách chuyển</span>
+          <input className="rn-in" value={name} maxLength={120} aria-label="Tên cách chuyển" onChange={(e) => { setName(e.target.value); setSv('idle'); }} /></label>
+        <button type="button" className="btn" disabled={!name.trim() || sv === 'busy'} onClick={save}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6" /></svg>{sv === 'busy' ? 'Đang lưu…' : sv === 'done' ? '✓ Đã lưu' : saved ? 'Cập nhật cách chuyển' : 'Lưu cách chuyển'}</button>
+        <span className="cr-sp" />
+        <button type="button" className="btn" disabled={!out || !!dl} onClick={() => download('csv')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>{dl === 'csv' ? 'Đang tạo…' : 'Tải .csv'}</button>
+        <button type="button" className="btn" disabled={!out || !!dl} onClick={() => download('xlsx')}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>{dl === 'xlsx' ? 'Đang tạo…' : 'Tải .xlsx'}</button>
+        <button type="button" className="btn pri" disabled={!out}
+          title={out && fitsStandardGrid(out.targets) ? 'Mở bảng báo cáo 49 cột ở màn Bảng' : 'Mở ở màn Bảng, đúng các cột của mẫu bạn đã chọn'} onClick={openGrid}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M9 10v9" /></svg>Mở bảng báo cáo</button>
+      </div>
     </div></div>
   );
 }

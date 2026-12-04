@@ -138,7 +138,7 @@ def _fake_llm(monkeypatch, data, sink=None):
 def test_assist_vllm_validates_and_previews_and_masks(client, monkeypatch):
     sent = []
     _fake_llm(monkeypatch, {"reply": "Mình đọc thấy Hạn là ngày.", "changes": [
-        {"target": "Hạn hoàn thành", "source": "Hạn", "kind": "date", "table": [], "fmt": "%d/%m/%Y", "reason": "Giá trị dạng 2026-03-14"},
+        {"target": "Hạn hoàn thành", "source": "Hạn", "kind": "date", "table": [], "fmt": "%d.%m.%Y", "reason": "Giá trị dạng 2026-03-14"},
         {"target": "Tình trạng", "source": "Tình trạng", "kind": "value_map", "table": [{"from": "In Progress", "to": "Đang làm"}, {"from": "Done", "to": "Đã xong"}], "fmt": "", "reason": "Trạng thái Jira"},
         {"target": "Cột không có", "source": "Hạn", "kind": "copy", "table": [], "fmt": "", "reason": "bịa"},
         {"target": "Mã dự án", "source": "Cột AI bịa ra", "kind": "copy", "table": [], "fmt": "", "reason": "bịa"},
@@ -151,7 +151,7 @@ def test_assist_vllm_validates_and_previews_and_masks(client, monkeypatch):
     assert j["mode"] == "vllm" and j["reply"].startswith("Mình đọc thấy")
     by = {c["target"]: c for c in j["changes"]}
     assert set(by) == {"Hạn hoàn thành", "Tình trạng"}  # tên bịa, phép không cho phép, đề xuất trùng cái đang có (Ngân sách để trống) đều bị loại
-    assert by["Hạn hoàn thành"]["after"] == "14/03/2026" and by["Hạn hoàn thành"]["transform"]["fmt"] == "%d/%m/%Y"
+    assert by["Hạn hoàn thành"]["after"] == "14.03.2026" and by["Hạn hoàn thành"]["transform"]["fmt"] == "%d.%m.%Y"
     assert by["Tình trạng"]["transform"]["table"]["Done"] == "Đã xong" and by["Tình trạng"]["after"] == "Đang làm"
     prompt = json.dumps(sent[0], ensure_ascii=False)
     assert "an.nv@vin.vn" not in prompt and "binh.tt@vin.vn" not in prompt and "[email]" in prompt  # email không rời khỏi máy chủ
