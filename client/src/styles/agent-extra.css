@@ -11,7 +11,7 @@
 .asv-att-go{font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:10px;border:1px solid var(--aiLine);background:var(--aiBg);color:var(--ai);cursor:pointer}
 .asv-att-go:hover{background:var(--aiLine)}.asv-att button:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
 /* Gợi ý ưu tiên gọn: nhóm có tiêu đề + số lượng, mỗi dự án một dòng */
-.pri{margin:6px 0 2px;display:flex;flex-direction:column;gap:12px}
+.pri:not(.btn){margin:6px 0 2px;display:flex;flex-direction:column;gap:12px}
 .pri-g h4{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
 .pri-g h4 b{font-weight:600;font-size:11.5px;color:var(--ink2);background:var(--line2);border-radius:999px;padding:1px 8px}
 .pri-g ul,.pri-c ul{list-style:none;margin:0;padding:0}

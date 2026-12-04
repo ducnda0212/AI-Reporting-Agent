@@ -89,3 +89,17 @@ def test_row_ai_keeps_short_label_outside_set():
     sp = row_ai.spec({"task": "phan_loai", "labels": ["Tài xế", "Xe"], "many": True})
     assert row_ai._keep_label(sp, "Không có vấn đề") == "Không có vấn đề"
     assert row_ai._keep_label(sp, "tai xe; Xe") == "Tài xế; Xe"
+
+
+def test_complete_sources_falls_back_to_sibling_columns_when_text_names_none():
+    from server.app.ai.convert_read import _complete_sources
+    heads = ["Mã", "Điểm Ứng dụng", "Điểm Tài xế", "Điểm Xe", "Bình luận"]
+    got = _complete_sources("Điểm Ứng dụng", heads, "tính trung bình ba điểm nguồn, ví dụ (5+3+4)/3 = 4.0", 3)
+    assert got == ["Điểm Ứng dụng", "Điểm Tài xế", "Điểm Xe"]
+    assert _complete_sources("Điểm Ứng dụng", ["Điểm Ứng dụng", "Điểm Xe", "Điểm Tài xế", "Điểm Mua"], "trung bình", 3) == []  # nhiều hơn số cần thì không đoán
+
+
+def test_complete_sources_numeric_filter_skips_text_siblings():
+    from server.app.ai.convert_read import _complete_sources
+    heads = ["Người xử lý chính", "Người hỗ trợ"]
+    assert _complete_sources("Người xử lý chính", heads, "", 2, numeric={"Người xử lý chính"}) == []
