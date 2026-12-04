@@ -409,13 +409,21 @@ class VllmClient:
         try:
             return {**res, 'data': parse_json(res['content'], repair)}
         except ValueError:
-            retry = messages + [{'role': 'assistant', 'content': res['content'][:2000]},
-                                {'role': 'user', 'content': 'Câu trả lời trên không phải JSON hợp lệ. Chỉ trả về đúng một đối tượng JSON theo schema, không giải thích.'}]
-            res2 = self.chat(retry, schema, max_tokens, model=model, **kw)
+            budget = max_tokens or self.cfg.max_tokens
+            if (not (res['content'] or '').strip() or res.get('finish') == 'length') and budget < 8000:
+                # trả lời rỗng hoặc bị cắt vì hết token (model nghĩ dài, hoặc câu trả lời dài hơn dự tính): hỏi lại đúng câu đó với ngân sách gấp đôi
+                retry, mt = messages, min(budget * 2, 8000)
+            else:
+                retry = messages + [{'role': 'assistant', 'content': res['content'][:2000]},
+                                    {'role': 'user', 'content': 'Câu trả lời trên không phải JSON hợp lệ. Chỉ trả về đúng một đối tượng JSON theo schema, không giải thích.'}]
+                mt = max_tokens
+            res2 = self.chat(retry, schema, mt, model=model, **kw)
             try:
                 return {**res2, 'data': parse_json(res2['content'], repair)}
             except ValueError:
-                raise VllmError('V-LLM không trả về JSON hợp lệ.', 200, res2['content'][:500])
+                u = res2.get('usage') or {}
+                raise VllmError(f"V-LLM không trả về JSON hợp lệ (finish={res2.get('finish')}, {len(res2['content'] or '')} ký tự, "
+                                f"{u.get('completion_tokens', '?')}/{mt or self.cfg.max_tokens} token trả lời, {u.get('prompt_tokens', '?')} token hỏi).", 200, res2['content'][:500])
 
 
 _STRICT_DROP = {'minimum', 'maximum', 'minItems', 'maxItems', 'minLength', 'maxLength', 'pattern', 'format', 'default'}
@@ -483,12 +491,23 @@ def repair_json(t: str) -> Any:
     raise ValueError('unterminated json')
 
 
+_BAD_ESC = re.compile(r'\\(?!["\\/bfnrtu])')
+
+
+def _loads(t: str) -> Any:
+    """json.loads có dung sai cho lỗi hay gặp của model: ký tự xuống dòng thô trong chuỗi, và dấu \\ không hợp lệ (regex như \\d, \\w viết thiếu một dấu \\)."""
+    try:
+        return json.loads(t, strict=False)
+    except ValueError:
+        return json.loads(_BAD_ESC.sub(r'\\\\', t), strict=False)
+
+
 def parse_json(text: str, repair: bool = False) -> Any:
     """Đọc JSON từ câu trả lời: bỏ phần <think>, bỏ ```json, lấy đối tượng ngoài cùng."""
     t = _THINK.sub('', text or '').strip()
     t = re.sub(r'^```(?:json)?\s*|\s*```$', '', t.strip(), flags=re.I)
     try:
-        return json.loads(t)
+        return _loads(t)
     except ValueError:
         pass
     start = t.find('{')
@@ -511,7 +530,7 @@ def parse_json(text: str, repair: bool = False) -> Any:
         elif ch == '}':
             depth -= 1
             if depth == 0:
-                return json.loads(t[start:i + 1])
+                return _loads(t[start:i + 1])
     if repair:
         return repair_json(t)
     raise ValueError('unterminated json')

@@ -3,12 +3,14 @@ import csv
 import io
 import json
 import os
+import queue
+import threading
 import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
-from fastapi.responses import Response
-from pydantic import TypeAdapter, ValidationError
+from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -20,11 +22,15 @@ from server.app.core.config import settings
 from server.app.core.database import get_db
 from server.app.core.errors import api_error
 from server.app.modules.mapping import ai_matcher
+from server.app.ai import convert_read
 from server.app.models.convert import SavedConvert
 from server.app.modules.mapping.convert_run import MappingError, export_rows, run as run_mapping, run_full
 from server.app.modules.mapping.csv_cleaner import InvalidSchemaError
 from server.app.modules.mapping.fingerprint import fingerprint
-from server.app.modules.mapping.generic_reader import list_sheets, read_generic
+from server.app.modules.mapping.generic_reader import list_sheets, read_generic, read_generic_meta
+from server.app.modules.mapping.profile import profile_table
+from server.app.modules.mapping.rules import RuleError, all_rules, get_rule, parse_rule, user_rules_dir, validate_rule
+from server.app.modules.mapping.rules.engine import PRIMITIVE_DOC
 from server.app.modules.mapping.tabular_reader import CSV_EXT, XLSX_EXT, UnsupportedFormatError
 from server.app.modules.mapping.template_reader import read_template
 from server.app.schemas.convert import AnalyzeResponse, AssistResponse, MappingItem, PreviewResponse, RunResponse, SavedIn, SavedOut
@@ -46,26 +52,87 @@ async def _read(f: UploadFile, label: str) -> bytes:
     return data
 
 
+def _load(src_b: bytes, src_name: str | None, src_sheet: int, tpl_b: bytes, tpl_name: str | None, tpl_sheet: int):
+    label = "File dữ liệu"
+    try:
+        src, src_meta = read_generic_meta(src_b, src_name, src_sheet)
+        label = "Mẫu báo cáo"
+        tpl = read_template(tpl_b, tpl_name, tpl_sheet)
+    except UnsupportedFormatError as e:
+        raise api_error(422, "E_FILE_UNSUPPORTED_FORMAT", f"{label}: " + str(e).partition(": ")[2])
+    except InvalidSchemaError as e:
+        raise api_error(422, "E_FILE_INVALID_SCHEMA", f"{label}: " + str(e).partition(": ")[2])
+    return src, src_meta, tpl
+
+
+def _analysis(src, src_meta, tpl, emit=lambda _e: None) -> dict:
+    """Phân tích hai file theo từng bước. `emit` nhận sự kiện tiến độ ({e: step|match|...}) ngay khi có, để luồng /analyze/stream báo cho giao diện."""
+    steps = lambda i, status, **kw: emit({"e": "step", "i": i, "status": status, **kw})  # noqa: E731
+    steps(0, "end", src_rows=len(src.records), src_cols=len(src.headers), tpl_rows=tpl.sample_rows, tpl_cols=len(tpl.names))
+    steps(1, "start")
+    source_profile = profile_table(src.headers, src.records, src_meta)
+    steps(1, "end", warnings=len(source_profile["warnings"]))
+    steps(2, "start")
+    props = ai_matcher.analyze(src.headers, src.records, tpl)
+    steps(2, "end", aligned=sum(1 for p in props if "ví dụ của mẫu" in p.reason))
+    ai_info = {"mode": "rule", "batches": 0, "answered": 0, "total": len(tpl.columns), "errors": []}
+    steps(3, "start", ai=convert_read.ai_ready())
+    if convert_read.ai_ready():
+        # AI đọc giá trị từng cột rồi nối; bộ luật ở trên là ý kiến thứ hai và là dự phòng khi V-LLM lỗi
+        props, ai_info = convert_read.read_and_map(src.headers, src.records, tpl, props, emit)
+    else:
+        for p in props:
+            emit(convert_read.match_event(p))
+    steps(3, "end")
+    steps(4, "start")
+    return {
+        "fingerprint": fingerprint(src.headers, tpl.names), "source_columns": src.headers, "source_rows": len(src.records),
+        "template_columns": tpl.names, "summary": ai_matcher.summary(props),
+        "proposals": [p.__dict__ for p in props],
+        "source_profile": source_profile, "template_profile": tpl.profile, "ai": ai_info,
+    }
+
+
 @router.post("/analyze", response_model=AnalyzeResponse)
 async def analyze(source_file: UploadFile = File(...), template_file: UploadFile = File(...),
                   source_sheet: int = Form(-1), template_sheet: int = Form(-1)):
     """Read both files and propose a column link for every template column. Nothing is stored or written."""
     src_b, tpl_b = await _read(source_file, "File dữ liệu"), await _read(template_file, "Mẫu báo cáo")
-    try:
-        label = "File dữ liệu"
-        src = read_generic(src_b, source_file.filename, source_sheet)
-        label = "Mẫu báo cáo"
-        tpl = read_template(tpl_b, template_file.filename, template_sheet)
-    except UnsupportedFormatError as e:
-        raise api_error(422, "E_FILE_UNSUPPORTED_FORMAT", f"{label}: " + str(e).partition(": ")[2])
-    except InvalidSchemaError as e:
-        raise api_error(422, "E_FILE_INVALID_SCHEMA", f"{label}: " + str(e).partition(": ")[2])
-    props = ai_matcher.analyze(src.headers, src.records, tpl)
-    return {
-        "fingerprint": fingerprint(src.headers, tpl.names), "source_columns": src.headers, "source_rows": len(src.records),
-        "template_columns": tpl.names, "summary": ai_matcher.summary(props),
-        "proposals": [p.__dict__ for p in props],
-    }
+    src, src_meta, tpl = _load(src_b, source_file.filename, source_sheet, tpl_b, template_file.filename, template_sheet)
+    return await run_in_threadpool(_analysis, src, src_meta, tpl)
+
+
+@router.post("/analyze/stream")
+async def analyze_stream(source_file: UploadFile = File(...), template_file: UploadFile = File(...),
+                         source_sheet: int = Form(-1), template_sheet: int = Form(-1)):
+    """Giống /analyze nhưng trả về từng dòng JSON (NDJSON) ngay khi có: bước đang chạy, từng cặp "cột mẫu <- cột nguồn" vừa được quyết,
+    và dòng cuối {"e":"done","result":...} là kết quả đầy đủ như /analyze. Lỗi đọc file vẫn trả mã HTTP như /analyze (chưa bắt đầu luồng)."""
+    src_b, tpl_b = await _read(source_file, "File dữ liệu"), await _read(template_file, "Mẫu báo cáo")
+    src, src_meta, tpl = _load(src_b, source_file.filename, source_sheet, tpl_b, template_file.filename, template_sheet)
+    q: queue.Queue = queue.Queue()
+
+    def work() -> None:
+        try:
+            res = _analysis(src, src_meta, tpl, q.put)
+            q.put({"e": "step", "i": 4, "status": "end"})
+            q.put({"e": "done", "result": AnalyzeResponse.model_validate(res).model_dump(mode="json")})
+        except VllmError as e:
+            q.put({"e": "error", "message": str(e)})
+        except Exception as e:  # noqa: BLE001 - báo cho giao diện thay vì cắt ngang luồng
+            q.put({"e": "error", "message": f"Lỗi khi phân tích: {e}"})
+        finally:
+            q.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    async def gen():
+        while True:
+            ev = await run_in_threadpool(q.get)
+            if ev is None:
+                return
+            yield json.dumps(ev, ensure_ascii=False) + "\n"
+
+    return StreamingResponse(gen(), media_type="application/x-ndjson", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 @router.post("/sheets")
@@ -136,7 +203,7 @@ async def export(source_file: UploadFile | None = File(None), mapping: str = For
         buf = io.StringIO()
         w = csv.writer(buf)
         w.writerow(head)
-        w.writerows(rows)
+        w.writerows([[("'" + c) if _risky(c) else c for c in r] for r in rows])  # chống chèn công thức khi mở CSV bằng Excel
         body, mime = ("\ufeff" + buf.getvalue()).encode("utf-8"), "text/csv; charset=utf-8"  # BOM: Excel shows Vietnamese correctly
     else:
         from openpyxl import Workbook
@@ -144,8 +211,9 @@ async def export(source_file: UploadFile | None = File(None), mapping: str = For
         ws = wb.active
         ws.title = "Báo cáo"
         ws.append(head)
-        for r in rows:
-            ws.append(r)
+        for i, r in enumerate(rows, start=2):
+            for j, c in enumerate(r, start=1):
+                _put(ws.cell(row=i, column=j), c)
         out = io.BytesIO()
         wb.save(out)
         body, mime = out.getvalue(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -154,9 +222,30 @@ async def export(source_file: UploadFile | None = File(None), mapping: str = For
     return Response(body, media_type=mime, headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fname)}", "X-Exported-Filename": quote(fname)})
 
 
+_NUM_CELL = __import__("re").compile(r"^-?(0|[1-9]\d{0,14})(\.\d+)?$")
+
+
+def _risky(v: str) -> bool:
+    """Ô văn bản mở đầu bằng = + - @ (hoặc tab/xuống dòng) mà không phải số: Excel sẽ hiểu là công thức (chèn công thức, Rule-04)."""
+    return bool(v) and v[0] in "=+-@\t\r" and not _NUM_CELL.match(v)
+
+
+def _put(cell, v: str) -> None:
+    """Số thuần ghi thành ô số (để cộng, lọc, định dạng % được); văn bản dễ bị hiểu là công thức ghi thành chữ có dấu nháy đầu ô."""
+    if v and _NUM_CELL.match(v):
+        cell.value = float(v) if "." in v else int(v)
+    elif _risky(v):
+        cell.value = v
+        cell.data_type = "s"
+        cell.quotePrefix = True
+    else:
+        cell.value = v
+
+
 @router.post("/assist", response_model=AssistResponse)
 async def assist(source_file: UploadFile = File(...), template_file: UploadFile = File(...), mapping: str = Form(...), message: str = Form(""),
-                 history: str = Form("[]"), source_sheet: int = Form(-1), template_sheet: int = Form(-1)):
+                 history: str = Form("[]"), source_sheet: int = Form(-1), template_sheet: int = Form(-1),
+                 journal: str = Form("[]"), focus: str = Form("")):
     """The AI assistant: V-LLM reads the values of every column and proposes links. Proposals only; the user accepts them."""
     src_b, tpl_b = await _read(source_file, "File dữ liệu"), await _read(template_file, "Mẫu báo cáo")
     items = _items(mapping)
@@ -165,6 +254,14 @@ async def assist(source_file: UploadFile = File(...), template_file: UploadFile 
     except ValueError:
         hist = []
     try:
+        jour = json.loads(journal)
+    except ValueError:
+        jour = []
+    try:
+        foc = json.loads(focus) if focus else None
+    except ValueError:
+        foc = None
+    try:
         src = read_generic(src_b, source_file.filename, source_sheet)
         tpl = read_template(tpl_b, template_file.filename, template_sheet)
     except UnsupportedFormatError as e:
@@ -172,9 +269,41 @@ async def assist(source_file: UploadFile = File(...), template_file: UploadFile 
     except InvalidSchemaError as e:
         raise api_error(422, "E_FILE_INVALID_SCHEMA", str(e).partition(": ")[2])
     try:
-        return await run_in_threadpool(convert_assist.assist, src.headers, src.records, tpl, items, message, hist if isinstance(hist, list) else [])
+        return await run_in_threadpool(convert_assist.assist, src.headers, src.records, tpl, items, message, hist if isinstance(hist, list) else [],
+                                     jour if isinstance(jour, list) else [], foc if isinstance(foc, dict) else None)
     except VllmError as e:
         raise api_error(502, "E_AI_UNAVAILABLE", str(e) or "Không gọi được V-LLM")
+
+
+@router.get("/rules")
+def rules_list():
+    """Kho rule chuyển đổi (.md): rule có sẵn + rule đã duyệt trong STORAGE_DIR/rules. Giao diện dùng để chọn rule và dựng form tham số."""
+    return {"rules": [r.public() for r in all_rules().values()], "primitives": PRIMITIVE_DOC}
+
+
+class RuleIn(BaseModel):
+    md: str = Field(min_length=10, max_length=20000)
+    save: bool = False
+
+
+@router.post("/rules/check")
+def rules_check(body: RuleIn):
+    """Kiểm một rule .md (do người hoặc AI viết): đọc được không, primitive có thật không, ví dụ có chạy đúng không.
+    save=true và rule đạt thì lưu vào STORAGE_DIR/rules/<rule_id>.md (không được trùng rule có sẵn)."""
+    try:
+        rule = parse_rule(body.md)
+    except RuleError as e:
+        return {"ok": False, "errors": [str(e)], "rule": None, "saved": False}
+    errors = validate_rule(rule)
+    if not errors and rule.rule_id in all_rules(include_drafts=True) and get_rule(rule.rule_id).builtin:
+        errors = [f"rule_id “{rule.rule_id}” trùng rule có sẵn, hãy đặt tên khác"]
+    saved = False
+    if body.save and not errors:
+        d = user_rules_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{rule.rule_id}.md").write_text(body.md, encoding="utf-8")
+        saved = True
+    return {"ok": not errors, "errors": errors, "rule": rule.public(), "saved": saved}
 
 
 def _saved_out(r: SavedConvert) -> dict:
@@ -201,6 +330,8 @@ def saved_create(body: SavedIn, db: Session = Depends(get_db)):
     row.template_columns_json = json.dumps(body.template_columns, ensure_ascii=False)
     row.mapping_json = json.dumps([m.model_dump() for m in body.mapping], ensure_ascii=False)
     db.commit()
+    from server.app.ai import column_knowledge
+    column_knowledge.remember_mapping([m.model_dump(exclude_none=True) for m in body.mapping])  # cách làm đã duyệt: lần sau AI tái dùng
     return _saved_out(row)
 
 

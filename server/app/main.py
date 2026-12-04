@@ -8,13 +8,14 @@ from server.app.ai.api import mount as mount_ai
 from server.app.core.config import settings
 from server.app.core.paths import frontend_dist_dir, seed_templates
 from server.app.core.database import Base, SessionLocal, engine
-from server.app.models import catalog, convert, cycle, file, mapping, session, version  # noqa: F401  (register tables)
+from server.app.models import catalog, convert, custom_table, cycle, file, mapping, session, version  # noqa: F401  (register tables)
 from server.app.modules.ingestion.router import cycles_router, router as ingest_router
 from server.app.modules.mapping.convert_router import router as convert_router
 from server.app.modules.mapping.router import router as mapping_router
 from server.app.modules.mapping.seed import migrate_schema, seed_default_mapping
 from server.app.modules.reporting.router import router as reporting_router
 from server.app.modules.session.router import router as session_router
+from server.app.modules.tables.router import router as tables_router
 import os
 
 # seed first: catalog/excel_builder read templates, and frozen mode starts with an empty user dir
@@ -35,6 +36,7 @@ app.include_router(mapping_router)
 app.include_router(convert_router)
 app.include_router(session_router)
 app.include_router(reporting_router)
+app.include_router(tables_router)
 mount_ai(app)  # /api/ai/*, /api/risk/assess, /api/agent/ask (phần AI, không dùng DB)
 
 

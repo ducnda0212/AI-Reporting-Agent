@@ -3,6 +3,20 @@ from __future__ import annotations
 
 import re
 
+_EMAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+')
+_PHONE = re.compile(r'(?<![\d])(?:\+?84|0)[\d\s.\-]{8,11}\d(?![\d])')
+
+
+def shape_phone(m: re.Match) -> str:
+    """Số điện thoại -> cùng dạng nhưng chữ số bị che (0922-472-728 -> 0xxx-xxx-xxx): AI vẫn thấy cách viết (dấu cách, gạch, +84) mà không thấy số thật."""
+    t = m.group(0)
+    return t[0] + re.sub(r'\d', 'x', t[1:]) if t[0] != '+' else '+' + re.sub(r'\d', 'x', t[1:])
+
+
+def hide_contact(text: str) -> str:
+    """Email (giữ lại một điểm: có chữ hoa hay không) và số điện thoại luôn bị ẩn trước khi gửi AI (đặc tả AI-P06), kể cả khi không bật ẩn tên; V-LLM còn có bộ lọc nội dung chặn cả lượt khi thấy số điện thoại thật."""
+    return _PHONE.sub(shape_phone, _EMAIL.sub(lambda m: '[email]' if m.group(0) == m.group(0).lower() else '[EMAIL: có chữ hoa]', text or ''))
+
 
 class Masker:
     def __init__(self, enabled: bool = True):
@@ -21,12 +35,12 @@ class Masker:
                 self.back[tag] = n
 
     def mask(self, text: str) -> str:
-        if not self.enabled or not text:
+        if not text:
             return text or ''
-        for n in sorted(self.fwd, key=len, reverse=True):
-            text = re.sub(re.escape(n), self.fwd[n], text, flags=re.I)
-        # email luôn bị ẩn
-        return re.sub(r'[\w.+-]+@[\w-]+\.[\w.-]+', '[email]', text)
+        if self.enabled:
+            for n in sorted(self.fwd, key=len, reverse=True):
+                text = re.sub(re.escape(n), self.fwd[n], text, flags=re.I)
+        return hide_contact(text)  # email và số điện thoại luôn bị ẩn
 
     def unmask(self, value):
         if not self.enabled:

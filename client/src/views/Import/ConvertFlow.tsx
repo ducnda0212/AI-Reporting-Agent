@@ -2,7 +2,8 @@
    Luồng này tách riêng với luồng Jira → 49 cột: state cục bộ, API /api/v1/convert/*, không dùng chung store báo cáo. */
 import { type ChangeEvent, type DragEvent, useEffect, useRef, useState } from 'react';
 import { FileIcon, IcExpand } from '@/components/common/Icons';
-import { analyzeConvert, type ConvAnalysis, type ConvSheet, deleteSaved, listSaved, type SavedConvert, sheetsOf, type Sheets, useSaved } from '@/lib/convert';
+import { analyzeConvertStream, type ConvAnalysis, type ConvEvent, type ConvSheet, deleteSaved, listSaved, type SavedConvert, sheetsOf, type Sheets, useSaved } from '@/lib/convert';
+import { ConvertProgress, tableOf } from './ConvertProgress';
 import { type ParsedFile, pvBytes, pvCol, pvNum, pvParse } from '@/lib/xlsx';
 
 export type Flow = 'jira' | 'any';
@@ -145,7 +146,7 @@ function Slot({ n, title, hint, file, onFile, sheets = [], sheet = -1, onSheet, 
 }
 
 /** Nội dung khung "Chuyển sang mẫu báo cáo khác": hai ô thả file → AI nối cột → màn rà soát. Cặp file có bố cục cột giống một cách chuyển đã lưu thì dùng lại luôn. */
-export function ConvertPanel({ onAnalyzed }: { onAnalyzed: (r: ConvAnalysis, src: File, tpl: File, saved: SavedConvert | null, sheets: Sheets) => void }): JSX.Element {
+export function ConvertPanel({ onAnalyzed, initial = null }: { onAnalyzed: (r: ConvAnalysis, src: File, tpl: File, saved: SavedConvert | null, sheets: Sheets) => void; initial?: { src: File; tpl: File; sheets: Sheets } | null }): JSX.Element {
   const [src, setSrc] = useState<File | null>(null);
   const [tpl, setTpl] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -156,6 +157,7 @@ export function ConvertPanel({ onAnalyzed }: { onAnalyzed: (r: ConvAnalysis, src
   /** Chọn file xong thì hỏi máy chủ các sheet; mặc định chọn sheet giống bảng nhất (không để trang ghi chú đứng trước bị lấy nhầm). */
   const srcRef = useRef<File | null>(null), tplRef = useRef<File | null>(null);
   srcRef.current = src; tplRef.current = tpl;
+  const want = useRef<Sheets | null>(null);
   const onFile = (which: 'src' | 'tpl') => (f: File | null): void => {
     (which === 'src' ? setSrc : setTpl)(f); (which === 'src' ? srcRef : tplRef).current = f; setErr('');
     setSh((s) => ({ ...s, [which]: [] })); setPick((p) => ({ ...p, [which]: -1 }));
@@ -164,23 +166,47 @@ export function ConvertPanel({ onAnalyzed }: { onAnalyzed: (r: ConvAnalysis, src
       void f.arrayBuffer().then(pvParse).then((r) => setPv((v) => (which === 'src' ? srcRef.current : tplRef.current) === f ? { ...v, [which]: r } : v)).catch(() => setPv((v) => ({ ...v, [which]: 'err' })));
     }
     if (f && /\.(xlsx|xlsm)$/i.test(f.name)) {
-      sheetsOf(f).then((r) => { setSh((s) => ({ ...s, [which]: r.sheets })); setPick((p) => ({ ...p, [which]: r.sheets.find((x) => x.best)?.index ?? 0 })); }).catch(() => undefined);
+      sheetsOf(f).then((r) => {
+        const w = want.current?.[which] ?? -1;   // sheet người dùng đã chọn trước khi quay lại
+        if (want.current) want.current = { ...want.current, [which]: -1 };
+        setSh((s) => ({ ...s, [which]: r.sheets }));
+        setPick((p) => ({ ...p, [which]: r.sheets.some((x) => x.index === w) ? w : r.sheets.find((x) => x.best)?.index ?? 0 }));
+      }).catch(() => undefined);
     }
   };
+  /* quay lại từ bước rà soát: nạp lại đúng hai file và sheet đã chọn, giữ nguyên màn xem trước */
+  useEffect(() => {
+    if (!initial) return;
+    want.current = { ...initial.sheets };
+    onFile('src')(initial.src); onFile('tpl')(initial.tpl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [result, setResult] = useState<ConvAnalysis | null>(null);  // có kết quả và đã nhả hết các cặp nối thì mới sang màn duyệt
+  const [events, setEvents] = useState<ConvEvent[]>([]);
+  const pending = useRef<{ r: ConvAnalysis; saved: SavedConvert | null } | null>(null);
   const go = (): void => {
     if (!src || !tpl || busy) return;
-    setBusy(true); setErr('');
-    analyzeConvert(src, tpl, pick)
+    setBusy(true); setErr(''); setResult(null); setEvents([]); pending.current = null;
+    analyzeConvertStream(src, tpl, pick, (e) => setEvents((p) => [...p, e]))
       .then(async (r) => {
         // kho cách chuyển chỉ là tiện ích: lỗi đọc kho không được chặn việc chuyển
         const saved = await listSaved().then((L) => L.find((x) => x.fingerprint === r.fingerprint) ?? null).catch(() => null);
         if (saved) void useSaved(saved.id).catch(() => undefined);
-        onAnalyzed(r, src, tpl, saved, pick);
+        pending.current = { r, saved };
+        setResult(r);
       })
-      .catch((e: Error) => setErr(e.message)).finally(() => setBusy(false));
+      .catch((e: Error) => { setErr(e.message); setBusy(false); });
+  };
+  const finished = (): void => {
+    const p = pending.current;
+    if (!p || !src || !tpl) return;
+    pending.current = null;
+    setBusy(false);
+    onAnalyzed(p.r, src, tpl, p.saved, pick);
   };
   return (
     <div className="cv-body any">
+      {busy && src && tpl ? <ConvertProgress src={tableOf(src.name, pv.src, pick.src)} tpl={tableOf(tpl.name, pv.tpl, pick.tpl)} events={events} result={result} onFinished={finished} /> : <>
       <div className="cv-slots">
         <Slot n={1} title="File dữ liệu" hint="CSV hoặc Excel bất kỳ, không cần là file Jira" file={src} onFile={onFile('src')} sheets={sh.src} sheet={pick.src} parsed={pv.src} onSheet={(i) => setPick((p) => ({ ...p, src: i }))} />
         <Slot n={2} title="Mẫu báo cáo muốn ra" hint="File có dòng tiêu đề các cột cần điền" file={tpl} onFile={onFile('tpl')} sheets={sh.tpl} sheet={pick.tpl} parsed={pv.tpl} onSheet={(i) => setPick((p) => ({ ...p, tpl: i }))} />
@@ -194,10 +220,11 @@ export function ConvertPanel({ onAnalyzed }: { onAnalyzed: (r: ConvAnalysis, src
         </div>
       ) : (
         <div className="cv-act">
-          <span className="cv-hint">AI chỉ đọc tên cột và vài dòng mẫu để đề xuất. Chưa có gì được ghi vào báo cáo cho tới khi bạn duyệt.</span>
+          <span className="cv-hint">AI đọc giá trị từng cột và các ví dụ trong mẫu để đề xuất. Chưa có gì được ghi vào báo cáo cho tới khi bạn duyệt.</span>
           <button type="button" className="btn pri cv-go" disabled={!src || !tpl || busy} onClick={go}><IcSpark />{busy ? 'Đang nối cột…' : 'Để AI nối cột'}</button>
         </div>
       )}
+      </>}
     </div>
   );
 }

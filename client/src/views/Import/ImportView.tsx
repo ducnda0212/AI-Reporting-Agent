@@ -17,8 +17,9 @@ import { FileIcon, IcExpand, IcStroke, IcUpload } from '@/components/common/Icon
 import { ConvertPanel, ConvertSaved, FlowHead, type Flow } from './ConvertFlow';
 import { ConvertReview } from './ConvertReview';
 import { ConvertRun } from './ConvertRun';
-import { endConvert, patchConvert, startConvert, useConvertUi } from '@/store/convertUi';
+import { backToFiles, clearFiles, patchConvert, startConvert, useConvertUi } from '@/store/convertUi';
 import { FilePreviewModal } from './FilePreviewModal';
+import { SavedTables } from '@/views/Custom/SavedTables';
 import { Shimmer, SlidingNumber, useHighlight } from '@/components/common/Fx';
 
 const SYSTEM_MAPPING_ID = 'map_default_pmo_49col';
@@ -176,10 +177,12 @@ function PvCard({ s, embedded = false }: { s: AppState; embedded?: boolean }): J
 }
 
 function PreLoad({ s }: { s: AppState }): JSX.Element {
-  const [flow, setFlow] = useState<Flow>('jira');
+  const files = useConvertUi((x) => x.files);
+  const [flow, setFlowRaw] = useState<Flow>(files ? 'any' : 'jira');
+  const setFlow = (f: Flow): void => { setFlowRaw(f); if (f === 'jira') clearFiles(); };
   const review = useConvertUi((x) => x.review);
   if (review?.step === 'run') return <ConvertRun res={review.res} src={review.src} tpl={review.tpl} sheets={review.sheets} mapping={review.mapping} saved={review.saved} onBack={() => patchConvert({ step: 'review' })} />;
-  if (review) return <ConvertReview res={review.res} src={review.src} tpl={review.tpl} sheets={review.sheets} saved={review.saved} initial={review.draft} onDraft={(draft) => patchConvert({ draft })} onNext={(mapping) => patchConvert({ mapping, step: 'run' })} onBack={endConvert} />;
+  if (review) return <ConvertReview res={review.res} src={review.src} tpl={review.tpl} sheets={review.sheets} saved={review.saved} initial={review.draft} onDraft={(draft) => patchConvert({ draft })} onNext={(mapping) => patchConvert({ mapping, step: 'run' })} onBack={backToFiles} />;
   return (
     <div className="gridwrap gut iv"><div className="iv-wrap">
       <header className="iv-head">
@@ -199,10 +202,10 @@ function PreLoad({ s }: { s: AppState }): JSX.Element {
         </section>
         <section className={'cv-pn any' + (flow === 'any' ? ' on' : '')} aria-label="Chuyển sang mẫu báo cáo khác">
           <FlowHead kind="any" on={flow === 'any'} onPick={() => setFlow('any')} />
-          {flow === 'any' && <ConvertPanel onAnalyzed={(res, src, tpl, saved, sheets) => startConvert(res, src, tpl, saved, sheets)} />}
+          {flow === 'any' && <ConvertPanel initial={files} onAnalyzed={(res, src, tpl, saved, sheets) => startConvert(res, src, tpl, saved, sheets)} />}
         </section>
       </div>
-      <aside className="iv-side cv-recent">{flow === 'jira' ? <Recent s={s} /> : <ConvertSaved />}</aside>
+      <aside className="iv-side cv-recent">{flow === 'jira' ? <Recent s={s} /> : <><ConvertSaved /><SavedTables /></>}</aside>
       <FloatBar s={s} />
     </div></div>
   );
@@ -375,7 +378,8 @@ function PostLoad({ s }: { s: AppState }): JSX.Element {
 
 export function ImportView(): JSX.Element {
   const s = useAppState((x) => x);
+  const cv = useConvertUi((x) => !!x.review || !!x.files);   // đang ở luồng mẫu khác: luôn ở màn chọn file / rà soát, kể cả khi đã có bảng Jira
   if (s.importing) return <Loading s={s} />;
-  if (!s.loaded || s.replaceFile) return <><PreLoad s={s} /><FilePreviewModal /></>;
+  if (!s.loaded || s.replaceFile || cv) return <><PreLoad s={s} /><FilePreviewModal /></>;
   return <PostLoad s={s} />;
 }

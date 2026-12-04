@@ -25,6 +25,7 @@ export interface Field {
   src: string;
   w: number;
   key?: boolean;
+  pinned?: boolean;   // cột ghim bên trái nhưng vẫn sửa được (cột đầu của mẫu riêng); `key` thì còn bị khoá
   required?: boolean;
   opts?: readonly string[];
 }
@@ -356,6 +357,8 @@ export interface AppState {
   weeks: ActiveWeek[];
   activeToday: string;
   sessionId: string | null;
+  /** bảng mẫu riêng đang mở (đã lưu trên máy chủ) */
+  tableId: string | null;
   fileCols: string[];
   fileStats: FileStats | null;
   groups: GroupInfo[];

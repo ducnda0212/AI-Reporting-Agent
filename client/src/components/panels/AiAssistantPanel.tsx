@@ -6,7 +6,9 @@ import { transcribeAudio } from '@/lib/api';
 import { Recorder, voiceIssue, voiceSupported } from '@/lib/voice';
 import { useAutoGrow } from '@/hooks/useAutoGrow';
 import { RawHtml, useChatFlow } from '@/hooks/useChatFlow';
-import { ASKQ } from '@/data/constants';
+import { ASKQ, isCustomTemplate } from '@/data/constants';
+import { tableAsks } from '@/lib/tableAgent';
+import { TableInsight } from '@/views/Custom/TableInsight';
 import { homeData, Launchpad } from '@/views/Assistant/HomeBits';
 import { WeekInsight } from '@/views/Assistant/WeekInsight';
 import { agExamples, exTT } from '@/lib/ai';
@@ -44,13 +46,13 @@ export function Stage({ id, S, s }: { id: string; S: AgStage; s: AppState }): JS
   return (
     <div className="stg agfill">
       <div className="stgh"><b><span className="agsp" aria-hidden="true">✦</span> Agent đã soạn · xem trước</b><span>{S.items.length + ' ô · ' + fields}</span></div>
-      <table className="stgt"><thead><tr><th /><th>Mã DA</th><th>Hiện tại</th><th>Đề xuất</th></tr></thead><tbody>
+      <table className="stgt"><thead><tr><th /><th>{isCustomTemplate() ? 'Dòng' : 'Mã DA'}</th><th>Hiện tại</th><th>Đề xuất</th></tr></thead><tbody>
         {shown.map((x, k) => {
           const rr = s.allRows[x.i], f = fieldById(x.f)!;
           return (
             <tr key={k} className={'agr' + (x.off ? ' off' : '')} style={{ animationDelay: Math.min(k, 9) * 80 + 150 + 'ms' }}>
-              <td><input type="checkbox" data-act="stgTog" data-s={id} data-k={k} checked={!x.off} onChange={() => stgToggle(id, k)} aria-label={'Chọn thay đổi ' + rr.ma} /></td>
-              <td onClick={() => stgGo(x.i, x.f)}><span className="c2code">{rr.ma}</span><small>{f.col + ' · ' + short(f.name)}</small></td>
+              <td><input type="checkbox" data-act="stgTog" data-s={id} data-k={k} checked={!x.off} onChange={() => stgToggle(id, k)} aria-label={'Chọn thay đổi ' + (rr.ma || 'dòng ' + (x.i + 1))} /></td>
+              <td onClick={() => stgGo(x.i, x.f)}><span className="c2code">{rr.ma || 'Dòng ' + (x.i + 1)}</span><small>{f.col + ' · ' + short(f.name)}</small></td>
               <td className="stgf" title={x.from}>{x.kind === 'approve' ? <em>nháp AI</em> : x.from ? x.from : <i>trống</i>}</td>
               <td className="stgn" title={x.to}>{(x.kind === 'approve' ? 'Duyệt: ' : '') + x.to}</td>
             </tr>
@@ -69,6 +71,24 @@ export function Stage({ id, S, s }: { id: string; S: AgStage; s: AppState }): JS
 /** Màn chào của khung Trợ lý AI (phương án G1 đã chốt): cùng bố cục với màn Trợ lý toàn trang, thu gọn cho khung hẹp.
     Lời chào, hai hàng biểu tượng (hỏi nhanh / nhờ Agent soạn), Insight tuần (donut + "Cần chú ý") tính từ bảng, không gọi AI. */
 function Welcome({ s }: { s: AppState }): JSX.Element {
+  return isCustomTemplate() ? <TableWelcome s={s} /> : <PmoWelcome s={s} />;
+}
+
+/** Màn chào cho mẫu riêng: không có Insight tuần, chỉ vài câu hỏi chung theo cột của mẫu. */
+function TableWelcome({ s }: { s: AppState }): JSX.Element {
+  return (
+    <div className="aiwel">
+      <div className="aiwel-hi">
+        <span className="aiwel-orb" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></svg></span>
+        <div><p>Chào bạn,</p><h3>bạn muốn hỏi gì về bảng {rowsOf(s).length} dòng này?</h3></div>
+      </div>
+      <div className="aisugs">{tableAsks().map((x) => <button key={x} type="button" className="aisp" data-act="askIdea" data-q={x} title={x} onClick={() => askSend(x)}><span>{x}</span></button>)}</div>
+      <TableInsight onAsk={askSend} />
+    </div>
+  );
+}
+
+function PmoWelcome({ s }: { s: AppState }): JSX.Element {
   const h = homeData(s), wk = wkName(activeWkOf(s), true);
   return (
     <div className="aiwel">
@@ -209,8 +229,8 @@ export function AiAssistantPanel(): JSX.Element {
     const cut = html.indexOf('<div class="src"');
     return cut > 0 ? <>{raw(html.slice(0, cut))}{insight(k, q, blocks, latest)}{raw(html.slice(cut))}</> : <>{raw(html)}{insight(k, q, blocks, latest)}</>;
   };
-  const asked = L.map((x) => x.q);
-  const Q = ASKQ.filter((x) => !asked.includes(x)).slice(0, 2), D = agExamples(null, rowsOf(s)).filter((x) => !asked.includes(x)).slice(0, 2);
+  const asked = L.map((x) => x.q), custom = isCustomTemplate();
+  const Q = (custom ? tableAsks() : ASKQ).filter((x) => !asked.includes(x)).slice(0, 2), D = custom ? [] : agExamples(null, rowsOf(s)).filter((x) => !asked.includes(x)).slice(0, 2);
   return (
     <PanelShell k="hub" cls="phub phai" label="Trợ lý AI">
       <div className="ph2">
@@ -250,9 +270,9 @@ export function AiAssistantPanel(): JSX.Element {
         </div></div>
       )}
       <div className="aiin">
-        <textarea id="askIn" ref={taRef} rows={1} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hỏi về dữ liệu tuần này…"
+        <textarea id="askIn" ref={taRef} rows={1} value={q} onChange={(e) => setQ(e.target.value)} placeholder={custom ? 'Hỏi về bảng này…' : 'Hỏi về dữ liệu tuần này…'}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(q); } }} />
-        <div className="r"><small className={mic === 'rec' ? 'rec' : ''} role="status">{micMsg || 'Trả lời từ bảng ' + wkName(activeWkOf(s), true).toLowerCase() + ', ghi rõ cột nguồn'}</small>
+        <div className="r"><small className={mic === 'rec' ? 'rec' : ''} role="status">{micMsg || (custom ? 'Trả lời từ bảng đang mở' : 'Trả lời từ bảng ' + wkName(activeWkOf(s), true).toLowerCase() + ', ghi rõ cột nguồn')}</small>
           <button className={'aimic' + (mic === 'rec' ? ' on' : '')} data-act="askMic" aria-label={mic === 'rec' ? 'Dừng ghi âm' : 'Nói để hỏi (Ctrl+M)'} title="Nói để hỏi (Ctrl+M)" disabled={mic === 'busy'} onClick={() => { void toggleMic(); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg></button>
           {flow.revealing ? <button type="button" className="aiskip" data-act="askSkip" aria-label="Hiện hết câu trả lời" title="Hiện hết" onClick={flow.skip}><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /></svg></button> : <button data-act="askSend" aria-label="Gửi" onClick={() => send(q)}>↑</button>}</div>
       </div>

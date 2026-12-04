@@ -8,6 +8,7 @@
   POST /api/ai/draft-col    soạn nháp MỘT cột bất kỳ còn trống (Note, Next Step…) cho nhiều dự án
   POST /api/risk/assess     đánh giá một rủi ro theo bộ tiêu chí
   POST /api/agent/ask       Agent hỏi đáp / đề xuất sửa ô (không tự ghi)
+  POST /api/agent/table     Trợ lý cho mẫu riêng (cột bất kỳ): hỏi đáp / đề xuất sửa ô
   POST /api/agent/title     tiêu đề ngắn cho một cuộc trò chuyện (V-LLM đọc 1–3 câu hỏi đầu)
   POST /api/agent/transcribe  giọng nói -> chữ (V-LLM /v1/audio/transcriptions); thân yêu cầu là file âm thanh thô
   POST /api/import          (cũ) đọc file Jira; đã được /api/v1/ingest/upload thay thế
@@ -24,7 +25,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .. import jira_import
-from . import agent, drafts, rag, risk, speech, titles
+from . import agent, drafts, rag, risk, speech, table_agent, titles
 from .agent import draft_col
 from .llm import VllmError, client
 from .settings import settings
@@ -155,6 +156,28 @@ async def agent_ask(request: Request):
         return err(str(e), 502, e.detail)
 
 
+async def agent_table(request: Request):
+    """Trợ lý cho mẫu riêng: tên cột + các dòng chữ bất kỳ. Chỉ trả lời và đề xuất sửa ô, không ghi."""
+    body = await _json(request)
+    question = (body.get('question') or '').strip()
+    columns, rows = body.get('columns'), body.get('rows')
+    if not question:
+        return err('Thiếu câu hỏi (question).')
+    if len(question) > 500:
+        return err('Câu hỏi dài quá 500 ký tự.')
+    if not isinstance(columns, list) or not columns or not isinstance(rows, list) or not rows:
+        return err('Thiếu columns hoặc rows.')
+    if len(rows) > table_agent.MAX_ROWS or len(columns) > table_agent.MAX_COLS:
+        return err(f'Bảng quá lớn: tối đa {table_agent.MAX_ROWS} dòng, {table_agent.MAX_COLS} cột.')
+    if settings.mode == 'vllm' and settings.problems():
+        return err('; '.join(settings.problems()), 400)
+    history = body.get('history') if isinstance(body.get('history'), list) else None
+    try:
+        return JSONResponse(await run_in_threadpool(table_agent.ask, question, columns, rows, history))
+    except VllmError as e:
+        return err(str(e), 502, e.detail)
+
+
 async def agent_warm(request: Request):
     """Nạp sẵn embeddings cho bảng để câu hỏi đầu tiên không phải chờ. Không bao giờ trả lỗi: nạp không được thì câu hỏi tự nạp lúc cần."""
     rows = (await _json(request)).get('rows')
@@ -222,6 +245,7 @@ routes = [
     Route('/api/risk/assess', risk_assess, methods=['POST']),
     Route('/api/agent/ask', agent_ask, methods=['POST']),
     Route('/api/agent/warm', agent_warm, methods=['POST']),
+    Route('/api/agent/table', agent_table, methods=['POST']),
     Route('/api/agent/title', agent_title, methods=['POST']),
     Route('/api/agent/transcribe', agent_transcribe, methods=['POST']),
 ]

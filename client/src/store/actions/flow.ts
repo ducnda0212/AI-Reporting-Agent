@@ -1,7 +1,8 @@
 /* Luồng 3 bước (Nhập file → Điền & duyệt → Chốt & xuất): nạp file thật qua máy chủ, cấu hình mapping, chuyển màn.
    Dữ liệu bảng chỉ đến từ POST /ingest/upload, GET /sessions/{id} và POST /mapping/recalculate (xem services/api.ts). */
 import { castDraft, type Draft } from 'immer';
-import { FIELDS, setCycle } from '@/data/constants';
+import { FIELDS, isCustomTemplate, setCycle, setTemplateFields } from '@/data/constants';
+import { restoreCustomTable } from '@/lib/customTables';
 import { cellValue, effectiveKind, isRequired } from '@/lib/cell';
 import { foundFromResponse } from '@/lib/importSteps';
 import { toggleTheme, type Theme } from '@/lib/theme';
@@ -53,7 +54,7 @@ export async function initStage1Bootstrap(): Promise<void> {
     const bad = [cyc, hist, maps, vers].find((r) => r.status === 'rejected');
     if (bad && bad.status === 'rejected') toast(d, errMsg(bad.reason));
   }, { track: false }));
-  if (!active || !restore) return;
+  if (!active || !restore) { await restoreCustomTable(); return; }
   try {
     const [res, draft] = await restore;
     await followCycle(res.cycle_id);
@@ -111,6 +112,8 @@ function commit(d: Draft<AppState>, res: IngestResponse, mappings: MappingConfig
     d.sel = null; d.range = null; d.colFilter = {}; d.sort = null; d.search = ''; d.onlyFix = false; d.collapsed = {};
     d.po = z.po; d.find = z.find;
   }
+  d.tableId = null;
+  setTemplateFields(null);   // nạp dữ liệu Jira: về bảng 49 cột chuẩn (nếu đang mở mẫu riêng)
   d.allRows = castDraft(res.rows);
   d.realOnly = true; d.newCodes = 'added'; d.dupMerged = true; d.unsorted = [];
   d.sessionId = res.session_id; d.fileName = res.file_name; d.fileCols = res.file_cols; d.fileStats = res.file_stats;
@@ -308,17 +311,53 @@ export function goStep(n: Step): void {
 }
 
 /** Rail / tab: Bảng, Phiên bản, Nhật ký (và Nhập file). Lần đầu mở Phiên bản tự chạy tour của màn đó. */
+/** Bảng đang mở mẫu riêng (từ luồng "mẫu báo cáo khác"): cấu hình 49 cột chỉ có nghĩa với báo cáo PMO từ Jira nên không mở. Trợ lý AI thì dùng được. */
+function customBlocks(d: Draft<AppState>, what: string): boolean {
+  if (!isCustomTemplate()) return false;
+  toast(d, what + ' chỉ dùng với báo cáo PMO từ Jira. Bảng này là mẫu riêng của bạn; muốn dùng, hãy quay lại Nhập file.');
+  return true;
+}
+/** Rời bảng mẫu riêng để về Nhập file: trả 49 cột chuẩn và bỏ bảng đang mở (bảng đã tải về hoặc còn ở bước 3 thì không mất). */
+function leaveCustomTemplate(d: Draft<AppState>): void {
+  setTemplateFields(null);
+  d.tableId = null;
+  d.allRows = []; d.loaded = false; d.fileName = ''; d.fileCols = []; d.groups = []; d.sel = null; d.range = null; d.colFilter = {}; d.sort = null; d.search = '';
+  d.onlyFix = false; d.collapsed = {}; d.hidden = {}; d.rowSel = {}; d.fmt = {}; d.wrap = {}; d.touched = {}; d.log = []; d.logSeq = 0; d.panel = null;
+  d.askLog = []; d.chatId = ''; d.stages = {};   // bản xem trước trỏ theo dòng/cột của bảng vừa rời
+}
+
 export function setView(v: ViewType): void {
   mutate((d) => {
+    if (v === 'import' && isCustomTemplate()) leaveCustomTemplate(d);
     d.view = v; d.modal = null;
-    if (v === 'ver' && d.loaded && d.tour === null) {
+    if (v === 'ver' && d.loaded && d.tour === null && !isCustomTemplate()) {
       const seen = lsGet(LS.tourVer) !== null;
       if (lsSet(LS.tourVer, '1') && !seen) startTour(d, 'ver');
     }
   });
 }
 
-export function setPanel(p: PanelType): void { mutate((d) => { d.panel = p; }); }
+export function setPanel(p: PanelType): void { mutate((d) => { if (p && p !== 'ai' && customBlocks(d, 'Cấu hình mẫu 49 cột')) return; d.panel = p; }); }
+
+/** Mẫu riêng: tải đúng bảng đang hiện (cột đang hiện, dòng đang lọc / sắp xếp, ô đã sửa) thành .xlsx. */
+export async function exportCustomGrid(): Promise<void> {
+  const s = getState();
+  const { gridRows } = await import('./grid');
+  const { visibleFields, sortRows } = await import('@/lib/grid').then((m) => ({ visibleFields: m.visibleFields, sortRows: m.sortRows }));
+  const { displayText } = await import('@/lib/cell');
+  const { exportTable } = await import('@/lib/convert');
+  const vf = visibleFields(s.hidden), rows = sortRows(gridRows(s), s.sort, s);
+  mutate((d) => toast(d, 'Đang tạo file .xlsx…'));
+  try {
+    const stem = (s.fileName || 'bao-cao').replace(/\.[^.]+$/, '');
+    const { blob, name } = await exportTable(vf.map((f) => f.name), rows.map((r) => vf.map((f) => displayText(r, f, s))), 'xlsx', stem);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name || stem + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    mutate((d) => toast(d, `Đã tải ${rows.length} dòng, ${vf.length} cột`));
+  } catch (e) { mutate((d) => toast(d, 'Chưa tải được: ' + (e as Error).message)); }
+}
 
 export function setModal(m: ModalType): void {
   mutate((d) => {
@@ -332,7 +371,7 @@ export function setModal(m: ModalType): void {
 export function navGo(dir: -1 | 1): void {
   mutate((d) => {
     const i = navTarget(d, dir), t = d.nav.st[i];
-    if (!t) return;
+    if (!t || (isCustomTemplate() && (t.view === 'import' || (t.panel && t.panel !== 'ai')))) return;
     d.nav.ix = i;
     d.view = t.view; d.vlView = t.vlView; d.verSel = t.verSel; d.vlA = t.vlA; d.vlB = t.vlB; d.panel = t.panel;
     d.modal = null; d.menu = null; d.pop = null;
