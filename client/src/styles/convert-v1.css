@@ -129,7 +129,7 @@
 .rn-tbl th{position:sticky;top:0;z-index:2;background:var(--panel);text-align:left;font-size:11.5px;font-weight:600;color:var(--mut);padding:7px 12px;white-space:nowrap;border-bottom:1px solid var(--line);border-right:1px solid var(--line2);max-width:220px;overflow:hidden;text-overflow:ellipsis}
 .rn-tbl td{padding:7px 12px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:cell}
 .rn-tbl td i{font-style:normal;color:var(--mut2)}
-.rn-tbl .rn-n{position:sticky;left:0;z-index:1;background:var(--panel);color:var(--mut);text-align:right;width:44px;min-width:44px;font-size:11.5px;cursor:default}
+.rn-tbl .rn-n{position:sticky;left:0;z-index:1;background:var(--panel);box-shadow:1px 0 0 var(--line);color:var(--mut);text-align:right;width:44px;min-width:44px;font-size:11.5px;cursor:default}
 .rn-tbl th.rn-n{z-index:3}
 .rn-tbl td.rn-e{background:color-mix(in srgb,var(--ai) 12%,transparent)}
 .rn-tbl td.rn-ed{padding:0;outline:2px solid var(--ai);outline-offset:-2px}
@@ -273,7 +273,7 @@
 .rn-act .btn:disabled{opacity:.5;cursor:not-allowed}
 .rn-why{flex:none;margin:-2px 4px 0;font-size:12px;color:var(--mut);line-height:1.5}
 .rn-hint{display:inline-flex;align-items:center;gap:10px}
-.rn-tbl tbody tr:nth-child(even) td:not(.rn-e):not(.rn-ed){background:color-mix(in srgb,var(--panel) 30%,transparent)}
+.rn-tbl tbody tr:nth-child(even) td:not(.rn-e):not(.rn-ed):not(.rn-n){background:color-mix(in srgb,var(--panel) 30%,transparent)}
 .rn-tbl td{transition:background .25s}
 /* Màn loading H29: thẻ ôm vừa nội dung, hai bảng nối sát nhau bên trái, ô AI đang đọc + số đếm + các bước bên phải */
 .cv-row:has(.cp) .cv-pn.any.on{flex:0 1 auto}

@@ -641,10 +641,19 @@ def _fold_txt(s: str) -> str:
     return " " + re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", "".join(c for c in unicodedata.normalize("NFD", str(s or "").lower()) if not unicodedata.combining(c)).replace("đ", "d"))).strip() + " "
 
 
-def _complete_sources(first: str, headers: list[str], text: str, n: int) -> list[str]:
+def _is_num(v) -> bool:
+    try:
+        float(str(v).replace(",", "").strip())
+        return True
+    except ValueError:
+        return False
+
+
+def _complete_sources(first: str, headers: list[str], text: str, n: int, numeric: set[str] | None = None) -> list[str]:
     """AI viết công thức nhiều ô ({0}+{1}+{2}) mà chỉ đưa một cột: tìm các cột còn lại trong lời giải thích của chính AI.
     Một cột được nhận khi mọi từ riêng của tên cột (bỏ từ có ở từ 3 cột trở lên, vd 'Điểm') xuất hiện trọn từ trong lời giải thích.
-    Chỉ nhận khi đủ đúng n cột; thứ tự theo vị trí nhắc trong lời giải thích (cột đầu giữ nguyên)."""
+    Chỉ nhận khi đủ đúng n cột; thứ tự theo vị trí nhắc trong lời giải thích (cột đầu giữ nguyên).
+    Nếu lời giải thích không nhắc cột nào thì lấy các cột cùng từ đầu (vd 'Điểm Ứng dụng', 'Điểm Tài xế', 'Điểm Xe') khi đủ đúng số cần."""
     from collections import Counter
     words = {h: [w for w in _fold_txt(h).split()] for h in headers}
     common = Counter(w for ws in words.values() for w in set(ws))
@@ -665,6 +674,11 @@ def _complete_sources(first: str, headers: list[str], text: str, n: int) -> list
         return all(f" {w} " in rest for w in f[2])
     found = [f for f in found if _alone(f)]
     got = [h for _, h, _ in sorted(found)]
+    if not found:  # lời giải thích không nhắc tên cột nào khác: thử các cột cùng từ đầu với cột đầu (vd "Điểm …")
+        head = _fold_txt(first).split()[:1]
+        sib = [h for h in headers if h != first and head and _fold_txt(h).split()[:1] == head and (numeric is None or h in numeric)]
+        if sib and not any(f" {w} " in hay for h in sib for w in words[h] if common[w] < 3):
+            got = sib  # chỉ nhận khi số cột đúng bằng số ô công thức cần, theo thứ tự cột trong file
     return [first] + got if len(got) == n - 1 else []
 
 
@@ -724,7 +738,9 @@ def decide(item: dict | None, col, headers: list[str], records: list[dict], rule
     if tf["kind"] == "pipeline" and len(sources) < 2 and src:  # công thức nhiều ô nhưng AI chỉ đưa một cột: thử tìm đủ cột trong lời giải thích
         _need = {int(x) for x in re.findall(r"\{(\d+)\}", json.dumps([st for st in tf.get("steps") or [] if st.get("op") in ("template", "calc", "if", "case")], ensure_ascii=False))}
         if _need and max(_need) >= 1:
-            _more = _complete_sources(src, headers, reason + " " + json.dumps(item.get("chi_tiet") or "", ensure_ascii=False), max(_need) + 1)
+            _nums = {h for h in headers if all(_is_num(r.get(h)) for r in records if str(r.get(h) or "").strip())}  # công thức số: chỉ cột số mới được đoán
+            _more = _complete_sources(src, headers, reason + " " + json.dumps(item.get("chi_tiet") or "", ensure_ascii=False), max(_need) + 1,
+                                      numeric=_nums if any(st.get("op") == "calc" for st in tf.get("steps") or []) else set())  # không phải công thức số: không đoán cột cùng tên
             if _more:
                 sources = _more
     if tf["kind"] == "pipeline":  # chuỗi bước dùng {1}, {2}… mà AI không đưa đủ cột nguồn: ra thiếu phần (vd "019 - "), giữ bộ luật
