@@ -19,9 +19,10 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
     if session is None:
         raise api_error(404, "E_SESSION_NOT_FOUND")
     try:
-        return IngestResponse.model_validate_json(session.response_json)
+        res = IngestResponse.model_validate_json(session.response_json)
     except ValidationError:
         raise api_error(409, "E_SESSION_STALE", "Phiên này được lưu theo định dạng cũ, hãy nhập lại file")
+    return res if res.cycle_id else res.model_copy(update={"cycle_id": session.cycle_id})
 
 
 @router.put("/{session_id}/draft")

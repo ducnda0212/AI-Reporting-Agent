@@ -38,6 +38,38 @@ class LockReportRequest(ApiModel):
     log_seq: int = 0
 
 
+class VersionHistoryEntry(ApiModel):
+    at: str = ""
+    by: str = ""
+    a: str = ""  # việc: "Đổi tên", "Sửa ghi chú", "Sửa nhãn", "Đặt làm bản chính thức", "Xoá", "Khôi phục", "Tạo bản sửa"
+    d: str = ""  # chi tiết: "cũ → mới"
+
+
+class VersionPatchRequest(ApiModel):
+    """Sửa thông tin của bản (không đổi nội dung ô). Trường None = giữ nguyên."""
+    by: str
+    title: str | None = Field(default=None, max_length=120)
+    note: str | None = Field(default=None, max_length=2000)
+    tags: list[str] | None = None
+
+
+class VersionActionRequest(ApiModel):
+    by: str
+
+
+class ReviseVersionRequest(ApiModel):
+    """Sửa nội dung một bản đã chốt: lưu thành bản sửa (Bản 2 → 2.1), bản gốc giữ nguyên."""
+    by: str
+    note: str = ""
+    snap: dict[str, str | None] = Field(default_factory=dict)
+    raw_notes: dict[str, str] = Field(default_factory=dict)
+    fmt: dict[str, dict] = Field(default_factory=dict)
+    wrap: dict[str, bool] = Field(default_factory=dict)
+    hidden: dict[str, bool] = Field(default_factory=dict)
+    stats: VersionStats | None = None
+    edits: list[VerEditEntry] = Field(default_factory=list)
+
+
 class ExportExcelRequest(ApiModel):
     version_id: str
     file_name: str = ""
@@ -74,3 +106,11 @@ class VersionOut(ApiModel):
     wrap: dict[str, bool] = Field(default_factory=dict)
     hidden: dict[str, bool] = Field(default_factory=dict)
     edits: list[VerEditEntry] = Field(default_factory=list)
+    title: str = ""
+    tags: list[str] = Field(default_factory=list)
+    official: bool = False  # bản chính thức của tuần (chọn tay, hoặc bản mới nhất khi chưa chọn): dùng để vẽ xu hướng
+    pinned: bool = False  # chính thức do người dùng chọn (không phải mặc định)
+    deleted: bool = False
+    rev: int = 0
+    parent_id: str | None = None
+    history: list[VersionHistoryEntry] = Field(default_factory=list)

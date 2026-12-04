@@ -18,6 +18,7 @@ import logging
 import re
 import time
 import unicodedata
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 
 from . import edit as agent_edit
@@ -43,6 +44,18 @@ MAX_LIST = 12
 MAX_LIMIT = 20
 MAX_GROUPS = 12
 FINISHED = {'hoan thanh', 'da hoan thanh', 'done', 'closed', 'dong', 'da dong', 'huy', 'da huy', 'cancelled', 'canceled'}  # trạng thái không tính là "quá hạn"/"sắp đến hạn"
+# Bước Go-Live / Vận hành (cột AI Lifecycle): dự án đã bàn giao, Jira hay để Status "Monitoring" (quy về "Đang thực hiện") nên hạn cũ không còn là "quá hạn"
+LIVE_STEP = re.compile(r'go ?-? ?live|dua vao van hanh|van hanh, giam sat|van hanh giam sat|toi uu lien tuc')
+
+
+def is_live(r: dict) -> bool:
+    """Dự án đã Go-Live hoặc đang vận hành (theo cột Bước), dù Status vẫn là "Đang thực hiện"."""
+    return bool(LIVE_STEP.search(_norm(r.get('step') or '')))
+
+
+def is_finished(r: dict) -> bool:
+    """Không tính quá hạn / sắp đến hạn: đã xong, đã huỷ, hoặc đã Go-Live / đang vận hành."""
+    return _norm(r.get('status') or '') in FINISHED or is_live(r)
 LIST_CUE = re.compile(r'(?<![a-z0-9])(ghi ro|liet ke|danh sach|xep ra|cho xem|chi tiet|ten|nhung du an nao|la du an nao|la cac du an|dau la)(?![a-z0-9])')
 MAX_GROUPS_LISTED = 6  # đếm theo nhóm kèm danh sách dự án: tối đa ngần này nhóm, mỗi nhóm MAX_PER_GROUP dự án
 MAX_PER_GROUP = 8
@@ -223,11 +236,15 @@ _HELP_RE = re.compile(r'(?<![a-z])(lam duoc gi|lam duoc nhung gi|lam gi duoc|co 
                       r'|giup (duoc )?(gi|nhung gi|viec gi|duoc viec gi)|co the giup gi|co nhung tinh nang|tinh nang gi|huong dan su dung|cach dung)(?![a-z])')
 
 
+# "I.A.3.1 tuần này đã làm được gì" hỏi nội dung báo cáo (ô Đã làm), không hỏi trợ lý làm được gì: câu có mã dự án, "đã làm", "đang làm" hay nói về một tuần
+_REPORT_CUE = re.compile(r'(?<![a-z0-9.])[a-z]+\.[a-z0-9]+\.[a-z0-9]+(?:\.\d+)?(?![a-z0-9])|(?<![a-z])(da lam|dang lam|tuan (nay|truoc|sau|toi|qua|\d+))(?![a-z])')
+
+
 def asks_help(question: str) -> bool:
     """Câu hỏi trợ lý làm được gì ("bạn hỗ trợ được các vấn đề gì", "làm được gì"): trả danh sách chức năng do code dựng, không để V-LLM tự viết
     (V-LLM từng trả một câu "việc nào dưới đây?" mà không kèm danh sách)."""
     q = _norm(question)
-    return len(q) <= 120 and bool(_HELP_RE.search(q))
+    return len(q) <= 120 and bool(_HELP_RE.search(q)) and not _REPORT_CUE.search(q)
 
 
 def is_who(question: str) -> bool:
@@ -279,8 +296,31 @@ def _clean_rows(rows: list) -> list[dict]:
     return out
 
 
+_PEOPLE_SEP = re.compile(r'[,;/\n]+')
+
+
+def _people(cell) -> list[str]:
+    """Ô Phụ trách có thể ghi nhiều người ("PO, Tech lead"): tách thành từng người (bỏ ghi chú trong ngoặc ở cuối tên)."""
+    out = []
+    for n in _PEOPLE_SEP.split(str(cell or '')):
+        n = re.sub(r'\s*\(.*?\)\s*$', '', n).strip()
+        if n and n not in out:
+            out.append(n)
+    return out
+
+
+def _cell_values(r: dict, key: str) -> list[str]:
+    """Các giá trị của một ô: cột Phụ trách tách theo từng người, cột khác là chính giá trị của ô."""
+    return _people(r.get(key)) if key == 'pic' else [r[key]] if r.get(key) else []
+
+
+def _cell_in(r: dict, key: str, vals: list[str]) -> bool:
+    """Ô khớp một trong các giá trị: với Phụ trách là "một trong các người phụ trách của dự án"."""
+    return any(v in vals for v in _cell_values(r, key)) if key == 'pic' else r[key] in vals
+
+
 def _values(rows: list[dict], key: str) -> list[str]:
-    return sorted({r[key] for r in rows if r.get(key)})   # cột mới (bước, ưu tiên) có thể chưa có ở dòng do nơi khác dựng
+    return sorted({v for r in rows for v in _cell_values(r, key)})   # cột mới (bước, ưu tiên) có thể chưa có ở dòng do nơi khác dựng
 
 
 def _resolve(rows: list[dict], key: str, value: str) -> str | None:
@@ -386,8 +426,29 @@ def _has(hay: str, needle: str) -> bool:
     return bool(needle) and bool(re.search(r'(?<![a-z0-9])' + re.escape(needle) + r'(?![a-z0-9])', hay))
 
 
+# Ngày cuối của tuần báo cáo đang xem: hỏi về tuần đã qua (file tháng 11, hôm nay đã sang tháng 12) thì "hôm nay" là cuối tuần đó,
+# để quá hạn / sắp đến hạn tính theo ngày chốt báo cáo như giao diện, không theo đồng hồ máy
+_REF_END: ContextVar[date | None] = ContextVar('_REF_END', default=None)
+_WEEK_END = re.compile(r'(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\s*\)?\s*$')
+
+
+def week_end(week: str, today: date | None = None) -> date | None:
+    """Ngày cuối của nhãn tuần "Tuần 04/11 · 23–30/11" (hoặc "31/10–06/11"); năm lấy theo hôm nay, lùi một năm nếu rơi quá xa về sau."""
+    m = _WEEK_END.search(week or '')
+    if not m:
+        return None
+    t = today or date.today()
+    y = int(m[3]) + (2000 if len(m[3]) == 2 else 0) if m[3] else t.year
+    try:
+        d = date(y, int(m[2]), int(m[1]))
+    except ValueError:
+        return None
+    return d.replace(year=y - 1) if not m[3] and (d - t).days > 180 else d
+
+
 def _today() -> date:
-    return date.today()
+    t, end = date.today(), _REF_END.get()
+    return end if end and end < t else t
 
 
 def _date(s: str) -> date | None:
@@ -403,7 +464,7 @@ def _date(s: str) -> date | None:
 def _pic_in_question(question: str, rows: list[dict]) -> str:
     """Tên người phụ trách (đủ họ tên, từ 2 từ trở lên) xuất hiện trong câu hỏi. Code nhận, không gửi tên cho AI."""
     q = _norm(question)
-    for name in sorted({r['pic'] for r in rows if r['pic']}, key=len, reverse=True):
+    for name in sorted(_values(rows, 'pic'), key=len, reverse=True):   # từng người, không phải cả ô "A, B"
         n = _norm(name)
         if len(n.split()) >= 2 and _has(q, n):
             return name
@@ -476,11 +537,18 @@ def _analyze_spec(conds: dict[str, str], ex: dict, pic: str = '') -> dict:
 PRIORITY_CUE = re.compile(r'(?<![a-z])(uu tien|tam dung|tam hoan|tam ngung|pending|cat giam|cat bot|rut bot|kinh phi|ngan sach|hoan lai|nen dung|nen giu|giu lai|thieu nguoi|thieu nhan su)(?![a-z])')
 
 
+DRAFT_ASK = re.compile(r'^(?:(?:hay|nho|giup|ai|ban|cho|minh|toi)\s+)*(?:soan|dien|viet)(?![a-z])')
+DRAFT_COL = re.compile(r'(?<![a-z])cot (.+?)(?= con trong| con thieu| dang trong| o trong| cho | giup|$)')
+
+
 def _mock_route(question: str, rows: list[dict]) -> dict:
     q = _norm(question)
     if EDIT_WORDS.search(question):
         return {'query': 'edit', 'field': '', 'value': ''}
     ql = question.lower()
+    if DRAFT_ASK.match(q) and not _has(q, 'nhan xet') and not re.search(r'["“”]', question):   # "Soạn nháp cột Note còn trống": lệnh soạn, không phải hỏi nháp chờ duyệt
+        m = DRAFT_COL.search(q)
+        return {'query': 'draft', 'field': '', 'value': '', **({'cot': [m.group(1).strip()]} if m else {})}
     if re.search(r'(?<!\w)nháp(?!\w)|(?<!\w)nhap(?!\w)', ql) or _has(q, 'cho duyet'):  # giữ dấu: "thu nhập" (nhập) không phải "nháp"
         return {'query': 'pending', 'field': '', 'value': ''}
     if PRIORITY_CUE.search(q) and re.search(r'(?<![a-z])(du an|nen|nao)(?![a-z])', q) and not (STATE_PAUSED.search(q) and not _has(q, 'nen')) and not _names_column_value(question, rows):  # dự phòng khi V-LLM không đọc được câu: xin gợi ý ưu tiên / tạm dừng
@@ -766,13 +834,16 @@ def route(question: str, rows: list[dict], timing: dict | None = None, history: 
 
 def _item(r: dict, m: Masker) -> dict:
     return {'code': r['code'], 'name': m.mask(r['name']), 'tien_do': r['progress'], 'rui_ro': r['risk'], 'trang_thai': r['status'], 'nhom': r['group'],
-            'han': r['end'], 'phu_trach': m.mask(r['pic']), 'co_o_nhap_ai_cho_duyet': r['pending']}
+            'han': r['end'], 'phu_trach': m.mask(r['pic']), 'co_o_nhap_ai_cho_duyet': r['pending'],
+            **({'da_go_live': True} if is_live(r) else {})}   # đã bàn giao: hạn cũ không phải "quá hạn"
 
 
 def _project_extra(r: dict, m: Masker | None = None) -> dict:
     """Thông tin thêm khi hỏi về MỘT dự án: bước, ưu tiên, tiến độ gốc trên Jira (trước khi quy đổi). Ô trống thì bỏ."""
     extra = {'buoc': r.get('step', ''), 'uu_tien': r.get('priority', ''), 'tien_do_jira': r.get('jira_progress', ''),
              'subtask': (r.get('subtasks') or '').split('\n', 1)[0]}   # "3/5 subtask đã xong, còn 2 chưa xong"
+    if is_live(r):   # Status Jira "Monitoring" quy về "Đang thực hiện": nói rõ để AI không gọi hạn đã qua là "quá hạn"
+        extra['da_go_live'] = 'Đã Go-Live / đang vận hành: hạn là mốc bàn giao đã qua, không tính quá hạn'
     if m is not None:   # đội ngũ theo vai trò và các cột còn lại của bảng (Domain, Market, Loại dự án, Next Step…): để trả lời được mọi ô của dự án
         extra['doi_ngu'] = m.mask(r.get('team', ''))
         extra['cot_khac'] = {k: m.mask(v) for k, v in (r.get('cells') or {}).items()}
@@ -780,10 +851,16 @@ def _project_extra(r: dict, m: Masker | None = None) -> dict:
 
 
 def _count(rows: list[dict], key: str, empty: str = 'Chưa có') -> dict:
+    """Đếm dự án theo giá trị của cột. Phụ trách: mỗi người được tính một lần cho mỗi dự án họ có tên."""
     out: dict[str, int] = {}
     for r in rows:
-        out[r[key] or empty] = out.get(r[key] or empty, 0) + 1
+        for k in (_cell_values(r, key) or [empty]):
+            out[k] = out.get(k, 0) + 1
     return out
+
+
+def _in_group(r: dict, key: str, k: str, empty: str) -> bool:
+    return k in (_cell_values(r, key) or [empty])
 
 
 def _stats(sel: list[dict]) -> dict:
@@ -792,7 +869,7 @@ def _stats(sel: list[dict]) -> dict:
     if not n:
         return {}
     today = _today()
-    running = [r for r in sel if _norm(r['status']) not in FINISHED]
+    running = [r for r in sel if not is_finished(r)]
     dates = [(r, _date(r['end'])) for r in running]
     overdue = sum(1 for _, d in dates if d and d < today)
     soon = sum(1 for _, d in dates if d and today <= d <= today + timedelta(days=SOON_DAYS))
@@ -869,7 +946,7 @@ def _prioritize(rows: list[dict], m: Masker, spec: dict | None = None) -> dict:
     nên đây là cách xếp để người điều hành cân nhắc, không phải quyết định. Mọi con số và lý do do code tính."""
     today = _today()
     spec = spec or {}
-    running = [r for r in rows if _norm(r['status']) not in FINISHED]
+    running = [r for r in rows if not is_finished(r)]
     cap = spec.get('limit') if isinstance(spec.get('limit'), int) and not isinstance(spec.get('limit'), bool) and spec.get('limit') > 0 else 0
     prot_codes: set[str] = set()  # nhóm người dùng muốn giữ: lọc theo cột rồi lấy các dự án đang chạy khớp
     prot_desc: list[str] = []
@@ -957,10 +1034,10 @@ def _analyze(spec: dict, rows: list[dict], m: Masker) -> dict:
         shown_ = lambda vs: ' hoặc '.join(m.mask(v) if key == 'pic' else v for v in vs)
         if pos.get(key):
             conds.append({'truong': FIELD_LABEL[key], 'gia_tri': shown_(pos[key])})
-            sel = [r for r in sel if r[key] in pos[key]]
+            sel = [r for r in sel if _cell_in(r, key, pos[key])]
         if neg.get(key):
             conds.append({'truong': FIELD_LABEL[key], 'gia_tri': 'khác ' + shown_(neg[key])})
-            sel = [r for r in sel if r[key] not in neg[key]]
+            sel = [r for r in sel if not _cell_in(r, key, neg[key])]
     text = str(spec.get('text') or '').strip()
     if text and not bad:
         nt = _norm(text)
@@ -978,8 +1055,11 @@ def _analyze(spec: dict, rows: list[dict], m: Masker) -> dict:
     no_date = 0
     if due or sort:
         before = len(sel)  # xếp theo hạn hay lọc theo hạn đều chỉ xét dự án còn đang chạy
-        sel = [r for r in sel if _norm(r['status']) not in FINISHED]
+        live = [r['code'] for r in sel if is_live(r) and _norm(r['status']) not in FINISHED]
+        sel = [r for r in sel if not is_finished(r)]
         out['da_loai_du_an_hoan_thanh_hoac_huy'] = before - len(sel)
+        if live:  # Go-Live / vận hành: hạn cũ là mốc bàn giao đã qua, không phải trễ
+            out['da_go_live_khong_tinh_qua_han'] = live[:MAX_SHOWN]
         dated = [(r, _date(r['end'])) for r in sel]
         no_date = sum(1 for _, d in dated if d is None)
         dated = [(r, d) for r, d in dated if d is not None]
@@ -1018,12 +1098,12 @@ def _analyze(spec: dict, rows: list[dict], m: Masker) -> dict:
         if spec.get('list_each') is True and raw_ranked and not spec.get('expand_top'):  # người dùng muốn thấy từng dự án của mỗi nhóm
             named = [(k, v) for k, v in raw_ranked if k != empty] or raw_ranked
             out['du_an_theo_nhom'] = [{'nhom': m.mask(k) if gb == 'pic' else k, 'so_luong': v,
-                                       'du_an': [_item(r, m) for r in [x for x in sel if (x[gb] or empty) == k][:MAX_PER_GROUP]],
+                                       'du_an': [_item(r, m) for r in [x for x in sel if _in_group(x, gb, k, empty)][:MAX_PER_GROUP]],
                                        'con_lai': max(0, v - MAX_PER_GROUP)} for k, v in named[:MAX_GROUPS_LISTED]]
         if spec.get('expand_top') is True and raw_ranked:  # bước hai: các dự án của người/nhóm đứng đầu (đồng hạng thì lấy tất cả)
             named = [(k, v) for k, v in raw_ranked if k != empty] or raw_ranked  # nhóm "Chưa có" không phải người/nhóm đứng đầu
             tops = {k for k, v in named if v == named[0][1]}
-            inside = [r for r in sel if (r[gb] or empty) in tops]
+            inside = [r for r in sel if any(_in_group(r, gb, k, empty) for k in tops)]
             out['mo_rong_nhom'] = ', '.join(m.mask(k) if gb == 'pic' else k for k, v in named if k in tops)
             out['so_luong_mo_rong'] = len(inside)
             out['du_an'] = [_item(r, m) for r in inside[:MAX_LIST]]
@@ -1076,7 +1156,7 @@ def _nhan_xet(rows: list[dict], m: Masker) -> dict:
         if _norm(r['risk']) in ('cao', 'rat cao'):
             why.append('rủi ro cao')
         d = _date(r['end'])
-        if d and d < today and _norm(r['status']) not in FINISHED:
+        if d and d < today and not is_finished(r):
             why.append('quá hạn')
         if why:
             chosen.append((r, why))
@@ -1098,13 +1178,13 @@ def _kiem_tra(rows: list[dict], m: Masker) -> dict:
     today = _today()
     def overdue(r):
         d = _date(r['end'])
-        return bool(d and d < today and _norm(r['status']) not in FINISHED and 'dung tien do' in _norm(r['progress']))
+        return bool(d and d < today and not is_finished(r) and 'dung tien do' in _norm(r['progress']))
     checks = [
         ('Chưa đánh giá mức độ rủi ro', pick(lambda r: not r['risk'])),
         ('Chưa có tiến độ', pick(lambda r: not r['progress'])),
         ('Chậm tiến độ nhưng rủi ro thấp', pick(lambda r: _is_late(r) and _norm(r['risk']) in ('thap', 'rat thap'))),
         ('Quá hạn nhưng ghi đúng tiến độ', pick(overdue)),
-        ('Đang chạy chưa có hạn', pick(lambda r: _norm(r['status']) not in FINISHED and not r['end'].strip())),
+        ('Đang chạy chưa có hạn', pick(lambda r: not is_finished(r) and not r['end'].strip())),
         ('Chưa có nhóm', pick(lambda r: not r['group'])),
         ('Có ô nháp AI chờ duyệt', pick(lambda r: r['pending'])),
     ]
@@ -1322,7 +1402,8 @@ def template(facts: dict) -> str:
         d = facts['du_an']
         ten = f" ({d['name']})" if d.get('name') else ''
         more = ''.join(f", {lab} {d[k]}" for k, lab in (('buoc', 'bước'), ('uu_tien', 'ưu tiên')) if d.get(k)) + (f"; {d['subtask']}" if d.get('subtask') else '')
-        return f"{d['code']}{ten}: tiến độ {d['tien_do'] or 'chưa có'}, mức độ rủi ro {d['rui_ro'] or 'chưa có'}, hạn {d['han'] or 'chưa có'}{more}."
+        live = f" Dự án đã Go-Live / đang vận hành nên hạn {d['han']} là mốc bàn giao, không tính quá hạn." if d.get('da_go_live') and d.get('han') else ''
+        return f"{d['code']}{ten}: tiến độ {d['tien_do'] or 'chưa có'}, mức độ rủi ro {d['rui_ro'] or 'chưa có'}, hạn {d['han'] or 'chưa có'}{more}.{live}"
     if k == 'filter':
         if not facts.get('khop'):
             return f"Chưa tìm thấy giá trị \"{facts.get('hoi')}\" trong cột {facts.get('truong') or 'này'}. Các giá trị hiện có: {', '.join(facts.get('gia_tri_co_san') or []) or 'không có'}."
@@ -1364,6 +1445,9 @@ def template(facts: dict) -> str:
         parts = [_cond_str(c) for c in facts.get('dieu_kien') or []] + ([facts['han']] if facts.get('han') else [])
         cond = ' và '.join(parts)
         note = f" ({facts['so_du_an_khong_co_han']} dự án chưa có hạn nên không xét được.)" if facts.get('so_du_an_khong_co_han') else ''
+        if facts.get('da_go_live_khong_tinh_qua_han'):
+            live = facts['da_go_live_khong_tinh_qua_han']
+            note += f" {', '.join(live)} đã Go-Live / đang vận hành nên không tính quá hạn hay sắp đến hạn."
         g = facts.get('phan_nhom')
         if g:
             if not facts['so_luong']:
@@ -1389,7 +1473,7 @@ def template(facts: dict) -> str:
             head += (f", xếp theo {facts['sap_xep']}" if facts.get('sap_xep') else '') + ': '
         rest = f" và {facts['con_lai_sau_6']} dự án khác" if facts['con_lai_sau_6'] else ''
         return head + ', '.join(codes[:6]) + rest + '.' + note
-    return 'Mình chưa hiểu ý bạn. Bạn thử một việc bên dưới, hoặc nói lại rõ hơn nhé.'
+    return 'Mình chưa hiểu rõ câu hỏi này. Bạn muốn xem số liệu nào trong bảng (cột, dự án hay tuần nào), hay muốn mình sửa ô nào?'
 
 
 def _cond_str(c: dict) -> str:
@@ -1480,12 +1564,13 @@ def check_answer(answer: str, codes: list, facts: dict, rows: list[dict]) -> lis
     problems = []
     allowed = set(_codes_of(facts)) | ({facts['du_an']['code']} if facts.get('du_an') and isinstance(facts['du_an'], dict) else set())
     allowed |= {x['code'] for x in facts.get('du_an') or [] if isinstance(x, dict)}
+    named = allowed | set(facts.get('da_go_live_khong_tinh_qua_han') or [])   # được nêu tên để nói "đã Go-Live, không tính", không phải dự án khớp
     for c in codes:
         if c not in allowed:
             problems.append(f'mã {c} không có trong số liệu')
     known = {r['code'] for r in rows}
     for c in known:  # mã dự án xuất hiện trong câu nhưng không có trong số liệu (khớp cả mã, không khớp phần đầu của mã dài hơn: I.C.1.1 ≠ I.C.1.12)
-        if c not in allowed and re.search(r'(?<![\w.])' + re.escape(c) + r'(?!\w)(?!\.\d)', answer):
+        if c not in named and re.search(r'(?<![\w.])' + re.escape(c) + r'(?!\w)(?!\.\d)', answer):
             problems.append(f'câu trả lời nêu {c} ngoài số liệu')
     facts_txt = json.dumps(facts, ensure_ascii=False)
     nums = _numbers(facts_txt) | {str(len(allowed))}
@@ -1567,11 +1652,14 @@ def ask(question: str, raw_rows: list, fields: list | None = None, history: list
         return {'intent': 'unknown', 'answer': hl['cau_hoi'], 'lead': hl['cau_hoi'], 'codes': [], 'scope': [], 'facts': {'kieu': 'hoi_lai', 'lua_chon': hl['lua_chon']},
                 'route': {'query': 'unknown'}, 'by': 'rule', 'routedBy': 'rule', 'grounded': True, 'warnings': [], 'timing': {}, 'mode': settings.mode}
     t0 = time.time()
+    tok = _REF_END.set(week_end(week))
     try:
         res = _ask(u['question'], raw_rows, fields, history, edit, columns, week)
     except VllmError as e:
         _slow_check(None, t0, e)
         raise
+    finally:
+        _REF_END.reset(tok)
     _slow_check(res, t0)
     if u['notes'] and isinstance(res, dict):
         res['understood'] = u['notes']

@@ -2,7 +2,8 @@
    Không có lỗi chặn (blockers() trống), chỉ xuất Excel 49 cột. Chốt bằng doLock, xuất từ ĐÚNG bản đã chốt bằng doExport (tải file khi chạy trên trình duyệt).
    Chỉ vẽ khi state.modal === 'export'. */
 import { useRef, useState } from 'react';
-import { FIELDS, WK_TXT } from '@/data/constants';
+import { FIELDS, isCustomTemplate, WK_TXT } from '@/data/constants';
+import { TableLockBody } from '@/views/Custom/TableLockBody';
 import { activeWkOf, cellValue, effectiveKind, isRequired } from '@/lib/cell';
 import { diffSnap, snapshot } from '@/lib/versions';
 import { exFields } from '@/lib/xlsx';
@@ -111,5 +112,5 @@ function Body({ s }: { s: AppState }): JSX.Element {
 export function ExportModal(): JSX.Element | null {
   const s = useAppState((x) => x);
   if (s.modal !== 'export') return null;
-  return <div className="ov" data-act="closeModal" onClick={(e) => { if (e.target === e.currentTarget) setModal(null); }}><Body s={s} /></div>;
+  return <div className="ov" data-act="closeModal" onClick={(e) => { if (e.target === e.currentTarget) setModal(null); }}>{isCustomTemplate() ? <TableLockBody /> : <Body s={s} />}</div>;
 }

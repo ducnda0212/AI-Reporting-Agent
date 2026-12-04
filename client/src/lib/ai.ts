@@ -1,6 +1,6 @@
 /* AI: nháp cột AC/AS/AT, khung "AI soạn ra sao", Trợ lý AI + Agent kiểu Rovo. Port từ prototype v4 (lớp cuối cùng).
    Hàm thuần: không ghi lên dòng/state — lệnh sửa bảng chỉ trả về `stagedItems` để store dựng bản xem trước. */
-import { CODE_SRC, FIELDS, PROG_MAP, TODAY } from '@/data/constants';
+import { CODE_SRC, FIELDS, LIVE_STEP, PROG_MAP, TODAY } from '@/data/constants';
 import type { AgStageItem, AiCell, AiFieldId, AskAnswer, CellRef, Field, FieldId, Row, WeekReport } from '@/types';
 import { activeWkOf, aiFieldsOf, cellValue, displayText, fieldById, grpName, isRequired, locked, mapNorm, optsFor, parseVN, weekRangeOf, type CellCtx } from './cell';
 import { needsFix } from './grid';
@@ -185,7 +185,7 @@ const aiText = (r: Row, k: AiFieldId): string => r.ai[k]?.text || '';
 const exPct = (r: Row): number => Math.round((r.done / r.total) * 100);
 /* Trạng thái đã kết thúc: không còn tính chậm / sắp tới hạn theo ngày (dự án xong đúng hạn 15/11 không phải "chậm" vào 25/11). */
 const CLOSED_TT = new Set(['Đã hoàn thành', 'Hủy']);
-const openDue = (r: Row, ctx: CellCtx): Date | null => (CLOSED_TT.has(cv(r, 'tt', ctx) || '') ? null : parseVN(cv(r, 'end', ctx)));
+const openDue = (r: Row, ctx: CellCtx): Date | null => (CLOSED_TT.has(cv(r, 'tt', ctx) || '') || LIVE_STEP.test(cv(r, 'buoc', ctx) || '') ? null : parseVN(cv(r, 'end', ctx)));
 /* Chậm tiến độ: Tiến độ (J) = Chậm, hoặc quá hạn mà chưa xong.
    Có nguy cơ chậm: Tiến độ (J) = Có rủi ro, còn ≤ 14 ngày tới hạn mà chưa xong, hoặc Mức độ rủi ro (AC) = Cao */
 export function exTT(r: Row, ctx: CellCtx): string {
@@ -424,5 +424,5 @@ export function askAnswer(q0: string, ctx: AskCtx): AskResult {
     return { html: (f ? 'Bạn muốn đổi <b>' + esc(nm) + '</b> cho dự án nào, thành gì?' : 'Bạn muốn Agent sửa ô nào, cho dự án nào?')
       + ' Chọn nhanh bên dưới hoặc gõ theo mẫu <i>Đổi Tiến độ của ' + esc(ma) + ' thành Chậm tiến độ</i>. Agent soạn xong sẽ gửi bản xem trước, bạn duyệt mới áp dụng lên bảng.' + agChips(L), act: [], stagedItems: [] };
   }
-  return { html: 'Mình chưa hiểu câu này. Bạn có thể hỏi về dữ liệu tuần này, hoặc nhờ Agent sửa bảng:' + agChips(agExamples(r0, rows)), act: [], stagedItems: [] };
+  return { html: 'Mình chưa hiểu câu này. Bạn muốn xem số liệu nào trong bảng (cột, dự án hay tuần nào), hay muốn Agent sửa ô nào?', act: [], stagedItems: [] };
 }

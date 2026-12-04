@@ -4,7 +4,8 @@
    Dùng chung dữ liệu chat với khung AI bên phải (state.askLog, state.chats). Agent không ghi thẳng vào bảng:
    lệnh sửa chỉ tạo bản xem trước, bảng chỉ đổi khi bấm "Áp dụng". Chỉ gắn khi state.view === 'ai'. */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ASKQ } from '@/data/constants';
+import { ASKQ, isCustomTemplate } from '@/data/constants';
+import { tableAsks } from '@/lib/tableAgent';
 import { agExamples, exTT } from '@/lib/ai';
 import { activeWkOf } from '@/lib/cell';
 import { rowsOf, useAppState } from '@/store';
@@ -20,6 +21,7 @@ import { AgentRun } from '@/components/panels/AgentRun';
 import { History, Stage } from '@/components/panels/AiAssistantPanel';
 import { DraftStage } from '@/components/panels/DraftStage';
 import { InsightPanel } from './InsightPanel';
+import { TableInsight } from '@/views/Custom/TableInsight';
 import { WeekInsight } from './WeekInsight';
 import { weekStats } from '@/lib/weekInsight';
 import { Launchpad, TypedPh, homeData } from './HomeBits';
@@ -151,10 +153,11 @@ export function AssistantView(): JSX.Element {
   };
   const rows = rowsOf(s), wk = wkName(activeWkOf(s), true);
   /* Insight tuần và hai hàng biểu tượng: dữ liệu chung với khung Trợ lý AI (HomeBits.homeData), tính từ bảng, không gọi AI */
-  const { items, groupName, Q, D, ask: T_ASK, edit: T_EDIT } = homeData(s);
-  const wst = ins.open ? { n: 0, late: 0, risk: 0 } : weekStats(items, groupName);   // số cho cột Insight khi thu gọn
-  const phDef = 'Hỏi về dữ liệu ' + wk.toLowerCase() + ' hoặc nhờ Agent sửa bảng…';
-  const phs = [Q[1], 'Tóm tắt ' + wk.toLowerCase() + ' cho tôi', D[2]];
+  const custom = isCustomTemplate();   // mẫu riêng: không có số liệu tuần, Insight hay gợi ý của báo cáo PMO
+  const { items, groupName, Q, D, ask: T_ASK, edit: T_EDIT } = custom ? { items: [], groupName: (k: string) => k, Q: [], D: [], ask: [], edit: [] } : homeData(s);
+  const wst = custom || ins.open ? { n: 0, late: 0, risk: 0 } : weekStats(items, groupName);   // số cho cột Insight khi thu gọn
+  const phDef = custom ? 'Hỏi về bảng này hoặc nhờ Agent sửa ô…' : 'Hỏi về dữ liệu ' + wk.toLowerCase() + ' hoặc nhờ Agent sửa bảng…';
+  const phs = custom ? tableAsks() : [Q[1], 'Tóm tắt ' + wk.toLowerCase() + ' cho tôi', D[2]];
   /* ô hỏi: một thanh kính mờ dùng cho cả màn chào lẫn lúc chat (chat thì cao dần theo nội dung, có chữ mờ thường) */
   const bar = (home: boolean): JSX.Element => (
     <div className={'ah-bar' + (home ? '' : ' ah-cb')}>
@@ -169,7 +172,7 @@ export function AssistantView(): JSX.Element {
     </div>
   );
   /* gợi ý hỏi tiếp: bỏ những câu đã hỏi */
-  const asked = L.map((x) => x.q), FQ = ASKQ.filter((x) => !asked.includes(x)).slice(0, 1), FD = agExamples(null, rows).filter((x) => !asked.includes(x)).slice(0, 2);   // tối đa 3 gợi ý chung, một hàng
+  const asked = L.map((x) => x.q), FQ = (custom ? tableAsks() : ASKQ).filter((x) => !asked.includes(x)).slice(0, 1), FD = custom ? [] : agExamples(null, rows).filter((x) => !asked.includes(x)).slice(0, 2);   // tối đa 3 gợi ý chung, một hàng
   return (
     <section className={'asv' + (side.open ? '' : ' sc') + (drag ? ' dragging' : '') + ' ah' + (L.length === 0 ? ' ah-home' : '')} aria-label="Trợ lý AI" ref={secRef}>
       <div className="ah-blob b1" aria-hidden="true" /><div className="ah-blob b2" aria-hidden="true" /><div className="ah-blob b3" aria-hidden="true" />
@@ -196,11 +199,13 @@ export function AssistantView(): JSX.Element {
               <div className="ah-orb" aria-hidden="true"><i /><u />{SPARK_I}</div>
               <div>
                 <p className="ah-hi">Chào bạn,</p>
-                <h2 className="ah-title">hôm nay bạn muốn xem gì ở {wk.toLowerCase()}?</h2>
+                <h2 className="ah-title">{custom ? 'bạn muốn hỏi gì về bảng này?' : 'hôm nay bạn muốn xem gì ở ' + wk.toLowerCase() + '?'}</h2>
               </div>
             </div>
             {bar(true)}
-            <Launchpad ask={T_ASK} edit={T_EDIT} note={micMsg || undefined} noteClass={mic === 'rec' ? 'mic' : ''} onAsk={askSend} />
+            {custom
+              ? <div className="asv-fu" aria-label="Gợi ý câu hỏi">{micMsg && <small role="status">{micMsg}</small>}{tableAsks().map((t) => <button key={t} className="asv-fc" data-act="askIdea" data-q={t} onClick={() => askSend(t)}>{t}</button>)}</div>
+              : <Launchpad ask={T_ASK} edit={T_EDIT} note={micMsg || undefined} noteClass={mic === 'rec' ? 'mic' : ''} onAsk={askSend} />}
           </div>
         ) : (
           <>
@@ -231,7 +236,7 @@ export function AssistantView(): JSX.Element {
               </div>
             )}
             {bar(false)}
-            <div className={'ah-note' + (mic === 'rec' ? ' mic' : '')} role="status">{micMsg || 'Trả lời từ bảng ' + wk.toLowerCase() + ', ghi rõ cột nguồn'}</div>
+            <div className={'ah-note' + (mic === 'rec' ? ' mic' : '')} role="status">{micMsg || (custom ? 'Trả lời từ bảng đang mở' : 'Trả lời từ bảng ' + wk.toLowerCase() + ', ghi rõ cột nguồn')}</div>
           </>
         )}
       </div>
@@ -243,8 +248,8 @@ export function AssistantView(): JSX.Element {
             {ins.open ? (
               <>
                 <div className="asv-ih">
-                  {L.length === 0 && !showIns
-                    ? <div className="ah-ttl"><b>Insight</b><span className="ah-pill">{wk}</span></div>
+                  {(custom || L.length === 0) && !showIns
+                    ? <div className="ah-ttl"><b>Insight</b>{!custom && <span className="ah-pill">{wk}</span>}</div>
                     : <div><small>Insight</small><b title={fe?.q}>{!fe || !blocks.length ? 'Chưa có số liệu để vẽ' : blocks.length === 1 ? blocks[0].tieu_de : blocks.length + ' insight'}</b></div>}
                   {(L.length > 0 || showIns) && <button type="button" className="asv-sb" aria-label={big ? 'Thu nhỏ panel' : 'Mở rộng panel'} aria-pressed={big} title={big ? 'Thu nhỏ' : 'Mở rộng'} onClick={() => setBig((v) => !v)}>{big ? SHR_I : EXP_I}</button>}
                   <button type="button" className="asv-sb" aria-label="Thu gọn insight" aria-expanded="true" title="Thu gọn" onClick={() => { setBig(false); saveIns({ ...ins, open: false }); }}>{INS_I}</button>
@@ -255,7 +260,8 @@ export function AssistantView(): JSX.Element {
                     meta={(c) => { const r = rows.find((x) => x.ma.toUpperCase() === c.toUpperCase()); return r ? { tt: exTT(r, s), rui: r.ai.rui?.text || '' } : null; }}
                     nameOf={(c) => rows.find((r) => r.ma.toUpperCase() === c.toUpperCase())?.viec || ''}
                     known={(c) => rows.some((r) => r.ma.toUpperCase() === c.toUpperCase())} onCode={(c) => { const r = rows.find((x) => x.ma.toUpperCase() === c.toUpperCase()); if (r) poOpen(r.i); }} />
-                  ) : L.length === 0
+                  ) : custom ? <TableInsight onAsk={askSend} />
+                    : L.length === 0
                     ? <WeekInsight week={wk} items={items} groupName={groupName} onAsk={askSend} />
                     : <div className="asv-ie"><b>Insight sẽ hiện ở đây</b><p>Hỏi về tiến độ, hạn chót, rủi ro, vấn đề trong tuần… Số liệu nào vẽ được sẽ hiện thành thẻ, biểu đồ, bảng, và bạn có thể gõ "dạng cột", "dạng bảng", "ma trận" để đổi.</p></div>}
                 </div>

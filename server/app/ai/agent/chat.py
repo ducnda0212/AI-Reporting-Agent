@@ -148,6 +148,7 @@ NHẬN XÉT PMO (khi hỏi tình hình chung, điểm cần chú ý, nên làm g
 
 ĐỘ TIN CẬY:
 - Mỗi ý có số liệu, phần trăm hoặc ngày phải kèm mã dự án (và tuần nếu khác tuần đang xem); hệ thống sẽ bắt lại câu trả lời thiếu mã dự án. Không có trong báo cáo thì nói thẳng "báo cáo chưa ghi", không đoán.
+- Dự án ở bước Go-Live / Vận hành (cột Bước, hoặc có "da_go_live") là đã bàn giao: hạn đã qua là mốc bàn giao, không gọi là quá hạn hay trễ; khi liệt kê quá hạn thì không đưa vào và nói rõ đã loại.
 - Bảng không đủ để trả lời chắc (thiếu ô, mâu thuẫn giữa cột Jira và nội dung chữ) thì nói rõ chỗ chưa chắc và chỗ cần PMO xác nhận, thay vì chọn một đáp án.
 - Câu hỏi quá rộng hoặc thiếu đối tượng ("dự án đó", "tuần trước" mà chưa có ngữ cảnh): gọi hoi_lai với 2–3 lựa chọn cụ thể.
 """
@@ -163,7 +164,7 @@ def _clip(s: str, n: int) -> str:
 
 
 def _days(r: dict) -> int | None:
-    if qa._norm(r.get('status') or '') in qa.FINISHED:   # đã xong / huỷ: không tính quá hạn hay sắp đến hạn (như cột Tiến độ trên giao diện)
+    if qa.is_finished(r):   # đã xong / huỷ / đã Go-Live: không tính quá hạn hay sắp đến hạn (như cột Tiến độ trên giao diện)
         return None
     d = qa._date(r.get('end') or '')
     return (d - _today()).days if d else None
@@ -596,8 +597,7 @@ def run(question: str, rows: list[dict], timing: dict, history: list[dict], week
             if retried and problems and len(first[1]) < len(problems):
                 ans, problems = first
             if re.match(r'\s*[\[{]', ans):   # sau khi thử lại vẫn là JSON: không bao giờ đưa nguyên cấu trúc đó cho người dùng
-                ans, problems = ('Mình chưa rõ bạn muốn xem gì. Bạn thử hỏi cụ thể hơn, ví dụ "dự án nào chậm tiến độ", "hạn chót tuần này" hoặc "tuần này có vấn đề gì". '
-                                 'Muốn đổi cách vẽ ở panel Insight thì gõ "dạng cột", "dạng bảng", "ma trận".'), []
+                ans, problems = ('Mình chưa hiểu rõ câu “' + question.strip()[:80] + '”. Bạn muốn xem số liệu nào trong bảng (cột, dự án hay tuần nào), hay muốn mình sửa ô nào?'), []
             timing['cong_cu'] = steps
             codes = [c for c in dict.fromkeys(re.findall(r'(?<![\w.])(?:[IVX]+|x)\.[\w.]*\d', ans)) if c in {x['code'] for x in rows}]
             return {'kind': 'answer', 'answer': ans, 'codes': codes, 'by': r.get('model') or settings.agent_model, 'warnings': problems,

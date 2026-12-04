@@ -346,8 +346,9 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
         {list.map((x) => (
           <div className="ix-pc" key={x.ma}>
             <div><small>{code(x.ma)}</small><b>{x.ten || nm(x.ma)}</b></div>
-            {x.nguyen_nhan && <div className="ix-chips"><span className="ix-chip">{'Nguyên nhân: ' + x.nguyen_nhan}</span></div>}
-            {x.tom_tat && <p>{x.tom_tat}</p>}
+            {/* chữ dài là đoạn có tiêu đề, không nhét vào chip (chip không xuống dòng được nên tràn khung) */}
+            {x.nguyen_nhan && <div className="ix-why"><span>Nguyên nhân</span><Clamp text={plainText(x.nguyen_nhan)} /></div>}
+            {x.tom_tat && <div className="ix-why"><span>Tóm tắt</span><Clamp text={plainText(x.tom_tat)} /></div>}
           </div>
         ))}
       </div>
@@ -355,7 +356,16 @@ export function InsightPanel({ blocks, picked, onPick, known, onCode, nameOf, me
     return (
       <div className="ix-col">
         {kpis([{ n: b.dem?.nghiem_trong ?? sev.length, label: 'dự án có vấn đề nghiêm trọng', bg: '#FDE4E1', fg: '#B42318' }, { n: <span style={{ color: '#B54708' }}>{b.dem?.nho ?? minor.length}</span>, label: 'dự án có vấn đề nhỏ', bg: '#FEF1D8' }])}
-        {!!b.nhom?.length && <div className="ix-chips">{b.nhom.map((g) => <span className="ix-chip" key={g.ten} title={g.ma.join(', ')}>{g.so_du_an + ' dự án · ' + g.ten}</span>)}</div>}
+        {!!b.nhom?.length && (
+          <div className="ix-gl"><b>Vấn đề chung của nhiều dự án</b>
+            <ul>{b.nhom.map((g) => (
+              <li key={g.ten}>
+                <span className="ix-gn" title={g.so_nghiem_trong ? g.so_nghiem_trong + ' dự án nghiêm trọng' : undefined}>{g.so_du_an}</span>
+                <div><p>{g.ten}</p><small>{g.ma.join(' · ')}</small></div>
+              </li>))}
+            </ul>
+          </div>
+        )}
         {part('Nghiêm trọng', sev)}{part('Nhỏ', minor)}
       </div>
     );

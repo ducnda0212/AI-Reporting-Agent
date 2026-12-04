@@ -75,6 +75,32 @@ export const FIELDS: Field[] = [
   { col:'AW', id:'w4vd',     name:'Vấn đề, rủi ro và Đề xuất giải pháp', grp:'w4', kind:'future', src:'chưa tới tuần', w:180 }
 ];
 
+/* ---------- Mẫu riêng (luồng "chuyển sang mẫu báo cáo khác") ----------
+   Bảng dùng chung mảng FIELDS, nên mở bảng với mẫu bất kỳ = thay nội dung mảng này bằng các cột của mẫu (kiểu `cfg`: chữ nằm thẳng trên dòng,
+   sửa được, lọc / sắp xếp / ghim / tìm như bình thường) và trả lại 49 cột khi nạp dữ liệu Jira. Không có gì ở máy chủ bị đụng tới. */
+const STD_FIELDS: readonly Field[] = FIELDS.slice();
+const STD_GRP: Record<string, string> = { ...GRP };
+let customTpl = false, fieldsVersion = 0;
+/** Mẫu riêng đang mở trong Bảng (không phải mẫu 49 cột chuẩn)? */
+export const isCustomTemplate = (): boolean => customTpl;
+/** Đổi mỗi lần đổi bộ cột, để nơi nào cache theo cột biết mà tính lại. */
+export const fieldsVer = (): number => fieldsVersion;
+const colName = (i: number): string => { let n = i + 1, s = ''; while (n > 0) { s = String.fromCharCode(65 + ((n - 1) % 26)) + s; n = Math.floor((n - 1) / 26); } return s; };
+/** Mã cột của cột thứ i trong mẫu riêng: c0, c1, … (không đụng mã của 49 cột chuẩn). */
+export const customId = (i: number): FieldId => ('c' + i) as FieldId;
+
+/** names = tên các cột của mẫu riêng; null = về mẫu 49 cột chuẩn. */
+export function setTemplateFields(names: readonly string[] | null): void {
+  customTpl = !!names;
+  fieldsVersion++;
+  const list: Field[] = names
+    ? names.map((n, i): Field => ({ col: colName(i), id: customId(i), name: n || 'Cột ' + (i + 1), grp: i === 0 ? 'pin' : 'info', kind: 'cfg', src: 'cột của mẫu bạn đã thả vào', w: i === 0 ? 150 : 170, pinned: i === 0 }))
+    : STD_FIELDS.slice();
+  FIELDS.splice(0, FIELDS.length, ...list);
+  Object.assign(GRP, names ? { ...STD_GRP, pin: 'Cột đầu', info: 'Các cột của mẫu' } : STD_GRP);
+}
+
+
 export const STATUS_VALUES: readonly string[] = ['Chưa thực hiện','Đang thực hiện','Đã hoàn thành','Tạm dừng','Hủy'];
 
 export const STATUS_MAP: Record<string, string> = { 'TO DO':'Chưa thực hiện', 'OPEN':'Chưa thực hiện', 'BACKLOG':'Chưa thực hiện', 'IN PROGRESS':'Đang thực hiện', 'REOPENED':'Đang thực hiện', 'MONITORING':'Đang thực hiện',
@@ -109,8 +135,8 @@ export const TOURS: Record<TourKey, TourStep[]> = {
   ai: [T_AI],
   exp: [T_EXPORT],
   ver: [
-    { id: 'ver-list', sel: '.vb', view: 'ver', t: 'So sánh 2 bản', b: 'Chọn bản muốn xem và bản để so; thẻ số và biểu đồ cho thấy tình trạng dự án tốt lên hay xấu đi.' },
-    { id: 'ver-saved', sel: '.vlt', view: 'ver', t: 'Các bản đã chốt', b: 'Bấm một bản để xem nhanh tổng quan; “Mở trên bảng” để mở lại bản đó trên bảng tính.' }
+    { id: 'ver-list', sel: '.vm-strip', view: 'ver', t: 'Các tuần trong kỳ', b: 'Mỗi chấm là một bản đã chốt, chấm lớn là bản chính thức của tuần. Bốn thẻ số cho thấy tình trạng dự án qua các tuần.' },
+    { id: 'ver-saved', sel: '.vlt', view: 'ver', t: 'Kho phiên bản', b: 'Bấm một bản để sửa tên, ghi chú, nhãn ở khung bên phải. “Sửa nội dung” mở bản trên bảng tính rồi lưu thành bản sửa; tab Xu hướng so các tuần.' }
   ],
   log: [
     { id: 'log-filter', sel: '.lgbar', view: 'log', t: 'Lọc theo loại', b: 'Nhật ký ghi mọi việc bạn và AI đã làm. Lọc AI, Dữ liệu, Phiên bản, Chỉnh sửa, hoặc chỉ Cảnh báo.' },
@@ -161,6 +187,10 @@ export const FAQ: readonly (readonly [string, string])[] = [
   ['Sửa báo cáo đã chốt thế nào?', 'Vào Phiên bản → chọn bản → “Mở trên bảng”. Chốt lại sẽ thành bản mới, bản cũ giữ nguyên.'],
   ['AI lấy thông tin ở đâu?', 'Từ Progress Report và comment trong file Jira bạn nhập. AI chỉ soạn nháp; bạn duyệt mới vào báo cáo.']
 ];
+
+/** Bước Go-Live / Vận hành (cột AI Lifecycle): dự án đã bàn giao. Jira hay để Status "Monitoring" (quy về "Đang thực hiện"),
+ *  nên hạn đã qua chỉ là mốc bàn giao, không tính "quá hạn" hay "sắp đến hạn". */
+export const LIVE_STEP = /go[\s-]?live|đưa vào vận hành|vận hành, giám sát|tối ưu liên tục/i;
 
 export const PA_LONG: readonly FieldId[] = ['muctieu', 'kpi', 'milestone'];
 

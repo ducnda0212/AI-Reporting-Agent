@@ -17,6 +17,7 @@ import { SelBar } from '@/components/grid/SelBar';
 import { Grid } from '@/components/grid/Grid';
 import { CardBoard } from '@/components/grid/CardBoard';
 import { useGridMode } from '@/store/gridMode';
+import { backToFiles, useConvertUi } from '@/store/convertUi';
 import { PickerPop } from '@/components/grid/PickerPop';
 import { FillHandle } from '@/components/grid/FillHandle';
 import { AgentCursor } from '@/components/grid/AgentCursor';
@@ -35,6 +36,8 @@ import { TplConfigPanel } from '@/components/panels/TplConfigPanel';
 import { Shimmer } from '@/components/common/Fx';
 import { ImportView } from '@/views/Import/ImportView';
 import { VersionsView } from '@/views/Versions/VersionsView';
+import { TableVersions } from '@/views/Custom/TableVersions';
+import { isCustomTemplate } from '@/data/constants';
 import { LogView } from '@/views/Log/LogView';
 import { AssistantView } from '@/views/Assistant/AssistantView';
 
@@ -45,7 +48,7 @@ export function onOutsideClick(ev: MouseEvent): void {
 }
 
 export function App(): JSX.Element {
-  const s = useAppState((x) => x), mode = useGridMode((x) => x.m);
+  const s = useAppState((x) => x), mode = useGridMode((x) => x.m), cvReview = useConvertUi((x) => !!x.review);
   const onImp = !s.restoringSession && (!s.loaded || s.view === 'import' || !!s.importing);
   useKeyboard();
   useGridResize();
@@ -62,14 +65,17 @@ export function App(): JSX.Element {
   const panel = s.view === 'ai' && s.panel === 'ai' ? null : s.panel === 'ai' ? <AiAssistantPanel /> : s.panel === 'aitrace' ? <AiTracePanel /> : s.panel === 'tvcfg' ? <TplConfigPanel /> : null;
   const main = (
     <main>
-      {s.restoringSession ? <div className="restoring" role="status" aria-live="polite"><Shimmer>Đang khôi phục phiên làm việc…</Shimmer></div> : onImp ? <ImportView /> : s.view === 'ver' ? <VersionsView /> : s.view === 'log' ? <LogView /> : s.view === 'ai' ? <AssistantView /> : cards ? <CardBoard /> : <Grid />}
+      {s.restoringSession ? <div className="restoring" role="status" aria-live="polite"><Shimmer>Đang khôi phục phiên làm việc…</Shimmer></div> : onImp ? <ImportView /> : s.view === 'ver' ? (isCustomTemplate() ? <TableVersions /> : <VersionsView />) : s.view === 'log' ? <LogView /> : s.view === 'ai' ? <AssistantView /> : cards ? <CardBoard /> : <Grid />}
       {panel}
     </main>
   );
   return (
     <>
       <TopBar />
-      {onImp ? main : (
+      {onImp && !cvReview ? main : onImp ? (
+        /* bước rà soát của luồng "mẫu báo cáo khác": có Rail bên trái, khung Trợ lý bên phải nằm trong ConvertReview */
+        <div className="shell"><Rail onImport={backToFiles} /><div className="scol">{main}</div></div>
+      ) : (
         <div className="shell">
           <Rail />
           <div className="scol">

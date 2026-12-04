@@ -34,6 +34,17 @@ def cycle_for_date(d: date) -> str:
     raise ValueError(f"no week for {d}")  # unreachable: the rule covers every day
 
 
+_UPDATED = ("updated", "ngay cap nhat", "cập nhật")
+
+
+def cycle_for_records(headers: list[str], records: list[dict[str, str]]) -> str | None:
+    """Kỳ báo cáo của chính file: tuần chứa ngày "Updated" mới nhất. File xuất tháng 11 mở vào tháng 12 vẫn là tuần 4 tháng 11."""
+    from server.app.modules.mapping.normalizer import parse_jira_date
+    cols = [h for h in headers if h.strip().lower().startswith(_UPDATED)]
+    days = [d for r in records for h in cols if (d := parse_jira_date(r.get(h)))]
+    return cycle_for_date(max(days)) if days else None
+
+
 def reference_date(cycle_id: str) -> date:
     """'Today' of the reporting cycle: end of the named week (…_w3), else end of the month."""
     weeks = weeks_for_cycle(cycle_id)

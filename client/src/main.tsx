@@ -8,6 +8,8 @@ import './styles/import-v2.css';
 import './styles/topbar-v2.css';
 import './styles/fx-v2.css';
 import './styles/mac-v3.css';
+import './styles/versions-v2.css';
+import './styles/convert-v1.css';
 
 document.documentElement.classList.add('lite');
 const theme = getStoredTheme();

@@ -2,9 +2,9 @@
    ô nhập giữ nguyên khi gõ; bộ đếm và danh sách cập nhật ngay, tô vàng trên bảng sau 180ms ngừng gõ. Lớp nổi ngoài .gridwrap. */
 import { useEffect, useRef, useState } from 'react';
 import { fieldById, refOf } from '@/lib/cell';
-import { findMatches } from '@/lib/grid';
+import { findColumns, findMatches } from '@/lib/grid';
 import { rowsOf, useAppState } from '@/store';
-import { findClose, findGo, findPick, findSet } from '@/store/actions/grid';
+import { findClose, findColumn, findGo, findPick, findSet } from '@/store/actions/grid';
 import type { FindState } from '@/types';
 import { markParts } from '@/components/grid/Cell';
 
@@ -35,11 +35,11 @@ function FindBody(): JSX.Element {
   });
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const rows = rowsOf(s), Fq = { ...F, q }, list = findMatches({ ...s, find: Fq }, rows), n = list.length;
+  const rows = rowsOf(s), Fq = { ...F, q }, list = findMatches({ ...s, find: Fq }, rows), n = list.length, cols = findColumns(q);
   const cur = s.sel ? list.findIndex((m) => m.i === s.sel!.i && m.f === s.sel!.f) : -1, has = !!q.trim();
   /* đẩy từ khoá vào bảng ngay (trước khi nhảy kết quả) */
   const flush = (): void => { clearTimeout(timer.current); if (q !== F.q) findSet({ q, idx: -1 }); };
-  const go = (d: 1 | -1): void => { flush(); findGo(d); qRef.current?.focus(); };
+  const go = (d: 1 | -1): void => { flush(); if (!n && cols.length) findColumn(cols[0].id); else findGo(d); qRef.current?.focus(); };   // chỉ khớp tên cột: Enter tới cột đầu
   const opt = (k: 'cs' | 'whole' | 'filter', label: string, dis = false): JSX.Element => (
     <label className="fopt"><input type="checkbox" data-act="findOpt" data-k={k} checked={F[k]} disabled={dis} onChange={(e) => { flush(); findSet({ [k]: e.target.checked }); }} />{label}</label>
   );
@@ -58,12 +58,22 @@ function FindBody(): JSX.Element {
             if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); go(e.shiftKey || e.key === 'ArrowUp' ? -1 : 1); }
             else if (e.key === 'Escape') { e.preventDefault(); clearTimeout(timer.current); findClose(); }
           }} />
-        <span className={'fcnt' + (has && !n ? ' no' : '')} id="fcnt" aria-live="polite">{!has ? '' : n ? (cur >= 0 ? cur + 1 + '/' + n : n + ' ô') : 'Không thấy'}</span>
+        <span className={'fcnt' + (has && !n && !cols.length ? ' no' : '')} id="fcnt" aria-live="polite">{!has ? '' : n ? (cur >= 0 ? cur + 1 + '/' + n : n + ' ô') : cols.length ? cols.length + ' cột' : 'Không thấy'}</span>
         <button className="fbtn" id="fprev" data-act="findPrev" title="Tìm trước (Shift+Enter, ↑)" aria-label="Tìm trước" disabled={!n} onClick={() => go(-1)}>↑</button>
         <button className="fbtn" id="fnext" data-act="findNext" title="Tìm tiếp (Enter, ↓)" aria-label="Tìm tiếp" disabled={!n} onClick={() => go(1)}>↓</button>
         <button className="fbtn x" data-act="findClose" title="Đóng (Esc)" aria-label="Đóng tìm kiếm" onClick={findClose}>×</button>
       </div>
       <div id="fbody">
+        {cols.length > 0 && (
+          <div className="fcols" role="list" aria-label="Cột khớp tên">
+            <span>Cột</span>
+            {cols.map((f) => (
+              <button key={f.id} className="fcol" data-act="findCol" data-f={f.id} role="listitem" title={'Tới cột ' + f.name + (s.hidden[f.id] ? ' (đang ẩn, sẽ hiện lại)' : '')} onClick={() => { flush(); findColumn(f.id); }}>
+                <b>{f.col}</b>{markParts(f.name, q, false)}{s.hidden[f.id] && <em>ẩn</em>}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="frow2">{sc('all', 'Cả bảng')}{sc('week', 'Tuần này')}{sc('col', 'Cột đang chọn')}<span className="sp" />{opt('cs', 'Aa')}{opt('whole', 'Cả ô')}</div>
         <div className="frow3">
           <button className={'flink' + (F.all ? ' on' : '')} data-act="findAll" disabled={!has} onClick={() => { flush(); findSet({ all: !F.all }); }}>{(F.all ? '▾' : '▸') + ' Tìm tất cả' + (n ? ' · ' + n : '')}</button>

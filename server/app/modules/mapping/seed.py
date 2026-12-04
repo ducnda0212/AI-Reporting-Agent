@@ -101,10 +101,17 @@ _DRAFT_COLUMNS = {  # session_drafts columns added in Stage 2: name -> DDL
 }
 
 
+_VERSION_COLUMNS = {  # report_versions columns of the version manager (title, tags, official, soft delete, revisions)
+    "title": "VARCHAR NOT NULL DEFAULT ''", "tags_json": "TEXT NOT NULL DEFAULT '[]'", "official": "BOOLEAN NOT NULL DEFAULT 0",
+    "deleted_at": "DATETIME", "rev_no": "INTEGER NOT NULL DEFAULT 0", "parent_id": "VARCHAR",
+    "history_json": "TEXT NOT NULL DEFAULT '[]'",
+}
+
+
 def migrate_schema(engine: Engine) -> None:
     """create_all never alters an existing table: add the columns introduced after a dev DB was created."""
     insp = inspect(engine)
-    wanted = {"ingest_sessions": {"baseline_session_id": "VARCHAR"}, "session_drafts": _DRAFT_COLUMNS}
+    wanted = {"ingest_sessions": {"baseline_session_id": "VARCHAR"}, "session_drafts": _DRAFT_COLUMNS, "report_versions": _VERSION_COLUMNS}
     with engine.begin() as conn:
         for table, columns in wanted.items():
             if not insp.has_table(table):

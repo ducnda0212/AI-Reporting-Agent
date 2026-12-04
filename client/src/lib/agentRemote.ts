@@ -3,7 +3,7 @@
    (`intentCommand` đổi ý định thành lệnh chuẩn cho lib/ai.ts). Luật từ khóa (`keepLocal`, lib/ai.ts) chỉ còn là dự phòng khi V-LLM tắt hoặc lỗi. */
 import type { AgentAnswer, AgentFacts, AgentRow, AgentTurn, FactAnalysis, FactBucket, FactPassage, FactProject } from './api';
 import type { AskMessage, Row, WeekKey } from '@/types';
-import { CODE_SRC, WK_TXT } from '@/data/constants';
+import { CODE_SRC, TODAY, WK_TXT } from '@/data/constants';
 import { slotHtml } from './insight';
 
 /** Backend nhận tối đa 300 dòng và câu hỏi tối đa 500 ký tự. */
@@ -204,11 +204,11 @@ function rpPeek(raw: string): string {
 /** Điều đáng chú ý của chính dự án, tính từ số liệu: mâu thuẫn giữa trạng thái và tiến độ, quá hạn / sắp hạn, chưa đánh giá rủi ro. */
 function projNotes(p: FactProject): string {
   const out: [Tone, string][] = [];
-  const done = /hoàn thành|done|xong|closed/i.test(p.trang_thai || ''), late = /chậm|trễ/i.test(p.tien_do || '') && !/nguy cơ/i.test(p.tien_do || '');
+  const done = /hoàn thành|done|xong|closed/i.test(p.trang_thai || '') || !!p.da_go_live, late = /chậm|trễ/i.test(p.tien_do || '') && !/nguy cơ/i.test(p.tien_do || '');
   if (done && late) out.push(['w', 'Trạng thái ghi "' + p.trang_thai + '" nhưng tiến độ vẫn là "' + p.tien_do + '". Nên đối chiếu lại.']);
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((p.han || '').trim());
   if (m && !done) {
-    const days = Math.round((new Date(+m[3], +m[2] - 1, +m[1]).getTime() - new Date().setHours(0, 0, 0, 0)) / 864e5);
+    const days = Math.round((new Date(+m[3], +m[2] - 1, +m[1]).getTime() - new Date(TODAY).setHours(0, 0, 0, 0)) / 864e5);
     if (days < 0) out.push(['e', 'Quá hạn ' + -days + ' ngày (hạn ' + p.han + ').']);
     else if (days <= 14) out.push(['w', 'Còn ' + days + ' ngày tới hạn (' + p.han + ').']);
   }
@@ -465,7 +465,7 @@ const CAPS: { t: string; qs: string[] }[] = [
   { t: 'Soạn và kiểm tra', qs: ['Soạn nhận xét PMO ngắn cho tuần này', 'Soạn nháp các ô còn trống', 'Bảng còn thiếu gì trước khi chốt?'] },
   { t: 'Sửa bảng (xem trước, bấm Áp dụng mới đổi)', qs: ['Cột Domain điền được không?', 'Ẩn cột note đi', 'Chốt báo cáo'] },
 ];
-const chipBtns = (qs: string[], mark = '↳'): string => '<div class="fx-fu">' + qs.map((t, k) => '<button type="button" data-act="askIdea" data-q="' + esc(t) + '" style="--i:' + k + '"><span aria-hidden="true">' + mark + '</span>' + esc(t) + '</button>').join('') + '</div>';
+const chipBtns = (qs: string[], mark = '↳'): string => '<div class="fx-fu">' + qs.map((t, k) => '<button type="button" data-act="askIdea" data-q="' + esc(t) + '" style="--i:' + k + '"><span class="mk" aria-hidden="true">' + mark + '</span><span class="fl">' + esc(t) + '</span></button>').join('') + '</div>';
 function capsCard(groups: { t: string; qs: string[] }[]): string {
   return '<div class="hp">' + groups.map((g) => '<div class="hp-g"><div class="hp-t">' + esc(g.t) + '</div>' + chipBtns(g.qs) + '</div>').join('') + '</div>';
 }
@@ -473,8 +473,8 @@ function capsCard(groups: { t: string; qs: string[] }[]): string {
 /** Phần "chi tiết" dưới câu dẫn, dựng từ số liệu backend: danh sách dự án, thống kê, đoạn nguồn. Rỗng khi không có gì để hiện. */
 function details(f: AgentFacts, byCode: Map<string, number>, aiText: boolean): string {
   if (f.kieu === 'help') return f.ve === 'who' ? '' : capsCard(CAPS);
-  if (f.kieu === 'unknown') return capsCard(CAPS.slice(0, 3));
-  if (f.kieu === 'hoi_lai') return f.lua_chon?.length ? chipBtns(f.lua_chon, '✦') : capsCard(CAPS.slice(0, 3));
+  if (f.kieu === 'unknown') return '';   // chưa hiểu thì chỉ nói chưa rõ phần nào và hỏi lại, không đưa danh sách câu hỏi dựng sẵn
+  if (f.kieu === 'hoi_lai') return f.lua_chon?.length ? chipBtns(f.lua_chon, '✦') : '';
   if (f.kieu === 'summary') {
     let h = f.phan_tich?.so_du_an ? analytics(f) : statRow('Tiến độ', f.theo_tien_do || {}, progressTone) + statRow('Mức độ rủi ro', f.theo_muc_do_rui_ro || {}, riskTone);
     const cham = f.du_an_cham || [];

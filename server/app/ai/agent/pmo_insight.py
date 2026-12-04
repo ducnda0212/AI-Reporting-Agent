@@ -17,7 +17,7 @@ SOON_DAYS = 14
 
 
 def _active(r: dict) -> bool:
-    return qa._norm(r.get('status') or '') not in qa.FINISHED
+    return not qa.is_finished(r)
 
 
 def _tier(r: dict) -> str:
@@ -40,9 +40,10 @@ def overview(rows: list[dict], m, today: date) -> dict:
         by_day[d].append(r['code'])
     people: dict[str, dict] = defaultdict(lambda: {'ma': [], 'cham_hoac_nguy_co': 0})
     for r in rows:
-        who = m.mask(str(r.get('pic') or '').strip())
-        if who and _active(r):
-            p = people[who]
+        if not _active(r):
+            continue
+        for name in qa._people(r.get('pic')):   # ô Phụ trách có thể ghi nhiều người (PO, Tech lead): tính tải cho từng người
+            p = people[m.mask(name)]
             p['ma'].append(r['code'])
             p['cham_hoac_nguy_co'] += _tier(r) in (LATE, RISK)
     crowd = sorted(({'nguoi': w, 'so_du_an': len(p['ma']), 'so_du_an_cham_hoac_nguy_co': p['cham_hoac_nguy_co'], 'ma': p['ma']} for w, p in people.items() if len(p['ma']) >= 2),

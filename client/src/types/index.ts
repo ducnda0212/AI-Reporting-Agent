@@ -25,6 +25,7 @@ export interface Field {
   src: string;
   w: number;
   key?: boolean;
+  pinned?: boolean;   // cột ghim bên trái nhưng vẫn sửa được (cột đầu của mẫu riêng); `key` thì còn bị khoá
   required?: boolean;
   opts?: readonly string[];
 }
@@ -188,7 +189,22 @@ export interface VersionItem {
   hidden?: Record<string, boolean>;
   /** Các lần sửa ghi lại lúc chốt bản. */
   edits?: VerEdit[];
+  /* quản lý bản trên hệ thống (không phải AI) */
+  /** Tên đặt cho bản; trống thì hiện "Bản N". */
+  title?: string;
+  tags?: string[];
+  /** Bản chính thức của tuần (dùng vẽ xu hướng): chọn tay (`pinned`) hoặc mặc định là bản mới nhất. */
+  official?: boolean;
+  pinned?: boolean;
+  /** Đã xoá mềm: chỉ hiện ở mục "Đã xoá", khôi phục được. */
+  deleted?: boolean;
+  /** Bản sửa nội dung: 0 = bản chốt, 1 = Bản N.1… */
+  rev?: number;
+  parent_id?: string | null;
+  history?: VerHistory[];
 }
+/** Một lần sửa thông tin của bản (tên, ghi chú, nhãn, chính thức, xoá / khôi phục, tạo bản sửa). */
+export interface VerHistory { at: string; by: string; a: string; d: string }
 /** Một lần sửa trong mốc chỉnh sửa của bản (`day` dạng "dd/mm/…"). */
 export interface VerEdit { t: string; day?: string; a: string; o: string; d: string }
 
@@ -240,6 +256,8 @@ export interface IngestResponse {
   success: boolean;
   session_id: string;
   file_name: string;
+  /** Kỳ báo cáo của phiên (YYYY_MM_wN): máy chủ lấy theo ngày Updated mới nhất trong file, không theo ngày máy. */
+  cycle_id?: string;
   is_duplicate_file: boolean;
   file_stats: FileStats;
   file_cols: string[];
@@ -283,6 +301,7 @@ export interface LockReportIn {
   fmt: Record<string, CellFormat>; wrap: Record<string, boolean>; hidden: Record<string, boolean>;
   stats: VersionItem['stats']; edits?: VerEdit[]; log_seq: number;
 }
+export type ReviseVersionIn = Pick<LockReportIn, 'by' | 'note' | 'snap' | 'raw_notes' | 'fmt' | 'wrap' | 'hidden' | 'stats'> & { edits?: VerEdit[] };
 export interface ExportExcelIn {
   version_id: string; file_name?: string; ex_cols?: 'vis' | 'all'; hidden?: Record<string, boolean>;
   only_current_week?: boolean; append_override_note?: boolean;
@@ -338,6 +357,8 @@ export interface AppState {
   weeks: ActiveWeek[];
   activeToday: string;
   sessionId: string | null;
+  /** bảng mẫu riêng đang mở (đã lưu trên máy chủ) */
+  tableId: string | null;
   fileCols: string[];
   fileStats: FileStats | null;
   groups: GroupInfo[];
@@ -425,6 +446,13 @@ export interface AppState {
   vbB: string | null;
   vbMore: boolean;
   openedVer: string | null;
+  /* màn Phiên bản: tab Kho / Xu hướng, lọc theo tuần · nhãn · đã xoá, bản đã xoá (lấy riêng), bản đang sửa nội dung */
+  vmTab: 'lib' | 'trend';
+  vmWk: WeekKey | 'all' | 'trash';
+  vmTag: string | null;
+  verTrash: VersionItem[];
+  /** "Sửa nội dung": id bản đang mở trên bảng để lưu thành bản sửa (Bản 2 → 2.1). */
+  reviseOf: string | null;
   lockBy: string;
   lockMsg: string | null;
   exported: string | null;

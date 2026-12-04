@@ -121,14 +121,18 @@ def _prd_link(issue: dict) -> str:
     return ""
 
 
-def _tt1(status: str, progress: str, due: date | None, ref: date | None) -> str:
+# Go-Live / operating step: delivered (Jira keeps Status "Monitoring" -> "Đang thực hiện"), a past due date is the hand-over, not a delay
+LIVE_STEP = re.compile(r"go[\s-]?live|đưa vào vận hành|vận hành, giám sát|tối ưu liên tục", re.I)
+
+
+def _tt1(status: str, progress: str, due: date | None, ref: date | None, step: str = "") -> str:
     """TRẠNG THÁI 1 (AA): status combined with timing (Due date vs the report date) and Tiến độ."""
     if not status:
         return ""
     if status in ("Hủy", "Tạm dừng"):
         return status
     late = progress == "Chậm tiến độ"
-    overdue = bool(due and ref and due < ref)
+    overdue = bool(due and ref and due < ref) and not LIVE_STEP.search(step or "")
     if status == "Chưa thực hiện":
         return "Chưa thực hiện Chậm tiến độ" if overdue else "Trong kế hoạch"
     if status == "Đã hoàn thành":
@@ -238,7 +242,7 @@ def map_jira_issue_to_row(
         "po": _get(issue, *src("po", ("Custom field (PO)", "Custom field (Product manager)"))),
         "swe": _developers(issue),
         "prio": _get(issue, *src("prio", ("Priority", "Custom field (Priority)"))),
-        "tt1": _tt1(status, progress, due, ref_date),
+        "tt1": _tt1(status, progress, due, ref_date, normalize_phase(raw_phase, mp.phase, mp.bucket)),
         "link": _prd_link(issue), **blocks,
     }
     # A column the mapping points at another Jira column takes that column's cleaned text over the built-in parser;

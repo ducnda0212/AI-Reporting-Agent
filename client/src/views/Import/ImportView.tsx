@@ -1,6 +1,6 @@
 /* Bước 1 · Nhập file: dữ liệu thật từ máy chủ (upload, lịch sử, mở lại phiên) + cấu hình mapping (mpBar) và đổi nguồn cột (mapQuick).
    Ba trạng thái: trước khi nạp, đang đọc, đã nạp. */
-import { type ChangeEvent, type DragEvent, useRef } from 'react';
+import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
 import { FIELDS } from '@/data/constants';
 import { displayText, fieldById } from '@/lib/cell';
 import { importFound, importResults } from '@/lib/importSteps';
@@ -11,9 +11,15 @@ import {
   mpSetDefault, mpUpdateProfile, pvGo, pvSetFs, pvSetSheet, pvStage, reopenSession, setImpF, setReplaceFile, skipImportWait, srcBase
 } from '@/store/actions/flow';
 import { verOpen, wkName } from '@/store/actions/versions';
+import { vKey, vNum } from '@/lib/versions';
 import type { AppState, Field, FieldId, PreviewFile, PreviewSheet, Row } from '@/types';
 import { FileIcon, IcExpand, IcStroke, IcUpload } from '@/components/common/Icons';
+import { ConvertPanel, ConvertSaved, FlowHead, type Flow } from './ConvertFlow';
+import { ConvertReview } from './ConvertReview';
+import { ConvertRun } from './ConvertRun';
+import { backToFiles, clearFiles, patchConvert, startConvert, useConvertUi } from '@/store/convertUi';
 import { FilePreviewModal } from './FilePreviewModal';
+import { SavedTables } from '@/views/Custom/SavedTables';
 import { Shimmer, SlidingNumber, useHighlight } from '@/components/common/Fx';
 
 const SYSTEM_MAPPING_ID = 'map_default_pmo_49col';
@@ -89,7 +95,7 @@ function FloatBar({ s }: { s: AppState }): JSX.Element | null {
 
 /** "Lần nhập gần nhất": lịch sử thật từ máy chủ; mở lại một phiên không cần tải file lên lần nữa. */
 function Recent({ s }: { s: AppState }): JSX.Element {
-  const L = s.impHist[0], mine = s.versions.filter((v) => v.snap && v.mine).slice(0, 3);
+  const L = s.impHist[0], mine = s.versions.filter((v) => v.snap && v.mine && !v.deleted).slice(0, 3);
   const kind = (name: string): 'csv' | 'xls' => (/\.(xlsx|xlsm)$/i.test(name) ? 'xls' : 'csv');
   return (
     <>
@@ -115,7 +121,7 @@ function Recent({ s }: { s: AppState }): JSX.Element {
         <section className="iv-card" aria-labelledby="iv-saved-h">
           <h2 id="iv-saved-h" className="iv-h2">Bản đã chốt trên hệ thống</h2>
           <ul className="iv-old">{mine.map((v) => (
-            <li key={v.wk + v.v}><button onClick={() => verOpen(v.wk + '|' + v.v)}><span><b>{'v' + v.v}</b>{' ' + wkName(v.wk, true)}</span><small>{'chốt ' + v.at + ' · ' + v.by}</small></button></li>
+            <li key={vKey(v)}><button onClick={() => verOpen(vKey(v))}><span><b>{'v' + vNum(v)}</b>{' ' + wkName(v.wk, true)}</span><small>{'chốt ' + v.at + ' · ' + v.by}</small></button></li>
           ))}</ul>
         </section>
       )}
@@ -171,19 +177,35 @@ function PvCard({ s, embedded = false }: { s: AppState; embedded?: boolean }): J
 }
 
 function PreLoad({ s }: { s: AppState }): JSX.Element {
+  const files = useConvertUi((x) => x.files);
+  const [flow, setFlowRaw] = useState<Flow>(files ? 'any' : 'jira');
+  const setFlow = (f: Flow): void => { setFlowRaw(f); if (f === 'jira') clearFiles(); };
+  const review = useConvertUi((x) => x.review);
+  if (review?.step === 'run') return <ConvertRun res={review.res} src={review.src} tpl={review.tpl} sheets={review.sheets} mapping={review.mapping} saved={review.saved} onBack={() => patchConvert({ step: 'review' })} />;
+  if (review) return <ConvertReview res={review.res} src={review.src} tpl={review.tpl} sheets={review.sheets} saved={review.saved} initial={review.draft} onDraft={(draft) => patchConvert({ draft })} onNext={(mapping) => patchConvert({ mapping, step: 'run' })} onBack={backToFiles} />;
   return (
     <div className="gridwrap gut iv"><div className="iv-wrap">
       <header className="iv-head">
-        <h1 className="iv-h1">{s.replaceFile ? 'Thay file Jira' : 'Nhập file Jira'}</h1>
+        <h1 className="iv-h1">{flow === 'any' ? 'Chuyển sang mẫu báo cáo khác' : s.replaceFile ? 'Thay file Jira' : 'Nhập file Jira'}</h1>
+        <p className="iv-lead">Hai luồng riêng, không ảnh hưởng nhau. Bấm vào luồng bạn cần, khung đó sẽ mở rộng để thả file.</p>
       </header>
-      <div className="iv-cols">
-        <div className="iv-main">
-          <Drop s={s} />
-          {s.replaceFile && <button className="iv-more" onClick={() => setReplaceFile(false)}>{'Giữ file đang dùng: ' + s.fileName}</button>}
-          {s.pv?.done && <PvCard s={s} />}
-        </div>
-        <aside className="iv-side"><Recent s={s} /></aside>
+      <div className="cv-row">
+        <section className={'cv-pn jira' + (flow === 'jira' ? ' on' : '')} aria-label="Báo cáo PMO từ Jira">
+          <FlowHead kind="jira" on={flow === 'jira'} onPick={() => setFlow('jira')} />
+          {flow === 'jira' && (
+            <div className="cv-body">
+              <Drop s={s} />
+              {s.replaceFile && <button className="iv-more" onClick={() => setReplaceFile(false)}>{'Giữ file đang dùng: ' + s.fileName}</button>}
+              {s.pv?.done && <PvCard s={s} />}
+            </div>
+          )}
+        </section>
+        <section className={'cv-pn any' + (flow === 'any' ? ' on' : '')} aria-label="Chuyển sang mẫu báo cáo khác">
+          <FlowHead kind="any" on={flow === 'any'} onPick={() => setFlow('any')} />
+          {flow === 'any' && <ConvertPanel initial={files} onAnalyzed={(res, src, tpl, saved, sheets) => startConvert(res, src, tpl, saved, sheets)} />}
+        </section>
       </div>
+      <aside className="iv-side cv-recent">{flow === 'jira' ? <Recent s={s} /> : <><ConvertSaved /><SavedTables /></>}</aside>
       <FloatBar s={s} />
     </div></div>
   );
@@ -356,7 +378,8 @@ function PostLoad({ s }: { s: AppState }): JSX.Element {
 
 export function ImportView(): JSX.Element {
   const s = useAppState((x) => x);
+  const cv = useConvertUi((x) => !!x.review || !!x.files);   // đang ở luồng mẫu khác: luôn ở màn chọn file / rà soát, kể cả khi đã có bảng Jira
   if (s.importing) return <Loading s={s} />;
-  if (!s.loaded || s.replaceFile) return <><PreLoad s={s} /><FilePreviewModal /></>;
+  if (!s.loaded || s.replaceFile || cv) return <><PreLoad s={s} /><FilePreviewModal /></>;
   return <PostLoad s={s} />;
 }

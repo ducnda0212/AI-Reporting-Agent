@@ -147,7 +147,8 @@ describe('InsightPanel: nhiều kiểu vẽ', () => {
     expect(v).toContain('Nghiêm trọng (1)');
     expect(v).toContain('Nhỏ (1)');
     expect(v).toContain('Chờ hạ tầng');
-    expect(v).toContain('Nguyên nhân: chờ GPU');
+    expect(v).toContain('<span>Nguyên nhân</span><p class="ix-clamp">chờ GPU</p>');   // đoạn có tiêu đề, không nhét vào chip
+    expect(v).toContain('ix-gn'); expect(v).not.toContain('2 dự án · Chờ hạ tầng');   // nhóm vấn đề chung là danh sách
   });
   it('ưu tiên: ma trận tác động × cấp bách có ô đánh dấu, thẻ dự án có chip tiêu chí / ưu tiên / cảnh báo', () => {
     const h = panel([UU]);

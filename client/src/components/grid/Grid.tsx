@@ -2,7 +2,7 @@
    Header 2 tầng màu nhóm, dòng nhóm (số chậm, fixGo), cột ghim (ô tick, Mã DA, Công việc), tay kéo cao dòng.
    Mọi thao tác chuột của ô đi qua một bộ xử lý chung trên .gridwrap (như data-act của prototype). */
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { FIELDS, GRP } from '@/data/constants';
+import { FIELDS, fieldsVer, GRP, isCustomTemplate } from '@/data/constants';
 import { activeWkOf, cellValue, ck, fieldById, grpName } from '@/lib/cell';
 import { groupedRows, headerWidth, scopeHas, selKeys, sortRows, tplColor, visibleFields } from '@/lib/grid';
 import { rowsOf, useAppState } from '@/store';
@@ -21,8 +21,9 @@ const EYE_OFF = <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stro
 const FLT_IC = <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18l-7 8.5V20l-4-2v-5.5z" /></svg>;
 
 /* (6) Vòng góp ý 7: mở rộng cột vừa đủ đọc hết tên cột và chữ "Chọn …" — đo một lần bằng canvas, chỉ trong trình duyệt */
-let FIT: Record<string, number> | null = null;
+let FIT: Record<string, number> | null = null, FIT_V = -1;
 function baseWidth(f: Field): number {
+  if (FIT_V !== fieldsVer()) { FIT = null; FIT_V = fieldsVer(); }   // đổi bộ cột (mẫu riêng ↔ 49 cột chuẩn) thì đo lại
   if (!FIT && typeof document !== 'undefined') { const m: Record<string, number> = {}; FIELDS.forEach((x) => { m[x.id] = headerWidth(x, measureText); }); FIT = m; }
   return FIT ? FIT[f.id] : f.w;
 }
@@ -30,7 +31,9 @@ function baseWidth(f: Field): number {
 export const colWidth = (s: Pick<AppState, 'gx'>, f: Field): number => s.gx.colW[f.id] ?? baseWidth(f);
 
 function grpLate(all: Row[], s: AppState): JSX.Element | null {
-  const td = fieldById('td')!, n = all.filter((r) => /Chậm/.test(String(cellValue(r, td, s) || ''))).length;
+  const td = fieldById('td');
+  if (!td) return null;   // mẫu riêng không có cột Tiến độ
+  const n = all.filter((r) => /Chậm/.test(String(cellValue(r, td, s) || ''))).length;
   return n ? <span className="glate">{n + ' chậm tiến độ'}</span> : null;
 }
 
@@ -123,7 +126,7 @@ export function Grid(): JSX.Element {
   }
 
   const rows = rowsOf(s), list = gridRows(s), vf = visibleFields(s.hidden), F = s.find;
-  const stick = (f: Field): string => (f.key ? 'key' : f.id === 'viec' && s.pinViec ? 'key2' : '');
+  const stick = (f: Field): string => (f.key || f.pinned ? 'key' : f.id === 'viec' && s.pinViec ? 'key2' : '');
   const findQ = F.open && F.q.trim() ? F.q : null;
 
   /* hàng nhóm cột, giống dòng 1 của file mẫu (khối tuần gộp ô) */
@@ -201,7 +204,7 @@ export function Grid(): JSX.Element {
                 <td colSpan={vf.length}>
                   <button className="grpbtn" data-act="grp" data-g={g.k} aria-expanded={open}>
                     <span>{open ? '▾' : '▸'}</span><span>{g.name}</span>
-                    <span style={{ fontWeight: 400, color: 'var(--mut)' }}>{all.length + ' dự án'}</span>{grpLate(all, s)}
+                    <span style={{ fontWeight: 400, color: 'var(--mut)' }}>{all.length + (isCustomTemplate() ? ' dòng' : ' dự án')}</span>{grpLate(all, s)}
                   </button>
                 </td>
               </tr>,
@@ -231,7 +234,7 @@ export function Grid(): JSX.Element {
         </tbody>
       </table>
       <div style={{ padding: '12px 16px', fontSize: 11.5, color: 'var(--mut2)' }}>
-        {'Đang hiện ' + vf.length + '/49 cột của mẫu report_template.xlsx' + (nHidden ? ' (' + nHidden + ' cột đang ẩn)' : '') + ' · ' + rows.length + ' dự án'}
+        {'Đang hiện ' + vf.length + '/' + FIELDS.length + (isCustomTemplate() ? ' cột của mẫu báo cáo bạn đã chọn' : ' cột của mẫu report_template.xlsx') + (nHidden ? ' (' + nHidden + ' cột đang ẩn)' : '') + ' · ' + rows.length + (isCustomTemplate() ? ' dòng' : ' dự án')}
       </div>
     </div>
   );

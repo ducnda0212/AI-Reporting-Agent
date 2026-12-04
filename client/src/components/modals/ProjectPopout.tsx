@@ -1,7 +1,7 @@
 /* Chi tiết dự án (bấm Mã DA) — prototype poHtml L9020 + "Phương án A" L12301-12424: hộp 2 cột kiểu Linear (.pa-box), trái = thuộc tính gập được,
    phải = Tổng quan (Mục tiêu / KPI rút 3 dòng, Milestone dạng dòng thời gian) và Báo cáo tuần dạng thẻ. Vách kéo .pa-split, cỡ chữ A / A, tìm #poQ. */
 import { Fragment, useEffect, useRef } from 'react';
-import { FIELDS, PA_LONG } from '@/data/constants';
+import { FIELDS, LIVE_STEP, PA_LONG } from '@/data/constants';
 import { activeWkOf, cellValue, displayText, effectiveKind, fieldById, spillCls } from '@/lib/cell';
 import { PO_SECS, parseMilestones, poNm, poWeeks } from '@/lib/popout';
 import { rowsOf, useAppState } from '@/store';
@@ -96,7 +96,8 @@ function Popout({ s }: { s: AppState }): JSX.Element | null {
 
   const pic = txt('pic'), ini = pic ? pic.split(/\s+/).slice(-1)[0].charAt(0) : '?', endD = txt('end');
   let left: JSX.Element | null = null;
-  if (/^\d{2}\/\d{2}\/\d{4}$/.test(endD)) { const pe = endD.split('/'), rt = (s.activeToday || '2026-11-22').split('-').map(Number), dd = Math.round((+new Date(+pe[2], +pe[1] - 1, +pe[0]) - +new Date(rt[0], rt[1] - 1, rt[2])) / 864e5); left = dd < 0 ? <em className="po-late">{'quá hạn ' + -dd + ' ngày'}</em> : <em>{'còn ' + dd + ' ngày'}</em>; }
+  if (LIVE_STEP.test(txt('buoc'))) left = <em>đã Go-Live</em>;
+  else if (/^\d{2}\/\d{2}\/\d{4}$/.test(endD)) { const pe = endD.split('/'), rt = (s.activeToday || '2026-11-22').split('-').map(Number), dd = Math.round((+new Date(+pe[2], +pe[1] - 1, +pe[0]) - +new Date(rt[0], rt[1] - 1, rt[2])) / 864e5); left = dd < 0 ? <em className="po-late">{'quá hạn ' + -dd + ' ngày'}</em> : <em>{'còn ' + dd + ' ngày'}</em>; }
   const nHit = P.hits.length, cnt = !q ? '' : nHit ? (P.cur >= 0 ? P.cur + 1 : 0) + '/' + nHit : 'Không có';
 
   const split = (e: React.MouseEvent): void => {

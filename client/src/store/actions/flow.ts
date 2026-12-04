@@ -1,7 +1,8 @@
 /* Luồng 3 bước (Nhập file → Điền & duyệt → Chốt & xuất): nạp file thật qua máy chủ, cấu hình mapping, chuyển màn.
    Dữ liệu bảng chỉ đến từ POST /ingest/upload, GET /sessions/{id} và POST /mapping/recalculate (xem services/api.ts). */
 import { castDraft, type Draft } from 'immer';
-import { FIELDS, setCycle } from '@/data/constants';
+import { FIELDS, isCustomTemplate, setCycle, setTemplateFields } from '@/data/constants';
+import { restoreCustomTable } from '@/lib/customTables';
 import { cellValue, effectiveKind, isRequired } from '@/lib/cell';
 import { foundFromResponse } from '@/lib/importSteps';
 import { toggleTheme, type Theme } from '@/lib/theme';
@@ -12,7 +13,7 @@ import type {
 } from '@/types';
 import {
   dropRowSession, flushPendingDraftSave, initialState, getActiveSessionStorage, getState, hydrateDraft, inBrowser, log, lsGet, lsSet, LS, mutate, navTarget, rowsOf,
-  setActiveSessionStorage, sortVersions, toast, withSuppressedDraftSync
+  setActiveSessionStorage, setVersionList, toast, withSuppressedDraftSync
 } from '@/store';
 import { startTour } from './help';
 
@@ -30,6 +31,8 @@ const holdFor = (ms: number): Promise<void> => new Promise((resolve) => {
 /** "Xem tóm tắt ngay": bỏ qua phần chờ. */
 export function skipImportWait(): void { skipRequested = true; endHold?.(); }
 
+/** Kỳ do máy chủ đọc từ file (ngày Updated mới nhất), không theo ngày máy. */
+const AUTO_CYCLE = 'auto';
 const errMsg = (e: unknown): string => (e instanceof ApiError ? e.message : 'Có lỗi không mong đợi, thử lại sau.');
 const ERROR_TOAST_MS = 6000; // lỗi dài hơn thông báo thường để kịp đọc
 const failUpload = (e: unknown): void => mutate((d) => { d.importErr = errMsg(e); d.importing = null; d.busy = false; });
@@ -41,19 +44,20 @@ export async function initStage1Bootstrap(): Promise<void> {
   const active = getActiveSessionStorage();
   const restore = active ? Promise.all([api.getSession(active.sessionId), api.getDraft(active.sessionId)]) : null; // song song, không chờ nền
   restore?.catch(() => undefined); // lỗi được xử lý ở dưới; tránh unhandled rejection khi còn đang chờ dữ liệu nền
-  const [cyc, hist, maps, vers] = await Promise.allSettled([api.getActiveCycle(), api.getIngestHistory(), api.listMappings(), api.listVersions()]);
+  const [cyc, hist, maps, vers] = await Promise.allSettled([api.getActiveCycle(), api.getIngestHistory(), api.listMappings(), api.listVersions(undefined, true)]);
   if (cyc.status === 'fulfilled') setCycle(cyc.value.today, cyc.value.weeks);
   withSuppressedDraftSync(() => mutate((d) => {
     if (cyc.status === 'fulfilled') { d.cycleId = cyc.value.cycle_id; d.weeks = cyc.value.weeks; d.activeToday = cyc.value.today; }
     if (hist.status === 'fulfilled') d.impHist = hist.value;
     if (maps.status === 'fulfilled') d.mappings = castDraft(maps.value);
-    if (vers.status === 'fulfilled') d.versions = sortVersions(castDraft(vers.value));
+    if (vers.status === 'fulfilled') setVersionList(d, vers.value);
     const bad = [cyc, hist, maps, vers].find((r) => r.status === 'rejected');
     if (bad && bad.status === 'rejected') toast(d, errMsg(bad.reason));
   }, { track: false }));
-  if (!active || !restore) return;
+  if (!active || !restore) { await restoreCustomTable(); return; }
   try {
     const [res, draft] = await restore;
+    await followCycle(res.cycle_id);
     withSuppressedDraftSync(() => mutate((d) => {
       commit(d, res, getState().mappings);
       d.mpSrc = {}; d.mpDirty = false; d.mpSave = false;
@@ -65,6 +69,21 @@ export async function initStage1Bootstrap(): Promise<void> {
     if (e instanceof ApiError && e.status >= 400 && e.status < 500) setActiveSessionStorage(null);
     withSuppressedDraftSync(() => mutate((d) => { d.restoringSession = false; if (!d.loaded) d.view = 'import'; }, { track: false }));
   }
+}
+
+/** Kỳ báo cáo đi theo file đang mở: file tháng 11 mở vào tháng 12 vẫn là tuần 4 tháng 11 (cột kế hoạch tuần, ngày tính quá hạn).
+ *  Máy chủ trả kỳ của phiên (`cycle_id`); khác kỳ đang hiện thì lấy tuần và "hôm nay" của kỳ đó. */
+export async function followCycle(cycleId?: string): Promise<void> {
+  if (!cycleId || cycleId === getState().cycleId) return;
+  try {
+    const [cyc, vers] = await Promise.all([api.getActiveCycle(cycleId), api.listVersions(cycleId.slice(0, 7), true).catch(() => null)]);
+    setCycle(cyc.today, cyc.weeks);
+    withSuppressedDraftSync(() => mutate((d) => {
+      d.cycleId = cyc.cycle_id; d.weeks = cyc.weeks; d.activeToday = cyc.today;
+      d.po.wkOpen = { [cyc.current_wk]: true };
+      if (vers) setVersionList(d, vers);   // phiên bản của đúng tháng của file
+    }, { track: false }));
+  } catch { /* giữ kỳ cũ; lần nạp sau thử lại */ }
 }
 
 /** Phiên chưa có bản nháp: đưa phần định dạng/nhật ký về mặc định để không rò từ phiên trước sang. */
@@ -93,6 +112,8 @@ function commit(d: Draft<AppState>, res: IngestResponse, mappings: MappingConfig
     d.sel = null; d.range = null; d.colFilter = {}; d.sort = null; d.search = ''; d.onlyFix = false; d.collapsed = {};
     d.po = z.po; d.find = z.find;
   }
+  d.tableId = null;
+  setTemplateFields(null);   // nạp dữ liệu Jira: về bảng 49 cột chuẩn (nếu đang mở mẫu riêng)
   d.allRows = castDraft(res.rows);
   d.realOnly = true; d.newCodes = 'added'; d.dupMerged = true; d.unsorted = [];
   d.sessionId = res.session_id; d.fileName = res.file_name; d.fileCols = res.file_cols; d.fileStats = res.file_stats;
@@ -121,7 +142,8 @@ export async function uploadFile(file: File, mappingId?: string | null, forceRel
   skipRequested = false;
   flushPendingDraftSave(); // bản nháp đang chờ của phiên cũ đi nốt trước khi bảng bị thay
   try {
-    const res = await api.ingestUpload(file, getState().cycleId, mappingId ?? getState().mpUsed, forceReload, sheetIndex);
+    const res = await api.ingestUpload(file, AUTO_CYCLE, mappingId ?? getState().mpUsed, forceReload, sheetIndex);
+    await followCycle(res.cycle_id);
     const draft = res.is_duplicate_file ? await api.getDraft(res.session_id).catch(() => null) : null;
     const cancelled = (): boolean => { if (getState().importing) return false; mutate((d) => { d.busy = false; }, { track: false }); return true; };
     if (cancelled()) return;
@@ -153,6 +175,7 @@ export async function reopenSession(sessionId: string): Promise<void> {
   try {
     flushPendingDraftSave();
     const [res, draft] = await Promise.all([api.getSession(sessionId), api.getDraft(sessionId)]);
+    await followCycle(res.cycle_id);
     withSuppressedDraftSync(() => {
       applyIngest(res);
       mutate((d) => {
@@ -288,17 +311,53 @@ export function goStep(n: Step): void {
 }
 
 /** Rail / tab: Bảng, Phiên bản, Nhật ký (và Nhập file). Lần đầu mở Phiên bản tự chạy tour của màn đó. */
+/** Bảng đang mở mẫu riêng (từ luồng "mẫu báo cáo khác"): cấu hình 49 cột chỉ có nghĩa với báo cáo PMO từ Jira nên không mở. Trợ lý AI thì dùng được. */
+function customBlocks(d: Draft<AppState>, what: string): boolean {
+  if (!isCustomTemplate()) return false;
+  toast(d, what + ' chỉ dùng với báo cáo PMO từ Jira. Bảng này là mẫu riêng của bạn; muốn dùng, hãy quay lại Nhập file.');
+  return true;
+}
+/** Rời bảng mẫu riêng để về Nhập file: trả 49 cột chuẩn và bỏ bảng đang mở (bảng đã tải về hoặc còn ở bước 3 thì không mất). */
+function leaveCustomTemplate(d: Draft<AppState>): void {
+  setTemplateFields(null);
+  d.tableId = null;
+  d.allRows = []; d.loaded = false; d.fileName = ''; d.fileCols = []; d.groups = []; d.sel = null; d.range = null; d.colFilter = {}; d.sort = null; d.search = '';
+  d.onlyFix = false; d.collapsed = {}; d.hidden = {}; d.rowSel = {}; d.fmt = {}; d.wrap = {}; d.touched = {}; d.log = []; d.logSeq = 0; d.panel = null;
+  d.askLog = []; d.chatId = ''; d.stages = {};   // bản xem trước trỏ theo dòng/cột của bảng vừa rời
+}
+
 export function setView(v: ViewType): void {
   mutate((d) => {
+    if (v === 'import' && isCustomTemplate()) leaveCustomTemplate(d);
     d.view = v; d.modal = null;
-    if (v === 'ver' && d.loaded && d.tour === null) {
+    if (v === 'ver' && d.loaded && d.tour === null && !isCustomTemplate()) {
       const seen = lsGet(LS.tourVer) !== null;
       if (lsSet(LS.tourVer, '1') && !seen) startTour(d, 'ver');
     }
   });
 }
 
-export function setPanel(p: PanelType): void { mutate((d) => { d.panel = p; }); }
+export function setPanel(p: PanelType): void { mutate((d) => { if (p && p !== 'ai' && customBlocks(d, 'Cấu hình mẫu 49 cột')) return; d.panel = p; }); }
+
+/** Mẫu riêng: tải đúng bảng đang hiện (cột đang hiện, dòng đang lọc / sắp xếp, ô đã sửa) thành .xlsx. */
+export async function exportCustomGrid(): Promise<void> {
+  const s = getState();
+  const { gridRows } = await import('./grid');
+  const { visibleFields, sortRows } = await import('@/lib/grid').then((m) => ({ visibleFields: m.visibleFields, sortRows: m.sortRows }));
+  const { displayText } = await import('@/lib/cell');
+  const { exportTable } = await import('@/lib/convert');
+  const vf = visibleFields(s.hidden), rows = sortRows(gridRows(s), s.sort, s);
+  mutate((d) => toast(d, 'Đang tạo file .xlsx…'));
+  try {
+    const stem = (s.fileName || 'bao-cao').replace(/\.[^.]+$/, '');
+    const { blob, name } = await exportTable(vf.map((f) => f.name), rows.map((r) => vf.map((f) => displayText(r, f, s))), 'xlsx', stem);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name || stem + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    mutate((d) => toast(d, `Đã tải ${rows.length} dòng, ${vf.length} cột`));
+  } catch (e) { mutate((d) => toast(d, 'Chưa tải được: ' + (e as Error).message)); }
+}
 
 export function setModal(m: ModalType): void {
   mutate((d) => {
@@ -312,7 +371,7 @@ export function setModal(m: ModalType): void {
 export function navGo(dir: -1 | 1): void {
   mutate((d) => {
     const i = navTarget(d, dir), t = d.nav.st[i];
-    if (!t) return;
+    if (!t || (isCustomTemplate() && (t.view === 'import' || (t.panel && t.panel !== 'ai')))) return;
     d.nav.ix = i;
     d.view = t.view; d.vlView = t.vlView; d.verSel = t.verSel; d.vlA = t.vlA; d.vlB = t.vlB; d.panel = t.panel;
     d.modal = null; d.menu = null; d.pop = null;

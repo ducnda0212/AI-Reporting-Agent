@@ -1,13 +1,14 @@
 /* Trợ lý AI: hỏi đáp + Agent sửa bảng qua BẢN XEM TRƯỚC (chỉ áp dụng khi duyệt), khung "AI soạn nháp", Gọi AI soạn ô trống,
    con trỏ ✦ Agent. Port từ prototype v4 (askSend R8f, stgAdd/stgHtml R8, panelTrace/trSet, aiStart, agWalk). */
 import type { Draft } from 'immer';
-import { WEEKS } from '@/data/constants';
+import { FIELDS, isCustomTemplate, WEEKS } from '@/data/constants';
 import { aiDrafts, askAnswer, exTT, isLate, trDraft, trInputs, trText, type TrVariant } from '@/lib/ai';
-import { agentAsk, agentEdit, agentTitle, agentWarm, aiStatus, draftColumn, draftRemote, type AgentAnswer, type AgentRow, type AgentTurn, type AiStatus } from '@/lib/api';
+import { agentAsk, agentEdit, agentTable, agentTitle, agentWarm, aiStatus, draftColumn, draftRemote, type AgentAnswer, type AgentRow, type AgentTurn, type AiStatus } from '@/lib/api';
+import { tableAnswerHtml, tableStageItems } from '@/lib/tableAgent';
 import { editFields, editHtml, editRows, looksLikeEdit, toStageItems } from '@/lib/agentEdit';
 import { DRAFT_CHUNK, draftRequestRow, mergeRemote, type RemoteDrafts } from '@/lib/draftRemote';
 import { fromRec, toRec, upsert } from '@/lib/chatHistory';
-import { chooserHtml, codesIn, detectDraftFields, draftableFields, isAiField, isDraftAsk, isEmpty, isLongField, wantsAllAi } from '@/lib/draftCols';
+import { asksEmptyCols, chooserHtml, codesIn, emptyColsHtml, detectDraftFields, draftableFields, isAiField, isDraftAsk, isEmpty, isLongField, wantsDraftNow, wantsAllAi } from '@/lib/draftCols';
 import { REMOTE_MAX_QUESTION, REMOTE_MAX_ROWS, agentHtml, intentCommand, keepLocal, subtaskText, textColumns } from '@/lib/agentRemote';
 import { activeWkOf, aiColsOf, aiFieldsOf, ck, displayText, fieldById, optsFor } from '@/lib/cell';
 import { groupedRows } from '@/lib/grid';
@@ -135,6 +136,7 @@ export function askNote(q: string, html: string): void {
 /** Hỏi ngay (không hiệu ứng gõ). Lệnh sửa bảng chỉ tạo bản xem trước trong `stages`; trả id bản đó, hoặc `null`. */
 export function askSubmit(q: string): string | null {
   const t = q.trim();
+  if (t && isCustomTemplate()) { askSend(t); return null; }
   return t ? answer(t, false) : null;
 }
 
@@ -142,9 +144,41 @@ export function askSubmit(q: string): string | null {
 export function askSend(q: string): void {
   const t = q.trim(), L = getState().askLog;
   if (!t || (L.length && L[L.length - 1].busy)) return;
-  if (!inBrowser()) { answer(t, false); return; }
+  if (!inBrowser() && !isCustomTemplate()) { answer(t, false); return; }
   mutate((d) => { d.askLog.push({ q: t, a: { html: '', act: [] }, busy: true }); });
-  void respond(t);
+  void (isCustomTemplate() ? respondTable(t) : respond(t));
+}
+
+/* ---------- mẫu riêng (cột bất kỳ): hỏi đáp / đề xuất sửa qua /api/agent/table, không dùng luật PMO tại chỗ ---------- */
+const TABLE_MAX_ROWS = 2000;
+async function respondTable(q: string): Promise<void> {
+  const s = getState(), rows = rowsOf(s), cols = [...FIELDS];
+  let html = '', items: AgStageItem[] = [];
+  if (ACK.test(q)) html = 'Mình sẵn sàng. Bạn muốn hỏi gì về bảng, hay nhờ mình sửa ô nào?';
+  else if (!rows.length) html = 'Bảng đang trống nên mình chưa có dữ liệu để trả lời.';
+  else if (rows.length > TABLE_MAX_ROWS) html = 'Bảng có ' + rows.length + ' dòng, Trợ lý chỉ đọc được tối đa ' + TABLE_MAX_ROWS + ' dòng.';
+  else if (!(await backendReady())) html = 'Chưa kết nối được V-LLM nên mình chưa đọc được bảng này. Bạn thử lại sau ít phút.';
+  else {
+    try {
+      const res = await agentTable(q.slice(0, 500), cols.map((f) => f.name), rows.map((r) => cols.map((f) => displayText(r, f, s))), memoryOf(s));
+      items = tableStageItems(res, rows, cols);
+      const v = res.view;
+      if (v) mutate((d) => {   // ẩn / hiện cột chỉ đổi cách xem nên làm ngay; cột đầu (ghim) không ẩn
+        if (v.showAll) d.hidden = {};
+        v.show.forEach((i) => { if (cols[i]) delete d.hidden[cols[i].id]; });
+        v.hide.forEach((i) => { if (i > 0 && cols[i]) d.hidden[cols[i].id] = true; });
+      });
+      html = tableAnswerHtml(res, items.length);
+    } catch (e) { html = 'Chưa hỏi được AI: ' + escH(e instanceof Error ? e.message : 'không rõ lỗi') + '. Bảng chưa đổi.'; }
+  }
+  if (getState().askLog[getState().askLog.length - 1]?.q !== q) return;   // đã đổi bảng / mở cuộc khác trong lúc chờ
+  if (items.length) { answerEdit(q, { html, items }); return; }
+  mutate((d) => {
+    if (d.askLog.length && d.askLog[d.askLog.length - 1].busy) d.askLog.pop();
+    d.askLog.push({ q, a: { html, act: [] } });
+    syncChat(d);
+    log(d, 'Hỏi AI', q, 'Trợ lý mẫu riêng');
+  });
 }
 
 /* ---------- hỏi đáp qua backend (/api/agent/ask) ---------- */
@@ -196,7 +230,7 @@ async function remoteAsk(q: string): Promise<AgentAnswer | null> {
 let warmed = '';
 export async function warmAgent(): Promise<void> {
   const s = getState(), rows = rowsOf(s);
-  if (!rows.length || rows.length > REMOTE_MAX_ROWS) return;
+  if (isCustomTemplate() || !rows.length || rows.length > REMOTE_MAX_ROWS) return;
   try {
     if (!(await backendReady())) return;
     const send = rows.map((r) => agentRow(r, s));
@@ -273,10 +307,15 @@ async function decide(q: string): Promise<Decision> {
   return { kind: 'html', html: agentHtml(res, rowsOf(getState()), true), scope: res.scope ?? [] };
 }
 
+const weekNameOf = (s: ReturnType<typeof getState>): string => { const wk = activeWkOf(s); return (s.weeks?.find((w) => w.k === wk) ?? WEEKS.find((w) => w.k === wk))?.name ?? ''; };
+
 /** Hiện câu trả lời sau tối thiểu 650ms + 8ms/ký tự (như hiệu ứng gõ cũ); backend tắt/lỗi thì rơi về luật tại chỗ. */
 async function respond(q: string): Promise<void> {
   const t0 = Date.now(), min = 650 + Math.min(q.length * 8, 450);
-  const d0: Decision = ACK.test(q.trim()) ? { kind: 'say', html: 'Mình sẵn sàng. Bạn muốn hỏi số liệu, hay nhờ mình sửa/soạn nháp ô nào trong bảng?' } : await decide(q);
+  /* "Soạn nháp cột Mức độ rủi ro còn trống": đi thẳng vào bước soạn (bản xem trước để duyệt), không gửi V-LLM trả lời bằng chữ */
+  const d0: Decision = ACK.test(q.trim()) ? { kind: 'say', html: 'Mình sẵn sàng. Bạn muốn hỏi số liệu, hay nhờ mình sửa/soạn nháp ô nào trong bảng?' }
+    : asksEmptyCols(q) ? { kind: 'say', html: emptyColsHtml(rowsOf(getState()), getState(), weekNameOf(getState()), q) }   /* "cột nào còn trống": đếm ô trống từng cột ngay trên bảng đang mở */
+    : wantsDraftNow(q, getState()) ? { kind: 'draft', fields: [], codes: [] } : await decide(q);
   const wait = min - (Date.now() - t0);
   if (wait > 0) await new Promise((res) => setTimeout(res, wait));
   const say = (html: string): void => mutate((d) => {
@@ -412,6 +451,7 @@ function animateLocal(): void {
     Mọi nháp chờ duyệt từng ô. */
 export function aiStart(): void {
   const s = getState();
+  if (isCustomTemplate()) return;   // soạn nháp theo Progress Report chỉ có ở báo cáo PMO
   if (!inBrowser()) { mutate((d) => writeDrafts(d)); return; }
   if (s.aiRun) return;
   mutate((d) => { d.aiRun = { n: 0, total: rowsOf(s).length }; d.modal = null; }, { track: false });

@@ -19,13 +19,16 @@ const unmagnify = (e: MouseEvent<HTMLElement>): void => e.currentTarget.querySel
 
 const ITEMS: [v: 'grid' | 'ai' | 'ver' | 'log', label: string][] = [['grid', 'Bảng'], ['ai', 'Trợ lý'], ['ver', 'Phiên bản'], ['log', 'Nhật ký']];
 
-export function Rail(): JSX.Element {
+/** `onImport`: chỉ truyền ở bước rà soát của luồng "mẫu báo cáo khác" (Rail không có mục Nhập file ở các màn khác). Khi có, mục "Nhập file" hiện đầu thanh,
+    đang sáng, bấm vào để quay lại màn thả file; các mục còn lại không sáng vì chưa có báo cáo nào được nạp. */
+export function Rail({ onImport }: { onImport?: () => void }): JSX.Element {
   const view = useAppState((s) => s.view);
-  const on = (v: ViewType): boolean => view === v;
+  const on = (v: ViewType): boolean => !onImport && view === v;
   const ref = useRef<HTMLElement>(null);
-  useHighlight(ref, '.ri.on', [view]);
+  useHighlight(ref, '.ri.on', [view, !!onImport]);
   return (
     <nav className="rail fxhl" aria-label="Điều hướng" ref={ref} onMouseMove={magnify} onMouseLeave={unmagnify}>
+      {onImport && <button className="ri on" data-act="view" data-v="import" onClick={onImport} title="Nhập file" aria-current="page">{RAIL_ICONS.import}Nhập file</button>}
       {ITEMS.map(([v, label]) => (
         <button key={v} className={'ri' + (v === 'ai' ? ' riasv' : '') + (on(v) ? ' on' : '')} data-act="view" data-v={v} onClick={() => setView(v)} title={label} aria-current={on(v) ? 'page' : undefined}>
           {RAIL_ICONS[v]}{label}

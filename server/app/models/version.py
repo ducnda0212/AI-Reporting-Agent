@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from server.app.models.base import Base
@@ -31,3 +31,11 @@ class ReportVersion(Base):
     stats_json: Mapped[str] = mapped_column(Text, default="{}")
     changes_json: Mapped[str] = mapped_column(Text, default="[]")  # [[ma, column, old, new]]
     edits_json: Mapped[str] = mapped_column(Text, default="[]")  # [{t, day, a, o, d}]
+    # Quản lý bản (hệ thống, không phải AI): tên, nhãn, bản chính thức của tuần, xoá mềm, bản sửa nội dung, lịch sử sửa thông tin
+    title: Mapped[str] = mapped_column(String, default="")
+    tags_json: Mapped[str] = mapped_column(Text, default="[]")
+    official: Mapped[bool] = mapped_column(Boolean, default=False)  # chọn tay; không bản nào chọn thì bản mới nhất của tuần là chính thức
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # xoá mềm: ẩn khỏi danh sách, khôi phục được
+    rev_no: Mapped[int] = mapped_column(Integer, default=0)  # 0 = bản chốt; 1, 2… = bản sửa nội dung (Bản 2.1, 2.2)
+    parent_id: Mapped[str | None] = mapped_column(String, nullable=True)  # bản sửa: sửa từ bản nào
+    history_json: Mapped[str] = mapped_column(Text, default="[]")  # [{at, by, a, d}] sửa tên / ghi chú / nhãn / chính thức / xoá
